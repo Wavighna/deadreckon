@@ -1,0 +1,16 @@
+# Every published number names this version. Change anything below: bump it.
+version: "0.1.0"
+
+# score = 100 * accuracy^accuracy.weight * consistency^consistency.weight, averaged over phases
+accuracy:
+  weight: 0.4
+  # 1 / (1 + CEP90 / half_score_m) at the end of each phase
+  half_score_m: 50.0
+
+consistency:
+  weight: 0.6
+  # exp(-k * |ln(ANEES / 3)|): 1 when the filter's error bars are honest
+  k_overconfident: 0.6   # 100x too confident -> 0.06
+  k_underconfident: 0.2  # 100x too cautious  -> 0.40
+
+phases: {clean: 1.0, drift: 1.0, release: 1.0}

@@ -1,0 +1,35 @@
+name: release
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.13"}
+      - name: Tag must match the package version
+        run: grep -qx "version = \"${GITHUB_REF_NAME#v}\"" pyproject.toml
+      - run: pip install -e ".[dev]" build && DEADRECKON_SITL=1 pytest -q
+      - name: Point README links at this tag, since PyPI has no repository around it
+        run: |
+          raw="https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$GITHUB_REF_NAME"
+          blob="https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME"
+          sed -i -E "s#(!\[[^]]*\])\((docs/)#\1($raw/\2#g; s#\]\((docs/|examples/|deadreckon/|results|CONSTRAINTS)#]($blob/\1#g" README.md
+          printf '\n[project.urls]\nSource = "https://github.com/%s"\n' "$GITHUB_REPOSITORY" >> pyproject.toml
+      - run: python -m build
+      - uses: actions/upload-artifact@v4
+        with: {name: dist, path: dist/}
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write  # PyPI trusted publishing; no token is stored anywhere
+    steps:
+      - uses: actions/download-artifact@v4
+        with: {name: dist, path: dist/}
+      - uses: pypa/gh-action-pypi-publish@release/v1

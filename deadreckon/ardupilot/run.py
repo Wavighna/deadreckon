@@ -1,0 +1,140 @@
+"""`deadreckon ardupilot`: spoofed flight, control flight, verdict, report."""
+from __future__ import annotations
+
+import json
+import math
+import shutil
+import tempfile
+import webbrowser
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import asdict
+from pathlib import Path
+
+from .. import __version__
+from . import install, report, sitl
+from .analysis import Flight, Stuttered, findings
+
+
+def add_arguments(p):
+    p.add_argument("--scenario", default="slow_drift", choices=sorted(sitl.SCENARIOS))
+    p.add_argument("--vehicle", default="plane", choices=sorted(sitl.VEHICLES))
+    p.add_argument("--params", metavar="FILE", help="your aircraft's parameter file; navigation settings are applied")
+    p.add_argument("--mission", metavar="FILE", help="your mission, as a QGC WPL 110 waypoint file")
+    p.add_argument("--limit", type=float, default=50, metavar="M", help="horizontal error that counts as unsafe (default 50)")
+    p.add_argument("--limit-vertical", type=float, default=20, metavar="M", help="vertical error that counts as unsafe (default 20)")
+    p.add_argument("--repeat", metavar="REPORT", help="fly the test inside a report again and compare")
+    p.add_argument("--binary", metavar="PATH", help="use your own ArduPilot SITL binary")
+    p.add_argument("--out", default="deadreckon-report", metavar="DIR", help="where to write (default deadreckon-report)")
+    p.add_argument("--speedup", type=float, default=20, help="simulation speed (default 20)")
+    p.add_argument("--no-open", action="store_true", help="do not open the report in a browser")
+    p.add_argument("--gif", action="store_true", help="also record a GIF (needs Chrome and Pillow)")
+
+
+def _fly(binary, work, test, scenario):
+    """One flight. Repeats it more slowly if the computer could not keep up."""
+    speed = test["speedup"]
+    while True:
+        shutil.rmtree(work, ignore_errors=True)
+        fingerprint = sitl.prepare(work, test["vehicle"], scenario, test["mission"], test["params"])
+        log = sitl.fly(binary, work, test["vehicle"], test["home"], speed, timeout=600 + 1200 / speed)
+        try:
+            return fingerprint, log, Flight(log, test["home"])
+        except Stuttered as why:
+            if speed <= 1:
+                raise sitl.SimulationFailed(f"this computer is too busy to fly the test fairly: {why}") from None
+            speed = max(1, speed / 2)
+            print(f"Discarding a flight ({why}); flying it again at {speed:g}x.", flush=True)
+
+
+def execute(test, binary, out: Path):
+    """Flies a test and its control. Returns (spoofed flight, control flight, findings)."""
+    scenario = sitl.Scenario(**{k: tuple(v) if isinstance(v, list) else v for k, v in test["scenario"].items()})
+    quiet = sitl.Scenario(dir=(0.0, 1.0, 0.0), start=scenario.start, duration=scenario.duration, after=scenario.after)
+    work = Path(tempfile.mkdtemp(prefix="deadreckon-"))
+    try:
+        with ThreadPoolExecutor(2) as pool:
+            a = pool.submit(_fly, binary, work / "spoofed", test, scenario)
+            b = pool.submit(_fly, binary, work / "control", test, quiet)
+            (fingerprint, log, spoofed), (_, _, control) = a.result(), b.result()
+        out.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(log, out / "flight.BIN")
+    except sitl.SimulationFailed:
+        print(f"Files from the failed flight are in {work}")
+        raise
+    shutil.rmtree(work, ignore_errors=True)
+    test["fingerprint"] = fingerprint
+    return spoofed, control, findings(spoofed, control, test["limit"], test["limit_vertical"])
+
+
+def compare(old, new):
+    """Rows of (what, before, now, close enough). Timing jitter in the simulator allows small differences."""
+    rows = []
+    for key, label, slack in (("unsafe_at", "unsafe at", 3.0), ("noticed_at", "first doubt at", 5.0),
+                              ("worst_error_m", "worst error", None), ("worst_vertical_error_m", "worst vertical error", None)):
+        a, b = old[key], new[key]
+        if a is None or b is None:
+            same = a is b
+        else:
+            same = math.isclose(a, b, abs_tol=slack if slack else max(3.0, 0.03 * a))
+        unit = "s" if slack else "m"
+        show = lambda x: "never" if x is None else f"{x:.1f} {unit}"
+        rows.append((label, show(a), show(b), same))
+    return rows
+
+
+def main(a) -> int:
+    before = None
+    if a.repeat:
+        saved = report.embedded_test(Path(a.repeat).read_text(encoding="utf-8"))
+        test, before = saved["test"], saved["result"]
+        if test["ardupilot"] != install.VERSION and not a.binary:
+            print(f"This report used ArduPilot {test['ardupilot']}; this deadreckon installs {install.VERSION}.")
+            return 1
+    else:
+        params, ignored = {}, {}
+        if a.params:
+            found = sitl.read_params(Path(a.params).read_text(encoding="utf-8"))
+            params, ignored = sitl.split_params(found)
+            if not found:
+                print(f"No parameters found in {a.params}")
+                return 1
+            print(f"Applying {len(params)} navigation parameters; leaving out {len(ignored)} about your hardware and tuning"
+                  + (": " + ", ".join(sorted(ignored)) if ignored else "") + ".")
+        mission = Path(a.mission).read_text(encoding="utf-8") if a.mission else sitl.default_mission(a.vehicle)
+        test = {"vehicle": a.vehicle, "ardupilot": "(own build)" if a.binary else install.VERSION,
+                "scenario_name": a.scenario, "scenario": asdict(sitl.SCENARIOS[a.scenario]), "params": params,
+                "mission": mission, "home": sitl.mission_home(mission) if a.mission else sitl.HOME,
+                "limit": a.limit, "limit_vertical": a.limit_vertical, "speedup": a.speedup,
+                "custom_params": bool(a.params), "custom_mission": bool(a.mission)}
+    binary = Path(a.binary) if a.binary else install.binary(test["vehicle"])
+    if not binary.exists():
+        print(f"No simulator at {binary}")
+        return 1
+    test.update(deadreckon=__version__, binary_sha256=install.sha256(binary))
+
+    out = Path(a.out)
+    print(f"Flying {report.NAMES[test['vehicle']]} twice, with and without {test['scenario_name']}...", flush=True)
+    spoofed, control, result = execute(test, binary, out)
+    page = out / "report.html"
+    report.write(page, spoofed, control, result, test)
+    (out / "report.json").write_text(json.dumps({"test": test, "result": result}, indent=1), encoding="utf-8")
+
+    head, text = report.verdict(report.title(test), result)
+    print(f"\n{head}.\n{text}\n\nReport: {page}")
+    print(f"Raw log: {out / 'flight.BIN'} (ArduPilot writes your computer's name in it; share the report instead)")
+    code = 0
+    if before:
+        rows = compare(before, result)
+        print("\nCompared with the original report:")
+        for label, old, new, same in rows:
+            print(f"  {label:22}{old:>10} -> {new:>10}  {'same' if same else 'DIFFERENT'}")
+        good = all(r[3] for r in rows)
+        print("Reproduced." if good else "Not reproduced.")
+        code = 0 if good else 2
+    if a.gif:
+        from ..viz import record
+        record(report.replay(spoofed, control, result, report.title(test)), out / "replay.gif")
+        print(f"GIF: {out / 'replay.gif'}")
+    if not a.no_open:
+        webbrowser.open(page.resolve().as_uri())
+    return code

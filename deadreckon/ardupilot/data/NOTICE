@@ -1,0 +1,3 @@
+plane.parm and copter.parm are copied unchanged from ArduPilot 4.7.3
+(https://github.com/ArduPilot/ardupilot, Tools/autotest) and remain under ArduPilot's licence,
+the GNU General Public License, version 3 or later. Everything else in this package is MIT.

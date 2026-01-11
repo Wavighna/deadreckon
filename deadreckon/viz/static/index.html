@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>deadreckon viewer</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0d1a24; overflow: hidden; }
+  canvas { display: block; width: 100vw; height: 100vh; touch-action: none; cursor: grab; outline: none; }
+  canvas:active { cursor: grabbing; }
+</style>
+<canvas id="view" tabindex="0" role="img" aria-label="Loading flight"></canvas>
+<script type="module">
+  import * as THREE from './three.module.min.js';
+  import { start } from './viewer.js';
+  const run = await (await fetch('run.json')).json();
+  const out = document.getElementById('view');
+  const replay = start(THREE, run, out);
+  const rec = new URLSearchParams(location.search).get('record')?.split('x').map(Number);
+  if (!rec) replay.play();
+  else {  // render N frames and post them back
+    const [w, h, frames] = rec, from = Math.max(run.dt, replay.drift.start - 25), to = replay.duration - run.dt;
+    for (let i = 0; i < frames; i++) {
+      replay.render(w, h, from + (to - from) * i / (frames - 1));
+      const blob = await new Promise(r => out.toBlob(r, 'image/png'));
+      await fetch(`frame?i=${i}`, { method: 'POST', body: blob });
+    }
+    await fetch('done', { method: 'POST' });
+  }
+</script>
+</html>

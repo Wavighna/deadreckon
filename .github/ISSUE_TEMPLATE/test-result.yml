@@ -1,0 +1,29 @@
+name: Test result
+description: What happened when you flew your setup through false GPS data
+labels: [test-result]
+body:
+  - type: textarea
+    id: expected
+    attributes: {label: "What did you expect before running it?", description: Ideally written down beforehand.}
+    validations: {required: true}
+  - type: textarea
+    id: happened
+    attributes: {label: "What happened?", description: "Paste the verdict. Attach report.html if you are happy to share its parameters and coordinates (zip it first)."}
+    validations: {required: true}
+  - type: dropdown
+    id: known
+    attributes:
+      label: Did you already know about this?
+      options: ["No, this is a navigation failure we did not know about", "Yes, we knew", "It behaved as expected, no failure", "Not sure yet"]
+    validations: {required: true}
+  - type: input
+    id: repeat
+    attributes: {label: "Did --repeat reproduce it?"}
+  - type: textarea
+    id: next
+    attributes: {label: "What will you change, if anything?"}
+  - type: checkboxes
+    id: quote
+    attributes:
+      label: Permission
+      options: [{label: You may mention our team and this finding publicly}]

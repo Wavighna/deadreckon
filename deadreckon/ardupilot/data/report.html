@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{TITLE}}</title>
+<style>
+  :root { --bg: #0d1a24; --raise: #132531; --line: #2b4a5a; --ink: #f3efe4; --dim: #a3b4bd; --bad: #f2643a; --claim: #1fa893; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.55 "Avenir Next", "Segoe UI", system-ui, sans-serif; }
+  main { max-width: 1040px; margin: 0 auto; padding: 48px 24px 72px; }
+  h1 { font-size: clamp(1.8rem, 4.6vw, 2.9rem); line-height: 1.12; letter-spacing: -0.02em; font-weight: 600; margin: 0 0 16px; max-width: 20ch; text-wrap: balance; }
+  h2 { font-size: 1.2rem; font-weight: 600; margin: 48px 0 12px; }
+  p { max-width: 66ch; margin: 0 0 12px; }
+  .lead { font-size: 1.15rem; }
+  .dim, .note { color: var(--dim); }
+  .note strong { color: var(--ink); }
+  figure { margin: 32px 0 0; }
+  #view { display: block; width: 100%; aspect-ratio: 16 / 9; cursor: grab; touch-action: pan-y; border-radius: 6px; }
+  #view:active { cursor: grabbing; }
+  @media (max-width: 600px) { #view { aspect-ratio: 3 / 4; } }
+  :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  .bar { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin-top: 12px; color: var(--dim); font-size: .9rem; }
+  button { font: inherit; color: var(--ink); background: var(--raise); border: 1px solid var(--line); border-radius: 4px; padding: 6px 16px; min-width: 84px; cursor: pointer; }
+  button:hover { border-color: var(--dim); }
+  .key { display: inline-block; width: 18px; height: 3px; vertical-align: middle; margin-right: 6px; }
+  #chart { position: relative; }
+  #chart svg { display: block; width: 100%; height: 300px; cursor: crosshair; touch-action: pan-y; }
+  #tip { position: absolute; top: 8px; pointer-events: none; background: var(--raise); border: 1px solid var(--line); border-radius: 4px; padding: 6px 10px; font-size: .85rem; white-space: nowrap; }
+  #tip b { font-weight: 600; font-variant-numeric: tabular-nums; }
+  dl { margin: 0; border-top: 1px solid var(--line); }
+  dl div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  dt { color: var(--dim); } dd { margin: 0; }
+  table { border-collapse: collapse; width: 100%; }
+  td, th { text-align: left; padding: 7px 16px 7px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-weight: 500; color: var(--dim); }
+  td:first-child { font-variant-numeric: tabular-nums; white-space: nowrap; width: 5rem; }
+  td:last-child { color: var(--dim); }
+  tr.said td { color: var(--dim); }
+  tr.bad td:nth-child(2), tr.mark td:nth-child(2) { font-weight: 600; }
+  tr.bad td:first-child { box-shadow: inset 3px 0 var(--bad); padding-left: 10px; }
+  code, pre { font: .88rem/1.5 "SF Mono", Menlo, Consolas, monospace; }
+  pre { background: var(--raise); border-radius: 4px; padding: 14px 16px; overflow-x: auto; margin: 0 0 12px; }
+  code { overflow-wrap: anywhere; }
+</style>
+</head>
+<body>
+<main>
+  <h1>{{HEAD}}</h1>
+  <p class="lead">{{TEXT}}</p>
+  <p class="dim">{{SETUP}}</p>
+
+  <figure>
+    <canvas id="view" tabindex="0" role="img" aria-label="Flight replay"></canvas>
+    <div class="bar">
+      <button id="play" type="button">Pause</button>
+      <span><span class="key" style="background:var(--ink)"></span>Where it was</span>
+      <span><span class="key" style="background:var(--bad)"></span>Where it believed it was</span>
+      <span>Dashed: the same mission without spoofing. Ring: home. Drag to turn the view.</span>
+    </div>
+  </figure>
+
+  <h2>{{CHARTNAME}} against claimed accuracy</h2>
+  <p class="bar"><span><span class="key" style="background:var(--bad)"></span>Actual error</span>
+    <span><span class="key" style="background:var(--claim)"></span>What the autopilot claims (95%)</span>
+    <span>Log scale. The shaded part is spoofed. Click to move the replay.</span></p>
+  <div id="chart"></div>
+
+  <h2>Summary</h2>
+  <dl>{{FACTS}}</dl>
+
+  <h2>What happened when</h2>
+  <table><thead><tr><th>Time</th><th>Event</th><th>Said by</th></tr></thead><tbody>{{EVENTS}}</tbody></table>
+  <p class="dim" style="margin-top:12px">Times are minutes and seconds after take-off.</p>
+
+  <h2>Repeat this test</h2>
+  <p>This file holds the whole test. Save it, then run:</p>
+  <pre>pip install deadreckon
+deadreckon ardupilot --repeat this-report.html</pre>
+  {{CUSTOM}}
+  <p class="dim">Test <code>{{FINGERPRINT}}</code><br>Simulator binary <code>{{BINARY}}</code><br>deadreckon {{VERSION}}</p>
+  <p class="dim">This is a simulation with ArduPilot's own aircraft and sensor models. It shows how the autopilot's software and
+    settings respond to false GPS data, not how a particular receiver or airframe would behave.</p>
+</main>
+<script type="application/json" id="test">/*TEST*/</script>
+<script type="application/json" id="data">/*DATA*/</script>
+<script type="text/plain" id="viewer-src">/*VIEWER*/</script>
+<script type="text/plain" id="three-src">/*THREE*/</script>
+<script type="module">
+const $ = id => document.getElementById(id);
+const load = id => import(URL.createObjectURL(new Blob([$(id).textContent], { type: 'text/javascript' })));
+const data = JSON.parse($('data').textContent);
+const stamp = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
+const metres = x => x < 10 ? `${x.toFixed(1)} m` : `${Math.round(x)} m`;
+
+let replay = null;
+try {
+  const [THREE, viewer] = await Promise.all([load('three-src'), load('viewer-src')]);
+  replay = viewer.start(THREE, data.replay, $('view'), { embedded: true });
+  replay.play();
+  $('play').onclick = () => replay.toggle();
+  replay.onTime((t, playing) => { $('play').textContent = playing ? 'Pause' : 'Play'; });
+} catch (e) {
+  console.error(e);
+  document.querySelector('figure').innerHTML = '<p class="dim">The 3D replay needs WebGL, which this browser does not offer. The chart below shows the same flight.</p>';
+}
+
+// Error and claim on one log axis.
+const { t, miss, claim, limit } = data.chart, phases = data.replay.phases, box = $('chart'), NS = 'http://www.w3.org/2000/svg';
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n);
+const lo = 0.1, hi = 10 ** Math.ceil(Math.log10(Math.max(limit, ...miss, ...claim) * 1.05));
+const tip = Object.assign(document.createElement('div'), { id: 'tip', hidden: true });
+let svg, X, Y, head;
+function el(tag, attrs, text) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (text != null) e.textContent = text;
+  svg.append(e);
+  return e;
+}
+function drawChart() {
+  const w = box.clientWidth, h = 300, L = 58, R = 14, T = 12, B = 28;
+  const end = t[t.length - 1];
+  X = v => L + v / end * (w - L - R);
+  Y = v => T + (Math.log10(hi) - Math.log10(Math.max(lo, v))) / Math.log10(hi / lo) * (h - T - B);
+  svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+  svg.setAttribute('role', 'img');
+  svg.setAttribute('aria-label', 'Actual position error and claimed accuracy over time. Key values are in the tables below.');
+  const spoof = phases[1];
+  el('rect', { x: X(spoof.start), y: T, width: X(spoof.end) - X(spoof.start), height: h - T - B, fill: css('--raise') });
+  for (let v = lo; v <= hi * 1.001; v *= 10) {
+    el('line', { x1: L, x2: w - R, y1: Y(v), y2: Y(v), stroke: css('--line'), 'stroke-width': 0.6 });
+    el('text', { x: L - 8, y: Y(v) + 4, fill: css('--dim'), 'font-size': 12, 'text-anchor': 'end' }, `${+v.toPrecision(1)} m`);
+  }
+  for (let v = 0; v <= end; v += w < 520 ? 120 : 60) el('text', { x: X(v), y: h - 8, fill: css('--dim'), 'font-size': 12, 'text-anchor': 'middle' }, stamp(v));
+  el('line', { x1: L, x2: w - R, y1: Y(limit), y2: Y(limit), stroke: css('--ink'), 'stroke-width': 1, 'stroke-dasharray': '5 4' });
+  el('text', { x: L + 6, y: Y(limit) - 6, fill: css('--ink'), 'font-size': 12 }, `Limit ${limit} m`);
+  const line = (ys, c) => el('path', { d: 'M' + ys.map((y, i) => `${X(t[i]).toFixed(1)} ${Y(y).toFixed(1)}`).join('L'), fill: 'none', stroke: css(c), 'stroke-width': 2, 'stroke-linejoin': 'round' });
+  line(claim, '--claim');
+  line(miss, '--bad');
+  head = el('line', { y1: T, y2: h - B, stroke: css('--ink'), 'stroke-width': 1, opacity: 0.8, x1: L, x2: L });
+  box.replaceChildren(svg, tip);
+  const pick = e => {
+    const v = (e.clientX - svg.getBoundingClientRect().left - L) / (w - L - R) * end;
+    return Math.max(0, Math.min(t.length - 1, Math.round(v / (t[1] - t[0]))));
+  };
+  svg.onpointermove = e => {
+    const i = pick(e);
+    tip.replaceChildren();
+    for (const [value, label] of [[stamp(t[i]), ''], [metres(miss[i]), ' actual error'], ['±' + metres(claim[i]), ' claimed']]) {
+      const row = document.createElement('div'), b = document.createElement('b');
+      b.textContent = value;
+      row.append(b, label);
+      tip.append(row);
+    }
+    tip.hidden = false;
+    const x = X(t[i]);
+    tip.style.left = `${x + tip.offsetWidth + 20 > w ? x - tip.offsetWidth - 12 : x + 12}px`;
+    if (!replay?.playing()) { head.setAttribute('x1', x); head.setAttribute('x2', x); }
+  };
+  svg.onpointerleave = () => { tip.hidden = true; };
+  svg.onclick = e => replay?.seek(t[pick(e)]);
+}
+new ResizeObserver(drawChart).observe(box);
+replay?.onTime((now, playing) => {
+  if (head && (playing || tip.hidden)) { const x = X(Math.min(now, t[t.length - 1])); head.setAttribute('x1', x); head.setAttribute('x2', x); }
+});
+</script>
+</body>
+</html>
