@@ -3,12 +3,13 @@ import copy
 import json
 import os
 import struct
+from dataclasses import asdict
 from types import SimpleNamespace
 
 import numpy as np
 import pytest
 
-from deadreckon.ardupilot import analysis, report, run, sitl
+from deadreckon.ardupilot import analysis, edge, report, run, sitl
 from deadreckon.ardupilot.dflog import read
 
 real = pytest.mark.skipif(not os.environ.get("DEADRECKON_SITL"), reason="set DEADRECKON_SITL=1 to fly ArduPilot")
@@ -111,8 +112,50 @@ def test_computer_name_never_reaches_a_report():
     assert not analysis.WORTH.search("Someones-MacBook-Air.local") and not analysis.is_doubt("Someones-MacBook-Air.local")
 
 
+def test_bisect_brackets_the_boundary():
+    boundary = 123.4
+    safe_below, unsafe_at, probes = edge.bisect(lambda m: m >= boundary, hi=300.0, grain=10.0)
+    assert safe_below < boundary <= unsafe_at
+    assert unsafe_at - safe_below <= 10.0
+    assert all((m >= boundary) == bad for m, bad in probes)
+
+
+def fake_fly(threshold):
+    """fly_spoofed/fly_control pair where a flight is just its magnitude, unsafe at or above threshold."""
+    def fly_spoofed(scenario):
+        return "fp", getattr(scenario, edge.KNOB["jump"][0])
+    return fly_spoofed, (lambda: 0.0)
+
+
+def patched_findings(monkeypatch, threshold):
+    monkeypatch.setattr(edge, "findings", lambda flight, control, limit, limit_up:
+                        {"unsafe_at": 1.0 if flight >= threshold else None})
+
+
+def edge_test():
+    return {"scenario_name": "jump", "scenario": asdict(sitl.SCENARIOS["jump"]), "limit": 50, "limit_vertical": 20}
+
+
+def test_find_locates_the_edge(monkeypatch):
+    patched_findings(monkeypatch, 120.0)
+    spoofed, control = fake_fly(120.0)
+    e = edge.find(edge_test(), spoofed, control)
+    assert e["found"] and e["safe_below"] < 120.0 <= e["edge"] and e["edge"] - e["safe_below"] <= e["grain"]
+    assert "unsafe by" in edge.describe(e)
+
+
+def test_find_reports_no_edge_when_nothing_breaks(monkeypatch):
+    patched_findings(monkeypatch, 10_000.0)  # above the scenario's full strength
+    spoofed, control = fake_fly(10_000.0)
+    e = edge.find(edge_test(), spoofed, control)
+    assert not e["found"] and e["tried_up_to"] == sitl.SCENARIOS["jump"].jump
+    assert "No edge" in edge.describe(e)
+
+
+
 def make_test(**change):
-    return {"vehicle": "plane", "ardupilot": "4.7.3", "scenario_name": "slow_drift", "params": {}, "mission": "m",
+    return {"vehicle": "plane", "ardupilot": "4.7.3", "scenario_name": "slow_drift",
+            "scenario": asdict(sitl.SCENARIOS["slow_drift"]), "params": {}, "mission": "m",
             "custom_params": False, "custom_mission": False, "fingerprint": "f", "binary_sha256": "b",
             "deadreckon": "0", **change}
 
@@ -125,7 +168,7 @@ def test_report_carries_its_own_test(tmp_path):
     page = (tmp_path / "r.html").read_text(encoding="utf-8")
     assert "{{" not in page.split('<script type="text/plain"')[0]
     assert "<script>alert(1)" not in page
-    assert report.embedded_test(page) == {"test": test, "result": json.loads(json.dumps(r))}
+    assert report.embedded_test(page) == json.loads(json.dumps({"test": test, "result": r}))
 
 
 @pytest.mark.parametrize("flight, words", [

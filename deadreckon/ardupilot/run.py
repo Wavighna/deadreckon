@@ -11,7 +11,7 @@ from dataclasses import asdict
 from pathlib import Path
 
 from .. import __version__
-from . import install, report, sitl
+from . import edge, install, report, sitl
 from .analysis import Flight, Stuttered, findings
 
 
@@ -22,6 +22,8 @@ def add_arguments(p):
     p.add_argument("--mission", metavar="FILE", help="your mission, as a QGC WPL 110 waypoint file")
     p.add_argument("--limit", type=float, default=50, metavar="M", help="horizontal error that counts as unsafe (default 50)")
     p.add_argument("--limit-vertical", type=float, default=20, metavar="M", help="vertical error that counts as unsafe (default 20)")
+    p.add_argument("--find-edge", action="store_true",
+                   help="search for the smallest spoof of this scenario that turns navigation unsafe")
     p.add_argument("--repeat", metavar="REPORT", help="fly the test inside a report again and compare")
     p.add_argument("--binary", metavar="PATH", help="use your own ArduPilot SITL binary")
     p.add_argument("--out", default="deadreckon-report", metavar="DIR", help="where to write (default deadreckon-report)")
@@ -66,6 +68,39 @@ def execute(test, binary, out: Path):
     return spoofed, control, findings(spoofed, control, test["limit"], test["limit_vertical"])
 
 
+def find_edge(test, binary, out: Path) -> dict:
+    """Bisect the scenario's strength to the smallest spoof that becomes unsafe, and write its report."""
+    base = sitl.SCENARIOS[test["scenario_name"]]
+    field = edge.KNOB[test["scenario_name"]][0]
+    work = Path(tempfile.mkdtemp(prefix="deadreckon-edge-"))
+    step = [0]
+
+    def fly_spoofed(scenario):
+        value = getattr(scenario, field)
+        print(f"  trying {field} = {value:g} {edge.KNOB[test['scenario_name']][1]}...", flush=True)
+        step[0] += 1
+        fingerprint, _, flight = _fly(binary, work / f"s{step[0]}", test, scenario)
+        return fingerprint, flight
+
+    def fly_control():
+        quiet = sitl.Scenario(dir=(0.0, 1.0, 0.0), start=base.start, duration=base.duration, after=base.after)
+        return _fly(binary, work / "control", test, quiet)[2]
+
+    try:
+        result = edge.find(test, fly_spoofed, fly_control)
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+    out.mkdir(parents=True, exist_ok=True)
+    summary = {k: v for k, v in result.items() if k not in ("flight", "control", "result", "scenario", "result_at_full")}
+    if result["found"]:
+        summary["scenario"] = asdict(result["scenario"])
+        test_edge = {**test, "scenario": asdict(result["scenario"]), "fingerprint": result["fingerprint"]}
+        report.write(out / "report.html", result["flight"], result["control"], result["result"], test_edge)
+        (out / "report.json").write_text(json.dumps({"test": test_edge, "result": result["result"]}, indent=1), encoding="utf-8")
+    (out / "edge.json").write_text(json.dumps(summary, indent=1, default=float), encoding="utf-8")
+    return result
+
+
 def compare(old, new):
     """Rows of (what, before, now, close enough). Timing jitter in the simulator allows small differences."""
     rows = []
@@ -84,6 +119,9 @@ def compare(old, new):
 
 def main(a) -> int:
     before = None
+    if a.repeat and a.find_edge:
+        print("--find-edge and --repeat cannot be used together")
+        return 1
     if a.repeat:
         saved = report.embedded_test(Path(a.repeat).read_text(encoding="utf-8"))
         test, before = saved["test"], saved["result"]
@@ -111,8 +149,21 @@ def main(a) -> int:
         print(f"No simulator at {binary}")
         return 1
     test.update(deadreckon=__version__, binary_sha256=install.sha256(binary))
-
     out = Path(a.out)
+
+    if a.find_edge:
+        if a.scenario not in edge.KNOB:
+            print(f"--find-edge does not support the {a.scenario} scenario")
+            return 1
+        print(f"Searching for the smallest {a.scenario} that makes {report.NAMES[test['vehicle']]} unsafe...", flush=True)
+        result = find_edge(test, binary, out)
+        print("\n" + edge.describe(result))
+        if result["found"]:
+            print(f"Flew {result['flights']} times. Report: {out / 'report.html'}")
+            if not a.no_open:
+                webbrowser.open((out / "report.html").resolve().as_uri())
+        return 0
+
     print(f"Flying {report.NAMES[test['vehicle']]} twice, with and without {test['scenario_name']}...", flush=True)
     spoofed, control, result = execute(test, binary, out)
     page = out / "report.html"

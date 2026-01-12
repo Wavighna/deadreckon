@@ -11,9 +11,19 @@ from .analysis import HZ, is_doubt
 from .sitl import DATA
 
 NAMES = {"plane": "ArduPlane", "copter": "ArduCopter"}
-WHAT = {"slow_drift": "GPS position walked slowly sideways, up to 3 m/s, with matching false velocity",
-        "jump": "GPS position moved 300 m sideways in one step",
-        "altitude_drift": "GPS altitude walked slowly upwards, up to 0.5 m/s"}
+# Numberless, because the magnitude is read from the scenario itself (so edge-case reports are right too).
+WHAT = {"slow_drift": "GPS position walked slowly sideways, with matching false velocity",
+        "jump": "GPS position jumped sideways in one step",
+        "altitude_drift": "GPS altitude walked slowly upwards"}
+
+
+def how_much(scn: dict) -> str:
+    """The spoof's size, in words, from the scenario itself."""
+    if scn.get("jump"):
+        return f", by {scn['jump']:.0f} m"
+    if scn.get("speed"):
+        return f", up to {scn['speed']:g} m/s"
+    return ""
 
 
 def clock(t):
@@ -115,7 +125,8 @@ def write(path, f, control, r, test):
         custom = f'<p class="note"><strong>Before you share this file:</strong> it contains your {what}, so that others can repeat the test.</p>'
     page = (DATA / "report.html").read_text(encoding="utf-8")
     put = {"TITLE": esc(f"{head} ({name}, {scenario})"), "HEAD": esc(head), "TEXT": esc(text),
-           "SETUP": esc(f"{name}, simulated. {WHAT.get(scenario, scenario)}, for {seconds(r['spoof_end'] - r['spoof_start'])}."),
+           "SETUP": esc(f"{name}, simulated. {WHAT.get(scenario, scenario)}{how_much(test['scenario'])}, "
+                        f"for {seconds(r['spoof_end'] - r['spoof_start'])}."),
            "FACTS": "".join(f"<div><dt>{esc(a)}</dt><dd>{esc(b)}</dd></div>" for a, b in facts),
            "EVENTS": rows, "CUSTOM": custom, "FINGERPRINT": esc(test["fingerprint"]), "BINARY": esc(test["binary_sha256"]),
            "VERSION": esc(test["deadreckon"]), "CHARTNAME": "Height error" if data["chart"]["vertical"] else "Horizontal error"}

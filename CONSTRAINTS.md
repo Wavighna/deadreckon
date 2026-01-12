@@ -104,7 +104,11 @@ penalised too, just less.
 - **Closed loop.** The aircraft steers by the false position, so this is never mixed with the benchmark's
   open-loop scores (rule 4).
 - The three scenarios differ in kind, not severity. None is tuned to stay just under ArduPilot's
-  checks, and there is no search for one that does.
+  checks.
+- **The edge** (`--find-edge`) bisects one scenario's size knob between a safe 0 and its full strength,
+  to the smallest spoof that becomes unsafe. The boundary is reported as a bracket no finer than the
+  simulator's own jitter (jump 10 m, drift 0.1 m/s), so it is never claimed more precisely than it is
+  known. The predicate is the same `unsafe` as everywhere else, read from true error, never the claim.
 
 ## 6. Engineering
 

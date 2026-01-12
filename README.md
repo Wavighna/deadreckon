@@ -67,6 +67,22 @@ so a busy machine does not change the answer.
 Reports include your parameters and your mission's coordinates if you supplied them. The page says so
 when it does.
 
+## Find the edge
+
+Knowing a 300 m jump breaks navigation is less useful than knowing the smallest jump that does. Add
+`--find-edge` and deadreckon bisects the spoof's size down to that boundary and writes a report for it:
+
+```
+deadreckon ardupilot --scenario jump --find-edge
+```
+
+On ArduPlane 4.7.3 with default settings, this finds that a sudden GPS jump of **about 47 m is shrugged
+off, but by about 56 m navigation becomes unsafe** — the point where a glitch stops being rejected and
+starts being believed. `--find-edge` works on `jump`, `slow_drift` (drift speed) and `altitude_drift`,
+and takes about ten flights. The boundary is reported as a bracket, since the simulator is not bit-exact.
+
+Run it with `--params` to find the edge for your own aircraft's settings, and compare it with a teammate's.
+
 ## What it does and does not tell you
 
 The autopilot is the real, unmodified ArduPilot code. The aircraft, sensors and GPS receiver are
@@ -178,7 +194,8 @@ truth. A ranked table needs secret seeds, revealed after each round. That isn't 
 
 ## Status
 
-The ArduPilot test covers three spoofing scenarios on plane and copter. The benchmark covers
+The ArduPilot test covers three spoofing scenarios on plane and copter, and can bisect each to the edge
+where navigation breaks. The benchmark covers
 `slow_drift` and an `open_sky` control, with CEP and NEES scoring. Jamming, other sensors, a tight EKF, a
 terrain particle filter, an oracle, PX4 and a gymnasium env are not here yet.
 
