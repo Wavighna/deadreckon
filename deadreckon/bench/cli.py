@@ -14,6 +14,12 @@ from ..score import ScoreError, get_backend, make_request, serve
 from .seal import EstimatorFailed, run_all
 
 
+def _progress(done, total):
+    print(f"\r  {done}/{total} flights", end="", flush=True)
+    if done == total:
+        print()
+
+
 def bench(threat, seeds, estimators, backend, workers=None):
     """Returns (reports, trails, logs, truth). trails[name] is a list with one Trail per seed."""
     logs, truth = simulate(threat, seeds)
@@ -67,6 +73,14 @@ def main(argv=None):
     b.add_argument("--json", metavar="PATH", help="write the full report")
     b.add_argument("--viz", action="store_true", help="open the first seed in the browser")
     b.add_argument("--gif", metavar="PATH", help="record the first seed as a GIF (needs Chrome and Pillow)")
+    sr = sub.add_parser("search", help="judge a large sweep of seeds for unsafe navigation, and report the compute cost")
+    sr.add_argument("--threat", default="slow_drift", choices=sorted(threats.THREATS))
+    sr.add_argument("--estimator", default="monitored_ekf", choices=sorted(REFERENCE))
+    sr.add_argument("--runs", type=int, default=200, help="number of seeds to fly (default 200)")
+    sr.add_argument("--seed", type=int, default=100000, help="first seed (default 100000; above the tuning range)")
+    sr.add_argument("--limit", type=float, default=50.0, help="horizontal error that counts as unsafe (default 50)")
+    sr.add_argument("--workers", type=int, help="parallel worker processes (default: cores - 1)")
+    sr.add_argument("--json", metavar="PATH", help="write the per-seed results and cost")
     s = sub.add_parser("serve", help="run the scorer for --backend http")
     s.add_argument("--port", type=int, default=8420)
     ap_cmd = sub.add_parser("ardupilot", help="fly a real ArduPilot simulation through GPS spoofing and get a report")
@@ -78,6 +92,25 @@ def main(argv=None):
         except (InstallFailed, SimulationFailed, ValueError, OSError) as e:
             print(f"error: {e}", file=sys.stderr)
             return 1
+
+    if a.cmd == "search":
+        from . import search as search_mod
+        seeds = tuple(str(a.seed + i) for i in range(a.runs))
+        print(f"Flying {a.runs} seeded {a.threat} flights through {a.estimator}...", flush=True)
+        rows, timing = search_mod.search(a.threat, a.estimator, seeds, a.limit,
+                                         a.workers, on_progress=_progress)
+        result = search_mod.summary(rows, timing, a.threat, a.estimator, a.limit)
+        print(f"\n{result['unsafe']} of {result['flights']} flights became unsafe "
+              f"({result['unsafe_fraction'] * 100:.1f}%); worst error {result['worst_error_m']:g} m "
+              f"(seed {result['worst_seed']}).")
+        print(f"Cost: {timing['wall_s']:g} s wall on {timing['workers']} workers "
+              f"= {timing['core_seconds']:g} core-seconds, {timing['flights_per_core_s']:g} flights/core-second.")
+        print(f"At that rate a million flights is about {timing['million_flights_core_hours']:g} core-hours.")
+        if a.json:
+            with open(a.json, "w") as f:
+                json.dump({"summary": result, "flights": rows}, f, indent=1)
+            print(f"Wrote {a.json}")
+        return 0
 
     if a.cmd == "serve":
         server = serve(a.port)

@@ -180,6 +180,25 @@ What this shows:
 Reproduce it with `deadreckon bench --seed 0 --runs 100`. Full reports with replay hashes are in
 [results/](results).
 
+## Search many flights
+
+Each seed is a different route, wind and spoof timing, so a sweep of seeds measures how often a filter
+fails, and on which conditions:
+
+```
+deadreckon search --threat slow_drift --estimator monitored_ekf --runs 1000
+```
+
+It flies each seed, flags the ones where true horizontal error passes the limit (50 m) for at least a
+second during the spoof, and writes the failing seeds and the compute cost. Measured on a 10-core laptop:
+**240 flights of the monitored EKF took 49 s on 5 workers — about 1 flight per core-second**, and 95% of
+them went transiently unsafe as the slow drift pulled them off course before the filter reacted. At that
+rate a million flights is **about 284 core-hours** (~28 hours on this laptop); deadreckon does not run a
+full million for you — it reports the rate so you can size a sweep to your hardware and budget.
+
+"Unsafe" here is the same moment-to-moment test as the ArduPilot report — the error crosses the limit —
+which is not the same as never recovering; many of these filters do recover once the real signal returns.
+
 ## Why trust the number
 
 - Your estimator runs in its own process and gets one measurement at a time. It never receives
@@ -196,8 +215,9 @@ truth. A ranked table needs secret seeds, revealed after each round. That isn't 
 
 The ArduPilot test covers three spoofing scenarios on plane and copter, and can bisect each to the edge
 where navigation breaks. The benchmark covers
-`slow_drift` and an `open_sky` control, with CEP and NEES scoring. Jamming, other sensors, a tight EKF, a
-terrain particle filter, an oracle, PX4 and a gymnasium env are not here yet.
+`slow_drift` and an `open_sky` control, with CEP and NEES scoring, and a `search` sweep that measures how
+often a filter fails and at what compute cost. Jamming, other sensors, a tight EKF, a terrain particle
+filter, an oracle, PX4 and a gymnasium env are not here yet.
 
 ## Development
 

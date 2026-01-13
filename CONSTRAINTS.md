@@ -119,6 +119,12 @@ penalised too, just less.
   runs later is a bigger array rather than a rewrite.
 - The scorer has `--backend local|http` from day one. Both execute the same function, and the
   server recomputes truth itself, so a request never carries truth.
+- `search` sweeps many seeds and reports its own compute cost — wall time, worker count, core-seconds and
+  flights per core-second — so a sweep's cost is measured, not guessed, and a sweep to a million is sized
+  from the measured rate rather than claimed. It runs the estimator in-process, not through the sealed
+  pipe (invariants 1-2), because the code under search is deadreckon's own reference filter, not an
+  untrusted entry; it is never used to score a submission. Its "unsafe" is the same true-error test as the
+  ArduPilot report, so the two read the same way.
 
 ## 7. Out of scope
 
