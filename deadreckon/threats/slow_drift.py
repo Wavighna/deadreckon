@@ -21,6 +21,10 @@ class OpenSky:
     def spoof(self, seeds, t):
         return None
 
+    def blackout(self, seeds, t):
+        """(E, N) boolean of epochs where the fix is lost; None means the signal is always present."""
+        return None
+
 
 class SlowDrift(OpenSky):
     """A coherent spoofer walks the position away gently enough to pass every innovation gate.

@@ -183,7 +183,7 @@ Reproduce it with `deadreckon bench --seed 0 --runs 100`. Full reports with repl
 ## Search many flights
 
 Each seed is a different route, wind and spoof timing, so a sweep of seeds measures how often a filter
-fails, and on which conditions:
+fails, and on which conditions. Point it at a spoof (`slow_drift`) or at a dead-stop outage (`gps_loss`):
 
 ```
 deadreckon search --threat slow_drift --estimator monitored_ekf --runs 1000
@@ -198,6 +198,8 @@ full million for you — it reports the rate so you can size a sweep to your har
 
 "Unsafe" here is the same moment-to-moment test as the ArduPilot report — the error crosses the limit —
 which is not the same as never recovering; many of these filters do recover once the real signal returns.
+Over `gps_loss`, for instance, the monitored EKF drifts past the limit while the satellites are gone but
+snaps back to under a metre once they return, where plain dead-reckoning keeps drifting for good.
 
 ## Why trust the number
 
@@ -215,8 +217,8 @@ truth. A ranked table needs secret seeds, revealed after each round. That isn't 
 
 The ArduPilot test covers three spoofing scenarios on plane and copter, and can bisect each to the edge
 where navigation breaks. The benchmark covers
-`slow_drift` and an `open_sky` control, with CEP and NEES scoring, and a `search` sweep that measures how
-often a filter fails and at what compute cost. Jamming, other sensors, a tight EKF, a terrain particle
+`slow_drift`, a `gps_loss` outage and an `open_sky` control, with CEP and NEES scoring, and a `search`
+sweep that measures how often a filter fails and at what compute cost. Jamming, other sensors, a tight EKF, a terrain particle
 filter, an oracle, PX4 and a gymnasium env are not here yet.
 
 ## Development

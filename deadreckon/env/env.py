@@ -62,6 +62,9 @@ def simulate(threat: str, seeds: tuple):
     k = np.arange(GNSS_EVERY, len(truth.t), GNSS_EVERY)
     t = truth.t[k]
     sky = gnss(seeds, t, truth.p[k], truth.v[k], truth.home, th.spoof(seeds, t))
+    black = th.blackout(seeds, t)
+    if black is not None:  # a GPS outage: every satellite drops at those epochs
+        sky["visible"][black] = False
     al, im = align(seeds, truth), imu(seeds, truth)
     logs = []
     for i in range(len(seeds)):

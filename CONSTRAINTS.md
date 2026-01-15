@@ -148,4 +148,6 @@ penalised too, just less.
 | 6 | gymnasium env, 10k+ batch, launch | the four builds in the spec each have a working example |
 
 `open_sky` ships in week one as the control: without it, spoofing error can't be told apart from
-the filter's own.
+the filter's own. `gps_loss` — a total outage, the aircraft coasting on inertial — ships alongside the
+`search` sweep as a second failure mode: no false signal to detect, only the question of how far the
+navigation drifts before the fix returns and whether the filter admits its growing uncertainty.
