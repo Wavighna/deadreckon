@@ -81,6 +81,16 @@ def main(argv=None):
     sr.add_argument("--limit", type=float, default=50.0, help="horizontal error that counts as unsafe (default 50)")
     sr.add_argument("--workers", type=int, help="parallel worker processes (default: cores - 1)")
     sr.add_argument("--json", metavar="PATH", help="write the per-seed results and cost")
+    rg = sub.add_parser("regress", help="diff two estimator builds over the same seeds: which failures a change introduced or fixed")
+    rg.add_argument("--threat", default="slow_drift", choices=sorted(threats.THREATS))
+    rg.add_argument("--baseline", required=True, metavar="EST", help="the old build: a reference name, package.module:Class or file.py:Class")
+    rg.add_argument("--candidate", required=True, metavar="EST", help="the new build, same forms")
+    rg.add_argument("--runs", type=int, default=200, help="number of seeds (default 200)")
+    rg.add_argument("--seed", type=int, default=100000, help="first seed (default 100000)")
+    rg.add_argument("--limit", type=float, default=50.0, help="horizontal error that counts as unsafe (default 50)")
+    rg.add_argument("--workers", type=int, help="parallel worker processes (default: cores - 1)")
+    rg.add_argument("--json", metavar="PATH", help="write the full report")
+    rg.add_argument("--fail-on-regression", action="store_true", help="exit non-zero if any flight newly fails (for CI)")
     s = sub.add_parser("serve", help="run the scorer for --backend http")
     s.add_argument("--port", type=int, default=8420)
     ap_cmd = sub.add_parser("ardupilot", help="fly a real ArduPilot simulation through GPS spoofing and get a report")
@@ -111,6 +121,32 @@ def main(argv=None):
                 json.dump({"summary": result, "flights": rows}, f, indent=1)
             print(f"Wrote {a.json}")
         return 0
+
+    if a.cmd == "regress":
+        from . import search as search_mod
+        seeds = tuple(str(a.seed + i) for i in range(a.runs))
+        print(f"Flying {a.runs} {a.threat} seeds through baseline {a.baseline} and candidate {a.candidate}...",
+              flush=True)
+        try:
+            report, _ = search_mod.regress(a.threat, a.baseline, a.candidate, seeds, a.limit,
+                                           a.workers, on_progress=_progress)
+        except (ValueError, ImportError, OSError, AttributeError) as e:
+            print(f"error: {e}", file=sys.stderr)
+            return 1
+        intro, fixed = report["introduced"], report["fixed"]
+        print(f"\nBaseline unsafe: {report['baseline']['unsafe']}/{report['flights']}   "
+              f"Candidate unsafe: {report['candidate']['unsafe']}/{report['flights']}")
+        print(f"Introduced {len(intro)} new failure(s); fixed {len(fixed)}; "
+              f"net {report['net_unsafe_change']:+d}.")
+        if intro:
+            print(f"  newly failing seeds: {', '.join(intro[:20])}{' ...' if len(intro) > 20 else ''}")
+        if fixed:
+            print(f"  newly passing seeds: {', '.join(fixed[:20])}{' ...' if len(fixed) > 20 else ''}")
+        if a.json:
+            with open(a.json, "w") as f:
+                json.dump(report, f, indent=1)
+            print(f"Wrote {a.json}")
+        return 1 if (a.fail_on_regression and intro) else 0
 
     if a.cmd == "serve":
         server = serve(a.port)

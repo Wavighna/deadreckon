@@ -201,6 +201,26 @@ which is not the same as never recovering; many of these filters do recover once
 Over `gps_loss`, for instance, the monitored EKF drifts past the limit while the satellites are gone but
 snaps back to under a metre once they return, where plain dead-reckoning keeps drifting for good.
 
+## Run it on every change
+
+Connect your own estimator (`package.module:Class` or `file.py:Class`) and diff a new build against the
+one before it — the same seeds through both, reporting which flights the change broke and which it fixed:
+
+```
+deadreckon regress --threat slow_drift \
+  --baseline you.nav:ReleasedFilter --candidate you.nav:CandidateFilter --runs 1000 --fail-on-regression
+```
+
+```
+Baseline unsafe: 118/1000   Candidate unsafe: 109/1000
+Introduced 3 new failure(s); fixed 12; net -9.
+  newly failing seeds: 100411, 100750, 100932
+```
+
+With `--fail-on-regression` it exits non-zero the moment a flight that used to be safe starts failing, so
+it drops straight into CI: run it on every commit and the build goes red when a change makes navigation
+worse, with the exact seeds to replay.
+
 ## Why trust the number
 
 - Your estimator runs in its own process and gets one measurement at a time. It never receives
@@ -217,8 +237,9 @@ truth. A ranked table needs secret seeds, revealed after each round. That isn't 
 
 The ArduPilot test covers three spoofing scenarios on plane and copter, and can bisect each to the edge
 where navigation breaks. The benchmark covers
-`slow_drift`, a `gps_loss` outage and an `open_sky` control, with CEP and NEES scoring, and a `search`
-sweep that measures how often a filter fails and at what compute cost. Jamming, other sensors, a tight EKF, a terrain particle
+`slow_drift`, a `gps_loss` outage and an `open_sky` control, with CEP and NEES scoring, a `search`
+sweep that measures how often a filter fails and at what compute cost, and a `regress` diff that gates
+CI on newly introduced failures. Jamming, other sensors, a tight EKF, a terrain particle
 filter, an oracle, PX4 and a gymnasium env are not here yet.
 
 ## Development

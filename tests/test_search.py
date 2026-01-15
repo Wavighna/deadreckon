@@ -68,3 +68,27 @@ def test_summary_counts_and_cost():
     assert s["unsafe"] == 2 and s["unsafe_fraction"] == round(2 / 3, 4)
     assert s["worst_error_m"] == 500.0 and s["worst_seed"] == "1"
     assert s["unsafe_seeds"] == ["1", "3"] and s["cost"] is timing
+
+
+def test_regress_flags_introduced_and_fixed(monkeypatch):
+    # Stub search so the test is a pure diff over two canned outcomes, no simulator.
+    base = [{"seed": "1", "unsafe": False, "worst_error_m": 10.0},   # candidate will break this
+            {"seed": "2", "unsafe": True, "worst_error_m": 300.0},   # candidate will fix this
+            {"seed": "3", "unsafe": True, "worst_error_m": 80.0}]    # still broken
+    cand = [{"seed": "1", "unsafe": True, "worst_error_m": 120.0},
+            {"seed": "2", "unsafe": False, "worst_error_m": 20.0},
+            {"seed": "3", "unsafe": True, "worst_error_m": 90.0}]
+    timing = {"flights": 3, "workers": 1, "wall_s": 1.0, "core_seconds": 1.0,
+              "flights_per_core_s": 3.0, "million_flights_core_hours": 93.0}
+    calls = []
+
+    def fake_search(threat, spec, seeds, limit=50.0, workers=None, chunk=None, on_progress=None):
+        calls.append(spec)
+        return (base if spec == "old" else cand), timing
+
+    monkeypatch.setattr(search, "search", fake_search)
+    report, (b, c) = search.regress("slow_drift", "old", "new", ("1", "2", "3"))
+    assert calls == ["old", "new"]
+    assert report["introduced"] == ["1"] and report["fixed"] == ["2"]
+    assert report["still_unsafe"] == 1 and report["net_unsafe_change"] == 0
+    assert report["baseline"]["unsafe"] == 2 and report["candidate"]["unsafe"] == 2
