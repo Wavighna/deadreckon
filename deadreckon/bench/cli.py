@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 
 from .. import __version__, threats
@@ -91,6 +92,13 @@ def main(argv=None):
     rg.add_argument("--workers", type=int, help="parallel worker processes (default: cores - 1)")
     rg.add_argument("--json", metavar="PATH", help="write the full report")
     rg.add_argument("--fail-on-regression", action="store_true", help="exit non-zero if any flight newly fails (for CI)")
+    sb = sub.add_parser("scoreboard", help="generate a self-contained results page (leaderboard, cost, methodology, replays)")
+    sb.add_argument("--threat", default="slow_drift", choices=sorted(threats.THREATS))
+    sb.add_argument("--runs", type=int, default=100, help="seeds to score (default 100)")
+    sb.add_argument("--seed", type=int, default=0, help="first seed (default 0)")
+    sb.add_argument("--estimator", action="append", metavar="NAME", help=f"repeatable; default all of {', '.join(REFERENCE)}")
+    sb.add_argument("--workers", type=int)
+    sb.add_argument("--out", default="scoreboard.html", help="output HTML path (a .json is written beside it)")
     s = sub.add_parser("serve", help="run the scorer for --backend http")
     s.add_argument("--port", type=int, default=8420)
     ap_cmd = sub.add_parser("ardupilot", help="fly a real ArduPilot simulation through GPS spoofing and get a report")
@@ -147,6 +155,31 @@ def main(argv=None):
                 json.dump(report, f, indent=1)
             print(f"Wrote {a.json}")
         return 1 if (a.fail_on_regression and intro) else 0
+
+    if a.cmd == "scoreboard":
+        from . import scoreboard as sb_mod
+        from . import search as search_mod
+        names = list(dict.fromkeys(a.estimator or REFERENCE))
+        seeds = tuple(str(a.seed + i) for i in range(a.runs))
+        print(f"Scoring {len(names)} estimators over {a.runs} {a.threat} seeds...", flush=True)
+        try:
+            reports, _, _, _ = bench(a.threat, seeds, names, get_backend("local", ""), a.workers)
+        except (EstimatorFailed, ScoreError) as e:
+            print(f"run void: {e}", file=sys.stderr)
+            return 1
+        print("Measuring cost...", flush=True)
+        # Cap the cost measurement to a worker count where this memory-bound workload still scales
+        # near-linearly, so the published core-hours figure is representative and not inflated by
+        # oversubscribed cores (wall x workers overstates core-seconds past that point).
+        cost_workers = a.workers or min(5, max(1, (os.cpu_count() or 2) - 1))
+        _, cost = search_mod.search(a.threat, "monitored_ekf", seeds, workers=cost_workers)
+        data = {"threat": a.threat, "reports": reports, "cost": cost, "generated": sb_mod.today(),
+                "reproduce": ["pip install deadreckon",
+                              f"deadreckon bench --threat {a.threat} --seed {a.seed} --runs {a.runs}",
+                              f"deadreckon scoreboard --threat {a.threat} --seed {a.seed} --runs {a.runs}"]}
+        sb_mod.write(a.out, data)
+        print(f"Wrote {a.out} and {a.out.rsplit('.', 1)[0]}.json")
+        return 0
 
     if a.cmd == "serve":
         server = serve(a.port)

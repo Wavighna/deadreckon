@@ -193,8 +193,10 @@ It flies each seed, flags the ones where true horizontal error passes the limit 
 second during the spoof, and writes the failing seeds and the compute cost. Measured on a 10-core laptop:
 **240 flights of the monitored EKF took 49 s on 5 workers — about 1 flight per core-second**, and 95% of
 them went transiently unsafe as the slow drift pulled them off course before the filter reacted. At that
-rate a million flights is **about 284 core-hours** (~28 hours on this laptop); deadreckon does not run a
-full million for you — it reports the rate so you can size a sweep to your hardware and budget.
+rate a million flights is **a few hundred core-hours** — roughly 280-420 in our runs, depending on worker
+count and machine load; the workload is memory-bound, so more cores finish sooner but cost more core-hours.
+That is tens of wall-hours on a laptop. deadreckon does not run a full million for you — it reports the
+measured rate so you can size a sweep to your own hardware and budget.
 
 "Unsafe" here is the same moment-to-moment test as the ArduPilot report — the error crosses the limit —
 which is not the same as never recovering; many of these filters do recover once the real signal returns.
@@ -221,6 +223,18 @@ With `--fail-on-regression` it exits non-zero the moment a flight that used to b
 it drops straight into CI: run it on every commit and the build goes red when a change makes navigation
 worse, with the exact seeds to replay.
 
+## A scoreboard you can host
+
+```
+deadreckon scoreboard --threat slow_drift --runs 100 --out scoreboard.html
+```
+
+generates one self-contained HTML page — a leaderboard of the reference estimators, the measured compute
+cost, the methodology, the limitations, and the replay hashes to reproduce every row. Nothing on it is
+hand-entered; it is built from the runs themselves, so it can't drift from the numbers. Drop it on any
+static host (GitHub Pages, say) to make it a live board. A generated example is in
+[docs/scoreboard.html](docs/scoreboard.html).
+
 ## Why trust the number
 
 - Your estimator runs in its own process and gets one measurement at a time. It never receives
@@ -239,7 +253,7 @@ The ArduPilot test covers three spoofing scenarios on plane and copter, and can 
 where navigation breaks. The benchmark covers
 `slow_drift`, a `gps_loss` outage and an `open_sky` control, with CEP and NEES scoring, a `search`
 sweep that measures how often a filter fails and at what compute cost, and a `regress` diff that gates
-CI on newly introduced failures. Jamming, other sensors, a tight EKF, a terrain particle
+CI on newly introduced failures, and a `scoreboard` page you can host. Jamming, other sensors, a tight EKF, a terrain particle
 filter, an oracle, PX4 and a gymnasium env are not here yet.
 
 ## Development

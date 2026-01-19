@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>deadreckon scoreboard</title>
+<style>
+  :root { --ink:#1a1d21; --muted:#5b6670; --line:#e3e7ea; --surface:#ffffff; --bg:#f6f8f9; --accent:#1fa893; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink);
+    font:15px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; }
+  main { max-width:880px; margin:0 auto; padding:48px 24px 72px; }
+  h1 { font-size:28px; margin:0 0 4px; letter-spacing:-0.01em; }
+  h2 { font-size:18px; margin:40px 0 12px; }
+  .sub { color:var(--muted); margin:0 0 8px; }
+  .muted { color:var(--muted); font-size:13px; }
+  table { width:100%; border-collapse:collapse; margin-top:8px; background:var(--surface);
+    border:1px solid var(--line); border-radius:10px; overflow:hidden; font-variant-numeric:tabular-nums; }
+  th,td { text-align:right; padding:10px 12px; border-bottom:1px solid var(--line); }
+  th { font-size:12px; text-transform:uppercase; letter-spacing:0.03em; color:var(--muted); font-weight:600; }
+  th:first-child, td.name { text-align:left; }
+  tr:last-child td { border-bottom:none; }
+  td.name { font-weight:600; }
+  td.score { font-weight:700; color:var(--accent); }
+  .cost { display:flex; flex-wrap:wrap; gap:20px; background:var(--surface); border:1px solid var(--line);
+    border-radius:10px; padding:16px 20px; }
+  .cost div { min-width:120px; }
+  .cost b { display:block; font-size:22px; font-variant-numeric:tabular-nums; }
+  .cost span { color:var(--muted); font-size:13px; }
+  ul { padding-left:20px; } li { margin:6px 0; }
+  pre { background:#11151a; color:#e6edf3; border-radius:10px; padding:16px 18px; overflow:auto; font-size:13px; }
+  .prompt { color:var(--accent); user-select:none; }
+  code { display:block; color:var(--muted); font-size:12px; word-break:break-all; }
+  footer { margin-top:48px; color:var(--muted); font-size:13px; border-top:1px solid var(--line); padding-top:16px; }
+</style></head>
+<body><main>
+  <h1>deadreckon scoreboard</h1>
+  <p class="sub">What navigation does when GPS lies — measured, replayable, and open. Threat:
+    <b>slow_drift</b>. 100 seeds. Generated 2026-12-28.</p>
+
+  <h2>Leaderboard</h2>
+  <table><thead><tr><th>estimator</th><th>score</th><th>clean CEP50/90</th><th>NEES</th><th>drift CEP50/90</th><th>NEES</th><th>release CEP50/90</th><th>NEES</th></tr></thead><tbody>
+  <tr><td class='name'>monitored_ekf</td><td class='score'>34.9</td><td>0.7 / 1.3 m</td><td>1.05x</td><td>176.0 / 473.0 m</td><td>2,514x</td><td>0.8 / 483.9 m</td><td>247x</td></tr>
+<tr><td class='name'>dead_reckoning</td><td class='score'>33.3</td><td>98.3 / 182.6 m</td><td>1.07x</td><td>828.9 / 1398.7 m</td><td>1.06x</td><td>1258.4 / 2186.5 m</td><td>1.04x</td></tr>
+<tr><td class='name'>loose_ekf</td><td class='score'>32.8</td><td>0.7 / 1.3 m</td><td>1.05x</td><td>451.1 / 682.9 m</td><td>46,616x</td><td>721.2 / 1181.0 m</td><td>58,906x</td></tr>
+  </tbody></table>
+  <p class="muted">Score is a weighted geometric mean of accuracy (CEP) and honesty (NEES), out of 100, so
+    neither buys the other. NEES is relative to an honest filter: 1× is honest, 100× is badly overconfident.
+    Phases are before / during / after the threat.</p>
+
+  <h2>Cost</h2>
+  <div class="cost">
+    <div><b>100</b><span>flights</span></div>
+    <div><b>30.53s</b><span>wall, 5 workers</span></div>
+    <div><b>152.6</b><span>core-seconds</span></div>
+    <div><b>0.655</b><span>flights / core-second</span></div>
+    <div><b>424</b><span>core-hours per million flights</span></div>
+  </div>
+  <p class="muted">The per-flight rate is measured on this run at 5 workers; the million-flight
+    figure is that rate extrapolated, not a million flights actually flown. The workload is memory-bound,
+    so throughput scales sub-linearly past a handful of workers — more cores finish sooner but cost more
+    core-hours.</p>
+
+  <h2>Methodology</h2>
+  <p>Each estimator runs sealed in its own process and sees one measurement at a time — never the truth,
+    the seed or the threat. A run is identified by the SHA-256 of its quantised measurements, and the
+    scorer recomputes truth from the seed and rejects any submission whose hash differs. Scoring rules are
+    versioned (sim 0.1.0, weights 0.1.0).</p>
+
+  <h2>Limitations</h2>
+  <ul><li>The simulator is open, so anyone with a public seed can work out the truth. A trustworthy ranked board needs secret seeds revealed after each round; that is not built yet, so these are practice results.</li>
+<li>Nothing transmits. Threats are arithmetic on simulated pseudoranges — no RF, no signal generation, no receiver-specific attack recipes.</li>
+<li>Gravity stops at J2 and there is no aerodynamic model; truth and the reference filters share the same formulas, so the board does not test gravity or force modelling.</li>
+<li>&quot;Unsafe&quot; in the search is a moment-to-moment test (true error over the limit for a second), which is not the same as never recovering — many filters do recover once the real signal returns.</li></ul>
+
+  <h2>Reproduce</h2>
+  <pre><span class='prompt'>$</span> pip install deadreckon
+<span class='prompt'>$</span> deadreckon bench --threat slow_drift --seed 0 --runs 100
+<span class='prompt'>$</span> deadreckon scoreboard --threat slow_drift --seed 0 --runs 100</pre>
+  <p class="muted">First replay hashes for the top row (one per seed):</p>
+  <code>1bf89909705b040515f4f85a9a316a5bc298cc4a522a9e47ec6fed251f0e5c78</code>
+<code>b6d2c8bb58d425566c9198b01eee7188c283a88bdb5421ca82cf202248038492</code>
+<code>69317e12be13aa99f78438b442559451f9394fa006015cfa26ba2ace72c572ca</code>
+<code>438bab1217d6463c67b9103ed24a74bd97b1c92eb60554aa3e750d4d8e7a24fa</code>
+<code>379cead2fab56272c677ab40d9c6deee849f1268e351ed5d9b8f0dbc463a3b21</code>
+  <p class='muted'>…and 95 more, one per seed.</p>
+
+  <footer>deadreckon · ground truth for navigation that has to work when GPS lies.
+    This is a practice board; see CONSTRAINTS.md for the full rules and schedule.</footer>
+</main></body></html>

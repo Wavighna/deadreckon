@@ -125,6 +125,11 @@ penalised too, just less.
   pipe (invariants 1-2), because the code under search is deadreckon's own reference filter, not an
   untrusted entry; it is never used to score a submission. Its "unsafe" is the same true-error test as the
   ArduPilot report, so the two read the same way.
+- `regress` diffs two estimator builds over one seed set and names the flights whose safety flipped, so a
+  team runs it on every change and fails CI the moment a previously safe flight breaks. `scoreboard`
+  renders a self-contained results page — leaderboard, measured cost, methodology, limitations and the
+  per-seed replay hashes — entirely from the runs themselves, so a published board carries its own
+  reproducible evidence and cannot drift from the numbers it reports.
 
 ## 7. Out of scope
 
