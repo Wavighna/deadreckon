@@ -2,6 +2,9 @@ name: ci
 on: [push, pull_request]
 permissions:
   contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   test:
     # The golden replay hash must match on every platform here, or published numbers are not portable.
@@ -11,7 +14,7 @@ jobs:
         os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest, windows-latest]
         python: ["3.10", "3.13"]
         include:
-          - {os: ubuntu-latest, python: "3.9"}
+          - {os: ubuntu-22.04, python: "3.9"}
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -27,6 +30,8 @@ jobs:
         os: [ubuntu-latest, macos-latest]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
+    env:
+      DEADRECKON_SPEEDUP: "5"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

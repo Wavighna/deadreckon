@@ -1,6 +1,6 @@
 # deadreckon
 
-**See what your autopilot does when GPS lies.**
+**Ground truth for navigation that has to work when GPS lies.**
 
 ![An ArduPlane simulation. The aircraft follows its mission by its own reckoning while its true position slides hundreds of metres away.](docs/ardupilot_slow_drift.gif)
 
@@ -8,8 +8,12 @@ deadreckon flies the real ArduPilot software in simulation, feeds it false GPS d
 report: where the aircraft was, where it believed it was, when navigation became unsafe, and whether
 the autopilot noticed.
 
-```
-pip install deadreckon
+Install from GitHub in a fresh virtual environment. A PyPI release is pending.
+
+```sh
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install git+https://github.com/Wavighna/deadreckon.git
 deadreckon ardupilot
 ```
 
@@ -22,7 +26,7 @@ half a metre. It raises no alarm until the genuine signal comes back.
 
 - Linux on x86-64 downloads the official simulator, 7 MB, and checks its hash.
 - Anything else, including every Mac, builds it from source once. That needs git and a C++ compiler
-  (`xcode-select --install` on a Mac) and about 1 GB. It took 2 minutes on an Apple M5.
+  (`xcode-select --install` on a Mac) and about 2 GB. It took 2 minutes on an Apple M5.
 
 After that a test takes about 30 seconds.
 

@@ -43,7 +43,9 @@ local function watch()
   if gps:num_sensors() < 2 then return end  -- still booting
   local seen = gps:last_message_time_ms(1):toint()
   if seen ~= last_used then
-    used_gap = math.min(65535, seen - last_used)
+    -- A receiver clock reset is a timing failure. Log a late sample instead
+    -- of putting a negative delta in the unsigned DataFlash field.
+    used_gap = seen < last_used and 65535 or math.min(65535, seen - last_used)
     last_used = seen
   end
 end

@@ -108,6 +108,14 @@ def test_a_rejected_flight_is_flown_again_more_slowly(monkeypatch, tmp_path):
     assert run._fly("b", tmp_path / "w", test, sitl.SCENARIOS["jump"])[2] == "good" and speeds == [20, 10, 5]
 
 
+def test_missing_flight_marker_requires_a_retry(monkeypatch):
+    data = {key: {} for key in analysis.WANTED}
+    data["MSG"] = {"Message": np.array(["deadreckon: test complete"]), "TimeUS": np.array([100])}
+    monkeypatch.setattr(analysis, "read", lambda *args: data)
+    with pytest.raises(analysis.Stuttered, match="flying"):
+        analysis.Flight("incomplete", sitl.HOME)
+
+
 def test_computer_name_never_reaches_a_report():
     assert not analysis.WORTH.search("Someones-MacBook-Air.local") and not analysis.is_doubt("Someones-MacBook-Air.local")
 

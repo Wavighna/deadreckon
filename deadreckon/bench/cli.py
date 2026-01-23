@@ -174,7 +174,7 @@ def main(argv=None):
         cost_workers = a.workers or min(5, max(1, (os.cpu_count() or 2) - 1))
         _, cost = search_mod.search(a.threat, "monitored_ekf", seeds, workers=cost_workers)
         data = {"threat": a.threat, "reports": reports, "cost": cost, "generated": sb_mod.today(),
-                "reproduce": ["pip install deadreckon",
+                "reproduce": ["python -m pip install git+https://github.com/Wavighna/deadreckon.git",
                               f"deadreckon bench --threat {a.threat} --seed {a.seed} --runs {a.runs}",
                               f"deadreckon scoreboard --threat {a.threat} --seed {a.seed} --runs {a.runs}"]}
         sb_mod.write(a.out, data)

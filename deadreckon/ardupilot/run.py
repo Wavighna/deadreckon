@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import math
+import os
 import shutil
 import tempfile
 import webbrowser
@@ -27,7 +28,8 @@ def add_arguments(p):
     p.add_argument("--repeat", metavar="REPORT", help="fly the test inside a report again and compare")
     p.add_argument("--binary", metavar="PATH", help="use your own ArduPilot SITL binary")
     p.add_argument("--out", default="deadreckon-report", metavar="DIR", help="where to write (default deadreckon-report)")
-    p.add_argument("--speedup", type=float, default=20, help="simulation speed (default 20)")
+    p.add_argument("--speedup", type=float, default=os.environ.get("DEADRECKON_SPEEDUP", "20"),
+                   help="simulation speed (default 20, or DEADRECKON_SPEEDUP)")
     p.add_argument("--no-open", action="store_true", help="do not open the report in a browser")
     p.add_argument("--gif", action="store_true", help="also record a GIF (needs Chrome and Pillow)")
 
@@ -60,6 +62,7 @@ def execute(test, binary, out: Path):
             (fingerprint, log, spoofed), (_, _, control) = a.result(), b.result()
         out.mkdir(parents=True, exist_ok=True)
         shutil.copy2(log, out / "flight.BIN")
+        shutil.copy2(b.result()[1], out / "control.BIN")
     except sitl.SimulationFailed:
         print(f"Files from the failed flight are in {work}")
         raise
@@ -125,6 +128,8 @@ def main(a) -> int:
     if a.repeat:
         saved = report.embedded_test(Path(a.repeat).read_text(encoding="utf-8"))
         test, before = saved["test"], saved["result"]
+        # Speed changes wall time only. Timing quality is checked on each replay.
+        test["speedup"] = a.speedup
         if test["ardupilot"] != install.VERSION and not a.binary:
             print(f"This report used ArduPilot {test['ardupilot']}; this deadreckon installs {install.VERSION}.")
             return 1
@@ -144,6 +149,8 @@ def main(a) -> int:
                 "mission": mission, "home": sitl.mission_home(mission) if a.mission else sitl.HOME,
                 "limit": a.limit, "limit_vertical": a.limit_vertical, "speedup": a.speedup,
                 "custom_params": bool(a.params), "custom_mission": bool(a.mission)}
+    if not all(math.isfinite(test[k]) and test[k] > 0 for k in ("speedup", "limit", "limit_vertical")):
+        raise ValueError("speedup and error limits must be finite and positive")
     binary = Path(a.binary) if a.binary else install.binary(test["vehicle"])
     if not binary.exists():
         print(f"No simulator at {binary}")
@@ -172,7 +179,7 @@ def main(a) -> int:
 
     head, text = report.verdict(report.title(test), result)
     print(f"\n{head}.\n{text}\n\nReport: {page}")
-    print(f"Raw log: {out / 'flight.BIN'} (ArduPilot writes your computer's name in it; share the report instead)")
+    print(f"Raw logs in {out} include the computer name. Share the report instead.")
     code = 0
     if before:
         rows = compare(before, result)

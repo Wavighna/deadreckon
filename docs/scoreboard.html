@@ -72,7 +72,7 @@
 <li>&quot;Unsafe&quot; in the search is a moment-to-moment test (true error over the limit for a second), which is not the same as never recovering — many filters do recover once the real signal returns.</li></ul>
 
   <h2>Reproduce</h2>
-  <pre><span class='prompt'>$</span> pip install deadreckon
+  <pre><span class='prompt'>$</span> python -m pip install git+https://github.com/Wavighna/deadreckon.git
 <span class='prompt'>$</span> deadreckon bench --threat slow_drift --seed 0 --runs 100
 <span class='prompt'>$</span> deadreckon scoreboard --threat slow_drift --seed 0 --runs 100</pre>
   <p class="muted">First replay hashes for the top row (one per seed):</p>

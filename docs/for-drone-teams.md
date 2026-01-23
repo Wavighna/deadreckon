@@ -8,7 +8,7 @@ your aircraft, and nothing is uploaded.
 2. **Run it with your settings.**
 
    ```
-   pip install deadreckon
+   python -m pip install git+https://github.com/Wavighna/deadreckon.git
    deadreckon ardupilot --vehicle copter --params my.param --mission my.waypoints
    ```
 

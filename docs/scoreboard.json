@@ -708,7 +708,7 @@
  },
  "generated": "2026-12-28",
  "reproduce": [
-  "pip install deadreckon",
+  "python -m pip install git+https://github.com/Wavighna/deadreckon.git",
   "deadreckon bench --threat slow_drift --seed 0 --runs 100",
   "deadreckon scoreboard --threat slow_drift --seed 0 --runs 100"
  ]

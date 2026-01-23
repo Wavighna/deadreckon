@@ -49,8 +49,15 @@ class Flight:
         if missing:
             raise ValueError(f"the log has no {', '.join(sorted(missing))} records; check LOG_BITMASK and EK3_ENABLE")
         text = d["MSG"]["Message"]
-        start = d["MSG"]["TimeUS"][np.flatnonzero(np.char.endswith(text, "deadreckon: flying"))[0]]
-        end = d["MSG"]["TimeUS"][np.flatnonzero(np.char.endswith(text, "deadreckon: test complete"))[0]]
+        def marker(suffix):
+            indices = np.flatnonzero(np.char.endswith(text, "deadreckon: " + suffix))
+            if len(indices) != 1:
+                raise Stuttered(f"expected one {suffix!r} marker, got {len(indices)}")
+            return d["MSG"]["TimeUS"][indices[0]]
+
+        start, end = marker("flying"), marker("test complete")
+        if end <= start:
+            raise Stuttered("invalid flight marker order")
         check_timing(d, start, end)
 
         def clock(name, rows=slice(None)):
@@ -76,6 +83,8 @@ class Flight:
         # Innovation test ratios of the primary filter. The autopilot rejects GPS above 1.
         x = d["XKF4"]
         main = x["C"] == x["PI"]
+        if not main.any():
+            raise Stuttered("no primary filter samples in XKF4")
         n = np.searchsorted(clock("XKF4", main), t, side="right").clip(1, main.sum()) - 1
         self.ratio = np.maximum(x["SP"][main][n], x["SV"][main][n]).astype(float)
 
