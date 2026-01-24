@@ -68,7 +68,7 @@ def execute(test, binary, out: Path):
         raise
     shutil.rmtree(work, ignore_errors=True)
     test["fingerprint"] = fingerprint
-    return spoofed, control, findings(spoofed, control, test["limit"], test["limit_vertical"])
+    return spoofed, control, findings(spoofed, control, test["limit"], test["limit_vertical"], scenario)
 
 
 def find_edge(test, binary, out: Path) -> dict:

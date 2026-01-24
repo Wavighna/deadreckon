@@ -14,8 +14,7 @@ def _report(name, score):
 def _data():
     return {"threat": "slow_drift",
             "reports": [_report("pkg:Weak", 37.3), _report("pkg:Strong", 79.6)],
-            "cost": {"flights": 2, "workers": 1, "wall_s": 1.0, "core_seconds": 1.0,
-                     "flights_per_core_s": 2.0, "million_flights_core_hours": 139.0},
+            "cost": {"flights": 2, "workers": 1, "wall_s": 1.0, "cpu_s": 1.3, "cpu_s_per_flight": 0.65},
             "generated": "2026-01-01", "reproduce": ["pip install deadreckon", "deadreckon bench"]}
 
 
@@ -23,7 +22,7 @@ def test_render_is_a_standalone_page_with_the_numbers():
     out = scoreboard.render(_data())
     assert out.startswith("<!DOCTYPE html>") and out.rstrip().endswith("</html>")
     assert "79.6" in out and "Strong" in out and "Weak" in out
-    assert "139" in out and "core-hours" in out          # cost section
+    assert "0.65s" in out and "CPU time per flight" in out  # cost section
     assert "SHA-256" in out and "a" * 64 in out           # methodology + replay hash
     assert "practice" in out.lower()                      # limitations are present
 

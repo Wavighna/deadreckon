@@ -35,6 +35,13 @@ class Scenario:
     duration: float = 240.0
     after: float = 60.0
 
+    def offset(self, tau):
+        """Size of the false offset, m, `tau` seconds after it begins. The relay does the same sum."""
+        if not self.accel:
+            return self.jump + 0.0 * tau
+        ramp = self.speed / self.accel
+        return self.jump + (0.5 * self.accel * tau ** 2 if tau < ramp else self.speed * (tau - 0.5 * ramp))
+
 
 SCENARIOS = {
     "slow_drift": Scenario(dir=(0.0, 1.0, 0.0), accel=0.02, speed=3.0),

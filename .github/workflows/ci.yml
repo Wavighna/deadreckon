@@ -1,5 +1,8 @@
 name: ci
 on: [push, pull_request]
+defaults:
+  run:
+    shell: bash
 permissions:
   contents: read
 concurrency:
@@ -37,10 +40,14 @@ jobs:
       - uses: actions/setup-python@v5
         with: {python-version: "3.13"}
       - run: pip install . pytest
-      - run: deadreckon ardupilot --no-open
+      # Failures are echoed as annotations, which anyone can read without a GitHub account.
+      - run: |
+          deadreckon ardupilot --no-open 2>&1 | tee out.txt || { echo "::error::$(tail -c 900 out.txt | tr '\n' ' ')"; exit 1; }
       - name: The report published from a Mac must repeat here
-        run: deadreckon ardupilot --repeat docs/example-report.html --out repeat --no-open
-      - run: DEADRECKON_SITL=1 pytest -q tests/test_ardupilot.py
+        run: |
+          deadreckon ardupilot --repeat docs/example-report.html --out repeat --no-open 2>&1 | tee out.txt || { echo "::error::$(tail -c 900 out.txt | tr '\n' ' ')"; exit 1; }
+      - run: |
+          DEADRECKON_SITL=1 pytest -q -s tests/test_ardupilot.py 2>&1 | tee out.txt || { echo "::error::$(tail -c 1500 out.txt | tr '\n' ' ')"; exit 1; }
       - uses: actions/upload-artifact@v4
         if: always()
         with:

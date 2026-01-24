@@ -701,10 +701,9 @@
  "cost": {
   "flights": 100,
   "workers": 5,
-  "wall_s": 30.53,
-  "core_seconds": 152.6,
-  "flights_per_core_s": 0.655,
-  "million_flights_core_hours": 424.0
+  "wall_s": 64.16,
+  "cpu_s": 263.09,
+  "cpu_s_per_flight": 2.631
  },
  "generated": "2026-12-28",
  "reproduce": [

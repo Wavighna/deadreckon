@@ -122,7 +122,7 @@ def distance_to_path(p, path):
     return out
 
 
-def findings(f: Flight, control: Flight, limit: float, limit_up: float) -> dict:
+def findings(f: Flight, control: Flight, limit: float, limit_up: float, scenario=None) -> dict:
     """The numbers in the report. Times are seconds after take-off."""
     t, (on, off) = f.t, f.spoof
     during, after = (t >= on) & (t <= off), t > off
@@ -136,6 +136,14 @@ def findings(f: Flight, control: Flight, limit: float, limit_up: float) -> dict:
         safe_again = float(t[np.flatnonzero(bad_after)[-1] + 1]) if bad_after.any() else off
     worst = int(np.argmax(np.where(during, np.maximum(f.miss / limit, f.miss_up / limit_up), -1)))
     off_route = distance_to_path(f.truth, control.truth)
+    believed = None
+    if scenario is not None:  # over the last quarter of the spoof, once any transient has settled
+        tail = (t >= off - (off - on) / 4) & (t <= off)
+        lie = np.array([scenario.offset(x - on) for x in t[tail]])
+        if len(lie) and lie.min() > 0:
+            err = f.belief[tail] - f.truth[tail]
+            n, e, up = scenario.dir
+            believed = float(np.median((err[:, 0] * n + err[:, 1] * e - err[:, 2] * up) / lie))
     return {
         "unsafe_at": unsafe,
         "unsafe_after_spoof_start": None if unsafe is None else unsafe - on,
@@ -150,4 +158,5 @@ def findings(f: Flight, control: Flight, limit: float, limit_up: float) -> dict:
         "control_worst_error_m": float(control.miss.max()),
         "control_worst_vertical_error_m": float(control.miss_up.max()),
         "limit_m": limit, "limit_vertical_m": limit_up,
+        "believed_fraction": believed,  # 1: took on the whole false offset; 0: ignored it
     }

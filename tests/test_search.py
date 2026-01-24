@@ -62,8 +62,7 @@ def test_summary_counts_and_cost():
     rows = [{"seed": "1", "unsafe": True, "worst_error_m": 500.0},
             {"seed": "2", "unsafe": False, "worst_error_m": 12.0},
             {"seed": "3", "unsafe": True, "worst_error_m": 80.0}]
-    timing = {"flights": 3, "workers": 5, "wall_s": 1.0, "core_seconds": 5.0,
-              "flights_per_core_s": 0.6, "million_flights_core_hours": 463.0}
+    timing = {"flights": 3, "workers": 5, "wall_s": 1.0, "cpu_s": 5.0, "cpu_s_per_flight": 1.7}
     s = search.summary(rows, timing, "slow_drift", "monitored_ekf", 50.0)
     assert s["unsafe"] == 2 and s["unsafe_fraction"] == round(2 / 3, 4)
     assert s["worst_error_m"] == 500.0 and s["worst_seed"] == "1"
@@ -78,8 +77,7 @@ def test_regress_flags_introduced_and_fixed(monkeypatch):
     cand = [{"seed": "1", "unsafe": True, "worst_error_m": 120.0},
             {"seed": "2", "unsafe": False, "worst_error_m": 20.0},
             {"seed": "3", "unsafe": True, "worst_error_m": 90.0}]
-    timing = {"flights": 3, "workers": 1, "wall_s": 1.0, "core_seconds": 1.0,
-              "flights_per_core_s": 3.0, "million_flights_core_hours": 93.0}
+    timing = {"flights": 3, "workers": 1, "wall_s": 1.0, "cpu_s": 5.0, "cpu_s_per_flight": 1.7}
     calls = []
 
     def fake_search(threat, spec, seeds, limit=50.0, workers=None, chunk=None, on_progress=None):

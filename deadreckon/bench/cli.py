@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
 import sys
 
 from .. import __version__, threats
@@ -121,9 +120,8 @@ def main(argv=None):
         print(f"\n{result['unsafe']} of {result['flights']} flights became unsafe "
               f"({result['unsafe_fraction'] * 100:.1f}%); worst error {result['worst_error_m']:g} m "
               f"(seed {result['worst_seed']}).")
-        print(f"Cost: {timing['wall_s']:g} s wall on {timing['workers']} workers "
-              f"= {timing['core_seconds']:g} core-seconds, {timing['flights_per_core_s']:g} flights/core-second.")
-        print(f"At that rate a million flights is about {timing['million_flights_core_hours']:g} core-hours.")
+        print(f"Cost: {timing['wall_s']:g} s wall on {timing['workers']} workers, {timing['cpu_s']:g} s of CPU time "
+              f"({timing['cpu_s_per_flight']:g} s per flight).")
         if a.json:
             with open(a.json, "w") as f:
                 json.dump({"summary": result, "flights": rows}, f, indent=1)
@@ -168,11 +166,7 @@ def main(argv=None):
             print(f"run void: {e}", file=sys.stderr)
             return 1
         print("Measuring cost...", flush=True)
-        # Cap the cost measurement to a worker count where this memory-bound workload still scales
-        # near-linearly, so the published core-hours figure is representative and not inflated by
-        # oversubscribed cores (wall x workers overstates core-seconds past that point).
-        cost_workers = a.workers or min(5, max(1, (os.cpu_count() or 2) - 1))
-        _, cost = search_mod.search(a.threat, "monitored_ekf", seeds, workers=cost_workers)
+        _, cost = search_mod.search(a.threat, "monitored_ekf", seeds, workers=a.workers)
         data = {"threat": a.threat, "reports": reports, "cost": cost, "generated": sb_mod.today(),
                 "reproduce": ["python -m pip install git+https://github.com/Wavighna/deadreckon.git",
                               f"deadreckon bench --threat {a.threat} --seed {a.seed} --runs {a.runs}",

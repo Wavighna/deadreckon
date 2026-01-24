@@ -49,15 +49,12 @@
   <h2>Cost</h2>
   <div class="cost">
     <div><b>100</b><span>flights</span></div>
-    <div><b>30.53s</b><span>wall, 5 workers</span></div>
-    <div><b>152.6</b><span>core-seconds</span></div>
-    <div><b>0.655</b><span>flights / core-second</span></div>
-    <div><b>424</b><span>core-hours per million flights</span></div>
+    <div><b>64.16s</b><span>wall, 5 workers</span></div>
+    <div><b>263.09s</b><span>CPU time</span></div>
+    <div><b>2.631s</b><span>CPU time per flight</span></div>
   </div>
-  <p class="muted">The per-flight rate is measured on this run at 5 workers; the million-flight
-    figure is that rate extrapolated, not a million flights actually flown. The workload is memory-bound,
-    so throughput scales sub-linearly past a handful of workers — more cores finish sooner but cost more
-    core-hours.</p>
+  <p class="muted">Measured for monitored_ekf on this run. These are fast navigation-only simulations,
+    not autopilot flights.</p>
 
   <h2>Methodology</h2>
   <p>Each estimator runs sealed in its own process and sees one measurement at a time — never the truth,
@@ -72,7 +69,7 @@
 <li>&quot;Unsafe&quot; in the search is a moment-to-moment test (true error over the limit for a second), which is not the same as never recovering — many filters do recover once the real signal returns.</li></ul>
 
   <h2>Reproduce</h2>
-  <pre><span class='prompt'>$</span> python -m pip install git+https://github.com/Wavighna/deadreckon.git
+  <pre><span class='prompt'>$</span> pip install git+https://github.com/Wavighna/deadreckon
 <span class='prompt'>$</span> deadreckon bench --threat slow_drift --seed 0 --runs 100
 <span class='prompt'>$</span> deadreckon scoreboard --threat slow_drift --seed 0 --runs 100</pre>
   <p class="muted">First replay hashes for the top row (one per seed):</p>

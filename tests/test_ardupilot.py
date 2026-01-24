@@ -136,7 +136,7 @@ def fake_fly(threshold):
 
 
 def patched_findings(monkeypatch, threshold):
-    monkeypatch.setattr(edge, "findings", lambda flight, control, limit, limit_up:
+    monkeypatch.setattr(edge, "findings", lambda flight, control, limit, limit_up, scenario=None:
                         {"unsafe_at": 1.0 if flight >= threshold else None})
 
 
@@ -150,6 +150,15 @@ def test_find_locates_the_edge(monkeypatch):
     e = edge.find(edge_test(), spoofed, control)
     assert e["found"] and e["safe_below"] < 120.0 <= e["edge"] and e["edge"] - e["safe_below"] <= e["grain"]
     assert "unsafe by" in edge.describe(e)
+
+
+def test_an_edge_that_is_only_the_users_limit_is_called_out(monkeypatch):
+    """ArduPlane swallows every jump whole, so bisecting against a 50 m limit "finds" 50 m."""
+    monkeypatch.setattr(edge, "findings", lambda flight, control, limit, limit_up, scenario=None:
+                        {"unsafe_at": 1.0 if flight > limit else None, "believed_fraction": 1.0})
+    e = edge.find(edge_test(), *fake_fly(50))
+    assert e["safe_below"] <= 50 < e["edge"] and e["limit_in_disguise"]
+    assert "No edge inside the autopilot" in edge.describe(e)
 
 
 def test_find_reports_no_edge_when_nothing_breaks(monkeypatch):

@@ -59,8 +59,7 @@ def render(data: dict) -> str:
         runs=first["runs"], head=head, rows=rows, limitations=lim, reproduce=repro,
         hashes=hashes, more=more,
         flights=cost["flights"], wall=f"{cost['wall_s']:g}", workers=cost["workers"],
-        core_s=f"{cost['core_seconds']:g}", per=f"{cost['flights_per_core_s']:g}",
-        million=f"{cost['million_flights_core_hours']:g}")
+        cpu=f"{cost['cpu_s']:g}", per=f"{cost['cpu_s_per_flight']:g}")
 
 
 TEMPLATE = """<!DOCTYPE html>
@@ -113,14 +112,11 @@ TEMPLATE = """<!DOCTYPE html>
   <div class="cost">
     <div><b>{flights}</b><span>flights</span></div>
     <div><b>{wall}s</b><span>wall, {workers} workers</span></div>
-    <div><b>{core_s}</b><span>core-seconds</span></div>
-    <div><b>{per}</b><span>flights / core-second</span></div>
-    <div><b>{million}</b><span>core-hours per million flights</span></div>
+    <div><b>{cpu}s</b><span>CPU time</span></div>
+    <div><b>{per}s</b><span>CPU time per flight</span></div>
   </div>
-  <p class="muted">The per-flight rate is measured on this run at {workers} workers; the million-flight
-    figure is that rate extrapolated, not a million flights actually flown. The workload is memory-bound,
-    so throughput scales sub-linearly past a handful of workers — more cores finish sooner but cost more
-    core-hours.</p>
+  <p class="muted">Measured for monitored_ekf on this run. These are fast navigation-only simulations,
+    not autopilot flights.</p>
 
   <h2>Methodology</h2>
   <p>Each estimator runs sealed in its own process and sees one measurement at a time — never the truth,

@@ -73,19 +73,22 @@ when it does.
 
 ## Find the edge
 
-Knowing a 300 m jump breaks navigation is less useful than knowing the smallest jump that does. Add
-`--find-edge` and deadreckon bisects the spoof's size down to that boundary and writes a report for it:
+`--find-edge` bisects a scenario's size to find the smallest spoof that makes navigation unsafe:
 
 ```
 deadreckon ardupilot --scenario jump --find-edge
 ```
 
-On ArduPlane 4.7.3 with default settings, this finds that a sudden GPS jump of **about 47 m is shrugged
-off, but by about 56 m navigation becomes unsafe** — the point where a glitch stops being rejected and
-starts being believed. `--find-edge` works on `jump`, `slow_drift` (drift speed) and `altitude_drift`,
-and takes about ten flights. The boundary is reported as a bracket, since the simulator is not bit-exact.
+An edge only means something if the autopilot resists below it, so deadreckon also measures how much of
+the false offset was believed. ArduPlane 4.7.3 on default settings has no such edge for a sudden jump.
+It hesitates for a few seconds, then takes on the whole false offset, whatever its size:
 
-Run it with `--params` to find the edge for your own aircraft's settings, and compare it with a teammate's.
+| GPS jump | 5 m | 15 m | 30 m | 47 m | 56 m | 150 m |
+|---|---|---|---|---|---|---|
+| Settled position error | 4.8 m | 14.8 m | 29.8 m | 46.9 m | 55.9 m | 150.0 m |
+
+One flight each. An earlier version of this page said jumps up to about 47 m were "shrugged off". That was
+wrong: they were believed in full, and only looked safe because the default limit is 50 m.
 
 ## What it does and does not tell you
 
@@ -186,58 +189,35 @@ Reproduce it with `deadreckon bench --seed 0 --runs 100`. Full reports with repl
 
 ## Search many flights
 
-Each seed is a different route, wind and spoof timing, so a sweep of seeds measures how often a filter
-fails, and on which conditions. Point it at a spoof (`slow_drift`) or at a dead-stop outage (`gps_loss`):
+Each seed is a different route, wind and timing, so a sweep shows how often a filter fails:
 
 ```
-deadreckon search --threat slow_drift --estimator monitored_ekf --runs 1000
+deadreckon search --threat gps_loss --estimator monitored_ekf --runs 100
 ```
 
-It flies each seed, flags the ones where true horizontal error passes the limit (50 m) for at least a
-second during the spoof, and writes the failing seeds and the compute cost. Measured on a 10-core laptop:
-**240 flights of the monitored EKF took 49 s on 5 workers — about 1 flight per core-second**, and 95% of
-them went transiently unsafe as the slow drift pulled them off course before the filter reacted. At that
-rate a million flights is **a few hundred core-hours** — roughly 280-420 in our runs, depending on worker
-count and machine load; the workload is memory-bound, so more cores finish sooner but cost more core-hours.
-That is tens of wall-hours on a laptop. deadreckon does not run a full million for you — it reports the
-measured rate so you can size a sweep to your own hardware and budget.
+It counts a flight as unsafe if the true horizontal error passes the limit (50 m) for a second while the
+threat is active. That is not the same as never recovering, which `bench` shows in its "After" columns.
+These are fast navigation-only simulations, not autopilot flights.
 
-"Unsafe" here is the same moment-to-moment test as the ArduPilot report — the error crosses the limit —
-which is not the same as never recovering; many of these filters do recover once the real signal returns.
-Over `gps_loss`, for instance, the monitored EKF drifts past the limit while the satellites are gone but
-snaps back to under a metre once they return, where plain dead-reckoning keeps drifting for good.
-
-## Run it on every change
-
-Connect your own estimator (`package.module:Class` or `file.py:Class`) and diff a new build against the
-one before it — the same seeds through both, reporting which flights the change broke and which it fixed:
+## Compare two versions of your estimator
 
 ```
-deadreckon regress --threat slow_drift \
-  --baseline you.nav:ReleasedFilter --candidate you.nav:CandidateFilter --runs 1000 --fail-on-regression
+deadreckon regress --threat slow_drift --baseline loose_ekf --candidate monitored_ekf --runs 200
 ```
 
 ```
-Baseline unsafe: 118/1000   Candidate unsafe: 109/1000
-Introduced 3 new failure(s); fixed 12; net -9.
-  newly failing seeds: 100411, 100750, 100932
+Baseline unsafe: 200/200   Candidate unsafe: 191/200
+Introduced 0 new failure(s); fixed 9; net -9.
+  newly passing seeds: 100001, 100032, 100113, 100121, 100144, 100161, 100169, 100179, 100194
 ```
 
-With `--fail-on-regression` it exits non-zero the moment a flight that used to be safe starts failing, so
-it drops straight into CI: run it on every commit and the build goes red when a change makes navigation
-worse, with the exact seeds to replay.
+Both sides accept your own code as `package.module:Class` or `file.py:Class`. With
+`--fail-on-regression` the command exits non-zero when a flight that used to be safe fails, for CI.
 
-## A scoreboard you can host
+## A results page you can host
 
-```
-deadreckon scoreboard --threat slow_drift --runs 100 --out scoreboard.html
-```
-
-generates one self-contained HTML page — a leaderboard of the reference estimators, the measured compute
-cost, the methodology, the limitations, and the replay hashes to reproduce every row. Nothing on it is
-hand-entered; it is built from the runs themselves, so it can't drift from the numbers. Drop it on any
-static host (GitHub Pages, say) to make it a live board. A generated example is in
-[docs/scoreboard.html](docs/scoreboard.html).
+`deadreckon scoreboard --runs 100 --out scoreboard.html` writes the reference results, method, limits and
+replay hashes as one HTML file. [docs/scoreboard.html](docs/scoreboard.html) is an example.
 
 ## Why trust the number
 
@@ -253,12 +233,9 @@ truth. A ranked table needs secret seeds, revealed after each round. That isn't 
 
 ## Status
 
-The ArduPilot test covers three spoofing scenarios on plane and copter, and can bisect each to the edge
-where navigation breaks. The benchmark covers
-`slow_drift`, a `gps_loss` outage and an `open_sky` control, with CEP and NEES scoring, a `search`
-sweep that measures how often a filter fails and at what compute cost, and a `regress` diff that gates
-CI on newly introduced failures, and a `scoreboard` page you can host. Jamming, other sensors, a tight EKF, a terrain particle
-filter, an oracle, PX4 and a gymnasium env are not here yet.
+Early. The ArduPilot test covers three spoofing scenarios on plane and copter. The benchmark covers
+`slow_drift`, `gps_loss` and an `open_sky` control. PX4, sensor faults, automated failure hunting,
+large campaigns, and independently controlled ranked rounds are being built and are not here yet.
 
 ## Development
 

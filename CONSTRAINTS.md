@@ -79,7 +79,7 @@ penalised too, just less.
 - One stream per sensor channel, so adding a sensor does not change the existing ones.
 - Sensor outputs are rounded to integer steps before hashing, which absorbs last-bit differences
   between CPUs. Mismatches remain possible but should be rare; the published log is the reference.
-  *So far checked only on Apple silicon; CI covers Linux, Windows and Intel once it runs.*
+  CI checks a golden hash on Linux (x86-64 and ARM), macOS and Windows.
 - Reference estimators are tuned on seeds 1000 and up, never on the published 0-99.
 - Any change to generated numbers bumps `SIM_VERSION`. Any change to scoring bumps the version in
   `weights.yaml`. Old numbers are never compared with new ones.
@@ -105,10 +105,10 @@ penalised too, just less.
   open-loop scores (rule 4).
 - The three scenarios differ in kind, not severity. None is tuned to stay just under ArduPilot's
   checks.
-- **The edge** (`--find-edge`) bisects one scenario's size knob between a safe 0 and its full strength,
-  to the smallest spoof that becomes unsafe. The boundary is reported as a bracket no finer than the
-  simulator's own jitter (jump 10 m, drift 0.1 m/s), so it is never claimed more precisely than it is
-  known. The predicate is the same `unsafe` as everywhere else, read from true error, never the claim.
+- **The edge** (`--find-edge`) bisects one scenario's size between zero and full strength. A limit always
+  produces an "edge", even in an autopilot that believes everything, so every probe also records the share
+  of the false offset that was believed. If that is over 90% at every size, the tool reports that there is
+  no edge inside the autopilot. *Bisection assumes that a bigger spoof is never safer; not yet checked.*
 
 ## 6. Engineering
 
@@ -119,17 +119,10 @@ penalised too, just less.
   runs later is a bigger array rather than a rewrite.
 - The scorer has `--backend local|http` from day one. Both execute the same function, and the
   server recomputes truth itself, so a request never carries truth.
-- `search` sweeps many seeds and reports its own compute cost — wall time, worker count, core-seconds and
-  flights per core-second — so a sweep's cost is measured, not guessed, and a sweep to a million is sized
-  from the measured rate rather than claimed. It runs the estimator in-process, not through the sealed
-  pipe (invariants 1-2), because the code under search is deadreckon's own reference filter, not an
-  untrusted entry; it is never used to score a submission. Its "unsafe" is the same true-error test as the
-  ArduPilot report, so the two read the same way.
-- `regress` diffs two estimator builds over one seed set and names the flights whose safety flipped, so a
-  team runs it on every change and fails CI the moment a previously safe flight breaks. `scoreboard`
-  renders a self-contained results page — leaderboard, measured cost, methodology, limitations and the
-  per-seed replay hashes — entirely from the runs themselves, so a published board carries its own
-  reproducible evidence and cannot drift from the numbers it reports.
+- `search` and `regress` run estimators in-process, not through the sealed pipe, so their results are
+  never used for scoring. Cost is reported as wall time and CPU time actually used, never extrapolated.
+- **Published output is real output.** Sample results in the documentation come from a run of the command
+  shown. If one can't be reproduced, it is a bug.
 
 ## 7. Out of scope
 

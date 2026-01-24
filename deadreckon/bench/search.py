@@ -57,6 +57,7 @@ def one_flight(est_cls, log, truth_t, truth_p, window, limit) -> dict:
 def _chunk(args) -> list:
     """Simulate a chunk of seeds as one batch, then judge each. Picklable: runs in a worker process."""
     threat, spec, seeds, limit = args
+    began = time.process_time()
     est_cls = load(spec)
     logs, truth = simulate(threat, seeds)
     edges = get(threat).phases(seeds)
@@ -64,7 +65,7 @@ def _chunk(args) -> list:
     for i, (seed, log) in enumerate(zip(seeds, logs)):
         r = one_flight(est_cls, log, truth.t, truth.p[:, i, :2], (edges[i, 1], edges[i, 2]), limit)
         rows.append({"seed": seed, **r})
-    return rows
+    return rows, time.process_time() - began
 
 
 def search(threat, spec, seeds, limit=50.0, workers=None, chunk=None, on_progress=None):
@@ -75,18 +76,18 @@ def search(threat, spec, seeds, limit=50.0, workers=None, chunk=None, on_progres
     chunk = chunk or max(1, min(16, len(seeds) // (workers * 4) or 1))
     chunks = [tuple(seeds[i:i + chunk]) for i in range(0, len(seeds), chunk)]
     jobs = [(threat, spec, c, limit) for c in chunks]
-    rows, done = [], 0
+    rows, done, cpu = [], 0, 0.0
     start = time.time()
     with ProcessPoolExecutor(max_workers=workers) as pool:
-        for part in pool.map(_chunk, jobs):
+        for part, used in pool.map(_chunk, jobs):
+            cpu += used
             rows.extend(part)
             done += len(part)
             if on_progress:
                 on_progress(done, len(seeds))
     wall = time.time() - start
     timing = {"flights": len(seeds), "workers": workers, "wall_s": round(wall, 2),
-              "core_seconds": round(wall * workers, 1), "flights_per_core_s": round(len(seeds) / (wall * workers), 3),
-              "million_flights_core_hours": round(1e6 * wall * workers / len(seeds) / 3600, 1)}
+              "cpu_s": round(cpu, 2), "cpu_s_per_flight": round(cpu / len(seeds), 3)}
     return rows, timing
 
 
