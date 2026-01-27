@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import subprocess
 import sys
 
 from .. import __version__, threats
@@ -102,7 +103,15 @@ def main(argv=None):
     s.add_argument("--port", type=int, default=8420)
     ap_cmd = sub.add_parser("ardupilot", help="fly a real ArduPilot simulation through GPS spoofing and get a report")
     ardupilot.add_arguments(ap_cmd)
+    from ..sitl import run as sitl_compare
+    sitl_compare.arguments(sub.add_parser("sitl", help="compare matched hover trials on ArduCopter and PX4"))
     a = ap.parse_args(argv)
+    if a.cmd == "sitl":
+        try:
+            return sitl_compare.main(a)
+        except (ValueError, KeyError, OSError, RuntimeError, InstallFailed, SimulationFailed, subprocess.SubprocessError) as e:
+            print(f"error: {e}", file=sys.stderr)
+            return 1
     if a.cmd == "ardupilot":
         try:
             return ardupilot.main(a)

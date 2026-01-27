@@ -30,6 +30,10 @@ half a metre. It raises no alarm until the genuine signal comes back.
 
 After that a test takes about 30 seconds.
 
+For a paired GPS-loss experiment on **ArduCopter 4.7.3 and PX4 1.17.0**, follow the
+[clean build and replay guide](docs/paired-sitl.md). It includes a clean control for each
+stack and reports missing position separately from position error.
+
 ## Test your own aircraft's setup
 
 ```

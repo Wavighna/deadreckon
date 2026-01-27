@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "deadreckon"
 version = "0.1.0"
-description = "See what an autopilot does when GPS lies: ArduPilot spoofing tests with a shareable report, and a benchmark for navigation filters."
+description = "Reproducible navigation tests for simulated GPS faults, with ArduPilot and PX4 trials and offline reports."
 readme = "README.md"
 requires-python = ">=3.9"
 license = { text = "MIT" }
@@ -13,6 +13,8 @@ dependencies = ["numpy>=1.24", "pyyaml>=6"]
 
 [project.optional-dependencies]
 gif = ["pillow>=9"]
+sitl = ["pyulog==1.4.0"]
+examples = ["filterpy==1.4.5"]
 dev = ["pytest>=7", "pillow>=9"]
 
 [project.scripts]
@@ -25,6 +27,7 @@ include = ["deadreckon*"]
 "deadreckon.score" = ["*.yaml"]
 "deadreckon.viz" = ["static/*"]
 "deadreckon.ardupilot" = ["data/*"]
+"deadreckon.sitl" = ["*.lua"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
