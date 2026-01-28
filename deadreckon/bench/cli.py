@@ -12,7 +12,7 @@ from ..ardupilot.sitl import SimulationFailed
 from ..env import simulate
 from ..nav import REFERENCE
 from ..score import ScoreError, get_backend, make_request, serve
-from .seal import EstimatorFailed, run_all
+from .seal import SCORE_EVERY, EstimatorFailed, run_all
 
 
 def _progress(done, total):
@@ -30,7 +30,8 @@ def bench(threat, seeds, estimators, backend, workers=None):
         trails[name].append(trail)
     reports = []
     for name in estimators:
-        runs = [(log.sha256(), *tr.scored()) for log, tr in zip(logs, trails[name])]
+        runs = [(log.sha256(), *tr.scored(), tr.flags[SCORE_EVERY - 1::SCORE_EVERY])
+                for log, tr in zip(logs, trails[name])]
         reports.append(backend(make_request(threat, seeds, name, runs)))
     return reports, trails, logs, truth
 
