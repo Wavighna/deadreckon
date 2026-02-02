@@ -15,6 +15,10 @@ from ..score import ScoreError, get_backend, make_request, serve
 from .seal import SCORE_EVERY, EstimatorFailed, run_all
 
 
+THREAT_HELP = (f"{', '.join(sorted(threats.THREATS))}, or a description such as 'jump:size=80+flight:gust=2'; "
+               "see `deadreckon attacks`")
+
+
 def _progress(done, total):
     print(f"\r  {done}/{total} flights", end="", flush=True)
     if done == total:
@@ -64,7 +68,8 @@ def main(argv=None):
     ap.add_argument("--version", action="version", version=__version__)
     sub = ap.add_subparsers(dest="cmd", required=True)
     b = sub.add_parser("bench", help="fly estimators through a threat and score them")
-    b.add_argument("--threat", default="slow_drift", choices=sorted(threats.THREATS))
+    b.add_argument("--threat", default="slow_drift", type=threats.known, metavar="THREAT",
+                   help=THREAT_HELP)
     b.add_argument("--seed", default="7", help="any string; with --runs, a starting integer")
     b.add_argument("--runs", type=int, default=1, help="number of consecutive seeds")
     b.add_argument("--estimator", action="append", metavar="NAME",
@@ -76,7 +81,8 @@ def main(argv=None):
     b.add_argument("--viz", action="store_true", help="open the first seed in the browser")
     b.add_argument("--gif", metavar="PATH", help="record the first seed as a GIF (needs Chrome and Pillow)")
     sr = sub.add_parser("search", help="judge a large sweep of seeds for unsafe navigation, and report the compute cost")
-    sr.add_argument("--threat", default="slow_drift", choices=sorted(threats.THREATS))
+    sr.add_argument("--threat", default="slow_drift", type=threats.known, metavar="THREAT",
+                   help=THREAT_HELP)
     sr.add_argument("--estimator", default="monitored_ekf", choices=sorted(REFERENCE))
     sr.add_argument("--runs", type=int, default=200, help="number of seeds to fly (default 200)")
     sr.add_argument("--seed", type=int, default=100000, help="first seed (default 100000; above the tuning range)")
@@ -84,7 +90,8 @@ def main(argv=None):
     sr.add_argument("--workers", type=int, help="parallel worker processes (default: cores - 1)")
     sr.add_argument("--json", metavar="PATH", help="write the per-seed results and cost")
     rg = sub.add_parser("regress", help="diff two estimator builds over the same seeds: which failures a change introduced or fixed")
-    rg.add_argument("--threat", default="slow_drift", choices=sorted(threats.THREATS))
+    rg.add_argument("--threat", default="slow_drift", type=threats.known, metavar="THREAT",
+                   help=THREAT_HELP)
     rg.add_argument("--baseline", required=True, metavar="EST", help="the old build: a reference name, package.module:Class or file.py:Class")
     rg.add_argument("--candidate", required=True, metavar="EST", help="the new build, same forms")
     rg.add_argument("--runs", type=int, default=200, help="number of seeds (default 200)")
@@ -94,7 +101,8 @@ def main(argv=None):
     rg.add_argument("--json", metavar="PATH", help="write the full report")
     rg.add_argument("--fail-on-regression", action="store_true", help="exit non-zero if any flight newly fails (for CI)")
     sb = sub.add_parser("scoreboard", help="generate a self-contained results page (leaderboard, cost, methodology, replays)")
-    sb.add_argument("--threat", default="slow_drift", choices=sorted(threats.THREATS))
+    sb.add_argument("--threat", default="slow_drift", type=threats.known, metavar="THREAT",
+                   help=THREAT_HELP)
     sb.add_argument("--runs", type=int, default=100, help="seeds to score (default 100)")
     sb.add_argument("--seed", type=int, default=0, help="first seed (default 0)")
     sb.add_argument("--estimator", action="append", metavar="NAME", help=f"repeatable; default all of {', '.join(REFERENCE)}")
@@ -104,16 +112,27 @@ def main(argv=None):
     s.add_argument("--port", type=int, default=8420)
     ap_cmd = sub.add_parser("ardupilot", help="fly a real ArduPilot simulation through GPS spoofing and get a report")
     ardupilot.add_arguments(ap_cmd)
+    px4_cmd = sub.add_parser("px4", help="the same tests with a real PX4 simulation")
+    ardupilot.add_arguments(px4_cmd, "px4")
     from ..sitl import run as sitl_compare
     sitl_compare.arguments(sub.add_parser("sitl", help="compare matched hover trials on ArduCopter and PX4"))
+    sub.add_parser("attacks", help="list the attacks, faults and flight conditions, and their settings")
     a = ap.parse_args(argv)
+    if a.cmd == "attacks":
+        print(threats.spec.__doc__)
+        for family, known in threats.spec.FAMILIES.items():
+            print(family)
+            for k, (default, lo, hi) in known.items():
+                unit = threats.spec.UNITS.get((family, k), {"heading": "degrees", "axis": "0 forward, 1 right, 2 down"}.get(k, ""))
+                print(f"  {k:8} default {default:<7g} from {lo:g} to {hi:<7g} {unit}")
+        return 0
     if a.cmd == "sitl":
         try:
             return sitl_compare.main(a)
         except (ValueError, KeyError, OSError, RuntimeError, InstallFailed, SimulationFailed, subprocess.SubprocessError) as e:
             print(f"error: {e}", file=sys.stderr)
             return 1
-    if a.cmd == "ardupilot":
+    if a.cmd in ("ardupilot", "px4"):
         try:
             return ardupilot.main(a)
         except (InstallFailed, SimulationFailed, ValueError, OSError) as e:

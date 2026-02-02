@@ -25,30 +25,73 @@ class SimulationFailed(RuntimeError):
 
 @dataclass(frozen=True)
 class Scenario:
-    """A false offset along `dir` (north, east, up). It starts `start` seconds after take-off with a
-    `jump`, then grows at `accel` until it moves at `speed`, and disappears after `duration`."""
-    dir: tuple
+    """What happens to the aircraft's sensors, the same for every autopilot. It starts `start` seconds after
+    take-off, stops after `duration`, and can combine:
+
+    a false offset along `dir` (north, east, up): a `jump`, growing at `accel` until it moves at `speed`,
+    and staying put once it reaches `cap` (0: never); positions and velocities from `delay` seconds ago;
+    `loss` of every fix; and `faults` in other sensors, as (name, size) pairs from FAULTS."""
+    dir: tuple = (0.0, 1.0, 0.0)
     jump: float = 0.0
     accel: float = 0.0
     speed: float = 0.0
     start: float = 90.0
     duration: float = 240.0
     after: float = 60.0
+    cap: float = 0.0
+    delay: float = 0.0
+    loss: bool = False
+    faults: tuple = ()
 
     def offset(self, tau):
-        """Size of the false offset, m, `tau` seconds after it begins. The relay does the same sum."""
-        if not self.accel:
-            return self.jump + 0.0 * tau
-        ramp = self.speed / self.accel
-        return self.jump + (0.5 * self.accel * tau ** 2 if tau < ramp else self.speed * (tau - 0.5 * ramp))
+        """Size of the false offset, m, `tau` seconds after it begins. The relays do the same sum."""
+        d = self.jump + 0.0 * tau
+        if self.accel:
+            ramp = self.speed / self.accel
+            d += 0.5 * self.accel * tau ** 2 if tau < ramp else self.speed * (tau - 0.5 * ramp)
+        return min(d, self.cap) if self.cap else d
+
+    def quiet(self):
+        """The control: the same flight and the same relay, with nothing wrong."""
+        return Scenario(start=self.start, duration=self.duration, after=self.after)
+
+    @classmethod
+    def load(cls, d: dict):
+        """From JSON, where tuples became lists. Unknown settings are an error, never ignored."""
+        fix = {"faults": lambda v: tuple((str(a), float(b)) for a, b in v), "dir": tuple}
+        return cls(**{k: fix.get(k, lambda v: v)(v) for k, v in d.items()})
 
 
 SCENARIOS = {
-    "slow_drift": Scenario(dir=(0.0, 1.0, 0.0), accel=0.02, speed=3.0),
-    "jump": Scenario(dir=(0.0, 1.0, 0.0), jump=300.0),
+    "slow_drift": Scenario(accel=0.02, speed=3.0),
+    "jump": Scenario(jump=300.0),
     "altitude_drift": Scenario(dir=(0.0, 0.0, 1.0), accel=0.01, speed=0.5),
+    "carry_off": Scenario(accel=0.05, speed=3.0, cap=150.0),
+    "replay": Scenario(delay=60.0),
+    "gps_loss": Scenario(loss=True, duration=120.0),
+    "baro_offset": Scenario(faults=(("baro_offset", 40.0),)),
+    "compass_offset": Scenario(faults=(("compass_offset", 0.15),)),
+    "gyro_bias": Scenario(faults=(("gyro_bias", 0.03),)),
+    "accel_bias": Scenario(faults=(("accel_bias", 1.0),)),
 }
-CONTROL = Scenario(dir=(0.0, 1.0, 0.0))  # the same relay with nothing added
+
+# Sensor faults: the unit of their size, and the simulator parameters that cause them.
+FAULTS = {
+    "baro_offset": ("m", lambda v: {"SIM_BARO_GLITCH": v, "SIM_BAR2_GLITCH": v}),
+    "compass_offset": ("gauss, forward", lambda v: {f"SIM_MAG{i}_OFS_X": 1000 * v for i in (1, 2, 3)}),
+    "gyro_bias": ("rad/s, every gyro, roll axis", lambda v: {f"SIM_GYR{i}_BIAS_X": v for i in (1, 2, 3)}),
+    "accel_bias": ("m/s2, every accelerometer, forward", lambda v: {f"SIM_ACC{i}_BIAS_X": v for i in (1, 2, 3)}),
+}
+
+
+def fault_params(scenario, table):
+    """The parameters a simulator needs changed during the attack, or an error if it has no such fault."""
+    out = {}
+    for name, size in scenario.faults:
+        if name not in table:
+            raise SimulationFailed(f"this simulator cannot produce the sensor fault {name!r}")
+        out.update(table[name][1](size))
+    return out
 
 
 @dataclass(frozen=True)
@@ -132,9 +175,13 @@ def mission_home(text: str):
 
 def _lua(cfg: dict) -> str:
     def value(v):
-        return "{" + ", ".join(value(x) for x in v) + "}" if isinstance(v, (tuple, list)) else repr(v)
+        if isinstance(v, (tuple, list)):
+            return "{" + ", ".join(value(x) for x in v) + "}"
+        return json.dumps(v)  # numbers, strings and booleans read the same in Lua
     return "local CFG = {" + ", ".join(f"{k} = {value(v)}" for k, v in cfg.items()) + "}\n"
 
+
+FINISHED = ("complete", "disarmed in flight")
 
 _taken, _lock = set(), threading.Lock()
 
@@ -163,7 +210,8 @@ def prepare(workdir: Path, vehicle: str, scenario: Scenario, mission: str, param
     v = VEHICLES[vehicle]
     shutil.rmtree(workdir, ignore_errors=True)
     (workdir / "scripts").mkdir(parents=True)
-    cfg = {**asdict(scenario), "arm_mode": v.auto_mode, "auto_mode": v.auto_mode}
+    cfg = {**asdict(scenario), "arm_mode": v.auto_mode, "auto_mode": v.auto_mode,
+           "faults": tuple(fault_params(scenario, FAULTS).items())}
     files = {
         "scripts/deadreckon.lua": _lua(cfg) + (DATA / "spoof.lua").read_text(encoding="utf-8"),
         "mission.txt": mission,
@@ -186,7 +234,7 @@ def _wait_for_log(workdir, deadline):
                 f.seek(max(0, log.stat().st_size - (8 << 20)))
                 if b"deadreckon: test complete" in f.read():
                     return
-        if (workdir / "result.txt").read_text(encoding="utf-8").strip() not in ("", "complete"):
+        if (workdir / "result.txt").read_text(encoding="utf-8").strip() not in FINISHED + ("",):
             return
         time.sleep(0.2)
 
@@ -218,7 +266,7 @@ def fly(binary: Path, workdir: Path, vehicle: str, home, speedup=20, timeout=600
             except subprocess.TimeoutExpired:
                 proc.kill()
     said = result.read_text(encoding="utf-8").strip()
-    if said != "complete":
+    if said not in FINISHED:
         raise SimulationFailed(f"the flight did not finish: {said}; see {workdir}/console.txt")
     logs = sorted((workdir / "logs").glob("*.BIN"))
     if not logs:

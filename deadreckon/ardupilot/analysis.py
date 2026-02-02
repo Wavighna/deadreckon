@@ -93,7 +93,9 @@ class Flight:
         s = clock("DRSP")
         on = d["DRSP"]["On"].astype(bool)
         self.spoof = (float(s[on][0]), float(s[on][-1])) if on.any() else None
+        self._errors()
 
+    def _errors(self):
         err = self.belief - self.truth
         self.miss = np.hypot(err[:, 0], err[:, 1])
         self.miss_up = np.abs(err[:, 2])
@@ -124,6 +126,8 @@ def distance_to_path(p, path):
 
 def findings(f: Flight, control: Flight, limit: float, limit_up: float, scenario=None) -> dict:
     """The numbers in the report. Times are seconds after take-off."""
+    if f.spoof is None:
+        raise Stuttered("the flight ended before the attack began")
     t, (on, off) = f.t, f.spoof
     during, after = (t >= on) & (t <= off), t > off
     unsafe = first_lasting(t, (t >= on) & ((f.miss > limit) | (f.miss_up > limit_up)))
@@ -158,5 +162,7 @@ def findings(f: Flight, control: Flight, limit: float, limit_up: float, scenario
         "control_worst_error_m": float(control.miss.max()),
         "control_worst_vertical_error_m": float(control.miss_up.max()),
         "limit_m": limit, "limit_vertical_m": limit_up,
+        # The aircraft came down before the test was over, by its own decision or by accident.
+        "came_down_at": float(t[-1]) if t[-1] < control.t[-1] - 2 else None,
         "believed_fraction": believed,  # 1: took on the whole false offset; 0: ignored it
     }

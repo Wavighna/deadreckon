@@ -1,3 +1,3 @@
-from .env import Env, MeasurementLog, TruthSealed, simulate
+from .env import Env, Flights, MeasurementLog, TruthSealed, simulate
 
-__all__ = ["Env", "MeasurementLog", "TruthSealed", "simulate"]
+__all__ = ["Env", "Flights", "MeasurementLog", "TruthSealed", "simulate"]

@@ -28,6 +28,7 @@ include = ["deadreckon*"]
 "deadreckon.viz" = ["static/*"]
 "deadreckon.ardupilot" = ["data/*"]
 "deadreckon.sitl" = ["*.lua"]
+"deadreckon.px4" = ["data/*", "data/module/src/*", "data/module/src/modules/deadreckon_gps/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -8,13 +8,27 @@ import numpy as np
 
 from ..viz.viewer import STATIC
 from .analysis import HZ, is_doubt
-from .sitl import DATA
+from .sitl import DATA, FAULTS
 
-NAMES = {"plane": "ArduPlane", "copter": "ArduCopter"}
+NAMES = {("ardupilot", "plane"): "ArduPlane", ("ardupilot", "copter"): "ArduCopter",
+         ("px4", "plane"): "PX4 plane", ("px4", "copter"): "PX4 copter"}
 # Numberless, because the magnitude is read from the scenario itself (so edge-case reports are right too).
 WHAT = {"slow_drift": "GPS position walked slowly sideways, with matching false velocity",
         "jump": "GPS position jumped sideways in one step",
-        "altitude_drift": "GPS altitude walked slowly upwards"}
+        "altitude_drift": "GPS altitude walked slowly upwards",
+        "carry_off": "GPS position was pulled sideways, then held there",
+        "replay": "GPS repeated a genuine recording of the same flight",
+        "gps_loss": "GPS lost its fix completely", "baro_offset": "The barometer read a false height",
+        "compass_offset": "The compass was pulled by a false magnetic field", "gyro_bias": "Every gyro gained a false rotation",
+        "accel_bias": "Every accelerometer gained a false acceleration"}
+
+
+def name(test):
+    return NAMES[test.get("autopilot", "ardupilot"), test["vehicle"]]
+
+
+def version(test):
+    return test.get("version") or test["ardupilot"]  # reports from before PX4 was supported
 
 
 def how_much(scn: dict) -> str:
@@ -22,8 +36,10 @@ def how_much(scn: dict) -> str:
     if scn.get("jump"):
         return f", by {scn['jump']:.0f} m"
     if scn.get("speed"):
-        return f", up to {scn['speed']:g} m/s"
-    return ""
+        return f", up to {scn['speed']:g} m/s" + (f" and {scn['cap']:g} m" if scn.get("cap") else "")
+    if scn.get("delay"):
+        return f" from {scn['delay']:g} s earlier"
+    return "".join(f", by {size:g} {FAULTS[fault][0]}" for fault, size in scn.get("faults", ()))
 
 
 def clock(t):
@@ -64,7 +80,7 @@ def verdict(name, r):
 
 
 def title(test):
-    return f"{NAMES[test['vehicle']]} {test['ardupilot']}"
+    return f"{name(test)} {version(test)}"
 
 
 def replay(f, control, r, caption):
@@ -98,10 +114,10 @@ def events(f, r):
 
 def write(path, f, control, r, test):
     """`test` is everything needed to repeat the run; it is embedded in the page."""
-    name = title(test)
-    head, text = verdict(name, r)
+    label = title(test)
+    head, text = verdict(label, r)
     scenario = test["scenario_name"]
-    data = {"replay": replay(f, control, r, f"{name}  {scenario}"),
+    data = {"replay": replay(f, control, r, f"{label}  {scenario}"),
             "chart": {"t": f.t.round(1).tolist(), "miss": np.maximum(f.miss, f.miss_up if scenario.startswith("altitude") else 0).round(2).tolist(),
                       "claim": f.claim.round(2).tolist(), "limit": r["limit_vertical_m"] if scenario.startswith("altitude") else r["limit_m"],
                       "vertical": scenario.startswith("altitude")}}
@@ -120,16 +136,19 @@ def write(path, f, control, r, test):
                                                         f"{metres(r['control_worst_vertical_error_m'])} vertically"),
     ]
     custom = ""
+    if r.get("came_down_at"):
+        facts.append(("Aircraft came down", f"{clock(r['came_down_at'])}, before the test was over"))
     if test["custom_params"] or test["custom_mission"]:
         what = " and ".join(w for w, on in (("parameters", test["custom_params"]), ("mission, with its coordinates", test["custom_mission"])) if on)
         custom = f'<p class="note"><strong>Before you share this file:</strong> it contains your {what}, so that others can repeat the test.</p>'
     page = (DATA / "report.html").read_text(encoding="utf-8")
-    put = {"TITLE": esc(f"{head} ({name}, {scenario})"), "HEAD": esc(head), "TEXT": esc(text),
-           "SETUP": esc(f"{name}, simulated. {WHAT.get(scenario, scenario)}{how_much(test['scenario'])}, "
+    put = {"TITLE": esc(f"{head} ({label}, {scenario})"), "HEAD": esc(head), "TEXT": esc(text),
+           "SETUP": esc(f"{label}, simulated. {WHAT.get(scenario, scenario)}{how_much(test['scenario'])}, "
                         f"for {seconds(r['spoof_end'] - r['spoof_start'])}."),
            "FACTS": "".join(f"<div><dt>{esc(a)}</dt><dd>{esc(b)}</dd></div>" for a, b in facts),
            "EVENTS": rows, "CUSTOM": custom, "FINGERPRINT": esc(test["fingerprint"]), "BINARY": esc(test["binary_sha256"]),
-           "VERSION": esc(test["deadreckon"]), "CHARTNAME": "Height error" if data["chart"]["vertical"] else "Horizontal error"}
+           "VERSION": esc(test["deadreckon"]), "COMMAND": test.get("autopilot", "ardupilot"),
+           "PROJECT": "PX4" if test.get("autopilot") == "px4" else "ArduPilot", "CHARTNAME": "Height error" if data["chart"]["vertical"] else "Horizontal error"}
     for k, v in put.items():
         page = page.replace("{{" + k + "}}", v)
     # Script text last, so nothing in it can be mistaken for a placeholder.

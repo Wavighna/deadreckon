@@ -1,0 +1,17 @@
+#!/bin/sh
+# deadreckon: starts PX4's built-in simulator as PX4's own px4-rc.sihsim does, with one difference:
+# the simulated GPS receiver is deadreckon's, which can be made to lie.
+
+param set SIH_LOC_LAT0 ${PX4_HOME_LAT}
+param set SIH_LOC_LON0 ${PX4_HOME_LON}
+param set SIH_LOC_H0 ${PX4_HOME_ALT}
+# PARAMETERS
+
+if simulator_sih start; then
+	sensor_baro_sim start
+	sensor_mag_sim start
+	deadreckon_gps start
+else
+	echo "ERROR [init] simulator_sih failed to start"
+	exit 1
+fi
