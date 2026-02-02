@@ -6,3 +6,7 @@ dist/
 .pytest_cache/
 runs/
 deadreckon-report/
+*-private/
+*.sqlite*
+*.ulg
+*.BIN

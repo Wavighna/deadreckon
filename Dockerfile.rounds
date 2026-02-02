@@ -1,0 +1,16 @@
+# The sandbox image for ranked rounds: docker build -f Dockerfile.rounds -t deadreckon-rounds .
+# Only the build needs a network. The base is the 3.12-slim multi-platform image.
+ARG BASE=python:3.12-slim@sha256:df5f432ededef71dda688441d1e57f631b2427541ac6cce5cf65da41745d3f76
+FROM ${BASE}
+RUN pip install --no-cache-dir numpy==2.0.2
+# What an estimator may import, and the worker. No simulator, no scorer, no tests.
+WORKDIR /usr/local/lib/python3.12/site-packages/deadreckon
+COPY deadreckon/__init__.py deadreckon/types.py deadreckon/geo.py ./
+COPY deadreckon/nav/*.py ./nav/
+COPY deadreckon/rounds/__init__.py deadreckon/rounds/worker.py ./rounds/
+RUN chmod -R a+rX . && cd / && python -I -c "import deadreckon.nav, deadreckon.rounds.worker"
+# One thread each: the container has one CPU and few processes to spend.
+ENV OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+WORKDIR /
+USER 65534:65534
+ENTRYPOINT ["python", "-I", "-B", "-m", "deadreckon.rounds.worker"]

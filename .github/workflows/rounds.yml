@@ -1,0 +1,73 @@
+name: isolated referee
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'deadreckon/rounds/**'
+      - 'deadreckon/score/**'
+      - 'deadreckon/nav/**'
+      - 'Dockerfile.rounds*'
+      - 'tests/test_rounds.py'
+      - '.github/workflows/rounds.yml'
+permissions:
+  contents: read
+defaults:
+  run:
+    shell: bash
+jobs:
+  exercise:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      DEADRECKON_DOCKER: "1"
+      OPENBLAS_NUM_THREADS: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build the restricted runtime
+        run: |
+          python -m pip install . pytest numpy==2.0.2
+          docker build -f Dockerfile.rounds -t deadreckon-rounds .
+      - name: Test real isolation and deliberately misbehaving entries
+        run: python -m pytest -v tests/test_rounds.py --junitxml=tests-rounds.xml
+      - name: Announce a rehearsal commitment
+        run: |
+          python -m deadreckon.rounds create --admin "$RUNNER_TEMP/trial-private" --public public --flights 3 | tee commit.txt
+          cat public/round.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: announced-commitment
+          path: public/round.json
+      - name: Run two reference entries and announce receipts
+        run: |
+          echo "from deadreckon.nav import MonitoredEKF" > "$RUNNER_TEMP/monitored.py"
+          python -m deadreckon.rounds run --admin "$RUNNER_TEMP/trial-private" --public public \
+            --entry monitored="$RUNNER_TEMP/monitored.py":MonitoredEKF \
+            --entry example=examples/my_estimator.py:ConstantVelocity | tee receipts.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: announced-roster-and-receipts
+          path: public/
+      - name: Disclose and independently check all scores against the earlier fingerprints
+        run: |
+          python -m deadreckon.rounds reveal --admin "$RUNNER_TEMP/trial-private" --public public --include-sources
+          python -m deadreckon.rounds verify public/bundle.json \
+            --commitment "$(awk '$1=="commitment"{print $2}' commit.txt)" \
+            --entries-sha256 "$(awk '$1=="entries"{print $2}' receipts.txt)" \
+            --receipt "$(awk '$2~/^monitored=/{print $2}' receipts.txt)" \
+            --receipt "$(awk '$2~/^example=/{print $2}' receipts.txt)"
+          python -c 'import json; b=json.load(open("public/bundle.json")); assert [x["status"] for x in b["receipts"].values()] == ["scored"] * 2'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: round-rehearsal
+          path: |
+            public/
+            commit.txt
+            receipts.txt
+            tests-rounds.xml

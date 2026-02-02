@@ -1,0 +1,13 @@
+**
+!deadreckon/
+deadreckon/**
+!deadreckon/__init__.py
+!deadreckon/types.py
+!deadreckon/geo.py
+!deadreckon/nav/
+deadreckon/nav/**
+!deadreckon/nav/*.py
+!deadreckon/rounds/
+deadreckon/rounds/**
+!deadreckon/rounds/__init__.py
+!deadreckon/rounds/worker.py
