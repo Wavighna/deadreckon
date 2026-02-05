@@ -19,6 +19,17 @@ THREAT_HELP = (f"{', '.join(sorted(threats.THREATS))}, or a description such as 
                "see `deadreckon attacks`")
 
 
+def _params(items):
+    out = {}
+    for item in items:
+        name, _, value = item.partition("=")
+        try:
+            out[name.strip()] = float(value)
+        except ValueError:
+            raise ValueError(f"{item!r}: expected NAME=NUMBER") from None
+    return out
+
+
 def _progress(done, total):
     print(f"\r  {done}/{total} flights", end="", flush=True)
     if done == total:
@@ -116,8 +127,37 @@ def main(argv=None):
     ardupilot.add_arguments(px4_cmd, "px4")
     from ..sitl import run as sitl_compare
     sitl_compare.arguments(sub.add_parser("sitl", help="compare matched hover trials on ArduCopter and PX4"))
+    h = sub.add_parser("hunt", help="search for ways to make an estimator or autopilot fail, shrink them, and find where safety ends")
+    h.add_argument("target", help="monitored_ekf, your.module:Class, ardupilot-plane, px4-copter, or px4-copter@/your/PX4-Autopilot")
+    h.add_argument("--attacks", type=int, help="random attacks to start from (default 400, or 40 for an autopilot)")
+    h.add_argument("--seed", default="1", help="of the search itself; the same seed tries the same attacks")
+    h.add_argument("--flights", type=int, help="flights per strength when estimating a boundary (default 40, or 10)")
+    h.add_argument("--limit", type=float, default=50.0, help="unsafe horizontal error, m (default 50)")
+    h.add_argument("--limit-vertical", type=float, default=20.0, help="unsafe vertical error, m (default 20)")
+    h.add_argument("--param", action="append", default=[], metavar="NAME=VALUE", help="autopilot setting for every flight; repeatable")
+    h.add_argument("--workers", type=int, help="processes, or simulators at once (default: all cores but one, or 2)")
+    h.add_argument("--out", default="hunt", help="directory for hunt.json and one case file per finding (default hunt)")
+    rp = sub.add_parser("reproduce", help="fly a saved case again and say whether the result matches")
+    rp.add_argument("case", help="a case file written by hunt or campaign")
+    rp.add_argument("--build", help="use your own autopilot build or source tree instead of the pinned release")
     sub.add_parser("attacks", help="list the attacks, faults and flight conditions, and their settings")
     a = ap.parse_args(argv)
+    if a.cmd in ("hunt", "reproduce"):
+        from . import cases, hunt
+        from .judge import Limits
+        try:
+            if a.cmd == "reproduce":
+                return cases.reproduce(a.case, a.build)
+            real = cases.is_autopilot(a.target)
+            t = hunt.tester(a.target, Limits(a.limit, a.limit_vertical), a.workers, params=_params(a.param))
+            scale = {"points": 6, "refine": 1} if real else {}
+            r = hunt.hunt(t, a.out, a.attacks or (40 if real else 400), a.seed, flights=a.flights or (10 if real else 40), **scale)
+        except (InstallFailed, SimulationFailed, EstimatorFailed, ValueError, OSError) as e:
+            print(f"error: {e}", file=sys.stderr)
+            return 1
+        print(f"{len(r['findings'])} findings from {r['runs']:,} {r['simulator']} runs in {r['cost']['wall_s']:.0f} s. "
+              f"See {a.out}/hunt.json. Try: deadreckon reproduce {a.out}/<case>.json")
+        return 0
     if a.cmd == "attacks":
         print(threats.spec.__doc__)
         for family, known in threats.spec.FAMILIES.items():

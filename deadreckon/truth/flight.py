@@ -49,8 +49,9 @@ def _route(seeds):
     return wp, alt
 
 
-def fly(seeds, duration: float, gusts: float = 1.0, speed: float = 0.0) -> Truth:
-    """`gusts` scales the turbulence. `speed` fixes the commanded airspeed, which otherwise varies by seed."""
+def fly(seeds, duration: float, gusts=1.0, speed=0.0) -> Truth:
+    """`gusts` scales the turbulence. `speed` fixes the commanded airspeed; 0 lets it vary by seed. Each is
+    one number, or one per seed."""
     n = len(seeds)
     h = DT / SUB
     steps = int(round(duration / DT)) * SUB
@@ -63,15 +64,14 @@ def fly(seeds, duration: float, gusts: float = 1.0, speed: float = 0.0) -> Truth
     wp, walt = _route(seeds)
     target = np.ones(n, int)
     speed_cmd = uniforms(seeds, "speed", (), 48, 60)
-    if speed:
-        speed_cmd = np.full(n, float(speed))
+    speed_cmd = np.where(np.asarray(speed) > 0, speed, speed_cmd)
 
     # Turbulence: Gauss-Markov, smoothed again so that body rates stay finite.
     gust = gauss_markov(normals(seeds, "gust", (steps + 1, 4)), h, 1.5, 1.0)
     for k in range(1, len(gust)):
         gust[k] = gust[k - 1] + (gust[k] - gust[k - 1]) * (h / 0.25)
-    if gusts != 1:
-        gust *= gusts
+    if np.any(np.asarray(gusts) != 1):
+        gust *= np.broadcast_to(gusts, (n,))[:, None]
 
     pn, pe, up = np.zeros(n), np.zeros(n), walt[:, 0].copy()
     V = speed_cmd.copy()

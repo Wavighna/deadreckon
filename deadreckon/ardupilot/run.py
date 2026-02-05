@@ -26,6 +26,14 @@ def stack(test):
     return STACKS[test.get("autopilot", "ardupilot")]
 
 
+def fetch(autopilot, vehicle, release=None, source=None) -> Path:
+    """The simulator to fly: a pinned release, or for PX4 also your own source tree."""
+    get = STACKS[autopilot][1]
+    if autopilot == "px4":
+        return get.binary(vehicle, source=source, version=release or get.VERSION)
+    return get.binary(vehicle)
+
+
 def load(test, log):
     """The flight in a log, as truth, belief and claimed accuracy."""
     return (px4_analysis.Flight if test.get("autopilot") == "px4" else Flight)(log, test["home"])
@@ -50,6 +58,8 @@ def add_arguments(p, autopilot="ardupilot"):
     p.add_argument("--repeat", metavar="REPORT", help="fly the test inside a report again and compare")
     if autopilot == "px4":
         p.add_argument("--source", metavar="DIR", help="build and test your own PX4-Autopilot source tree")
+        p.add_argument("--release", default=px4_install.VERSION, choices=list(px4_install.COMMITS),
+                       help=f"which pinned PX4 release to test (default {px4_install.VERSION})")
     else:
         p.add_argument("--binary", metavar="PATH", help="use your own ArduPilot SITL binary")
     p.add_argument("--out", default="deadreckon-report", metavar="DIR", help="where to write (default deadreckon-report)")
@@ -64,7 +74,8 @@ def _fly(binary, work, test, scenario):
     speed, ap = test["speedup"], stack(test)[0]
     while True:
         shutil.rmtree(work, ignore_errors=True)
-        fingerprint = ap.prepare(work, test["vehicle"], scenario, test["mission"], test["params"])
+        fingerprint = ap.prepare(work, test["vehicle"], scenario, test["mission"], test["params"],
+                                 test.get("seed", 1), test.get("wind", 0.0))
         log = ap.fly(binary, work, test["vehicle"], test["home"], speed, timeout=600 + 1200 / speed)
         try:
             return fingerprint, log, load(test, log)
@@ -147,7 +158,7 @@ def compare(old, new):
 def main(a) -> int:
     before = None
     ap, get = STACKS[a.autopilot]
-    own = getattr(a, "binary", None) or getattr(a, "source", None)
+    own, release = getattr(a, "binary", None) or getattr(a, "source", None), getattr(a, "release", get.VERSION)
     if a.repeat and a.find_edge:
         print("--find-edge and --repeat cannot be used together")
         return 1
@@ -160,7 +171,9 @@ def main(a) -> int:
         if theirs != a.autopilot:
             print(f"This report is about {theirs}; repeat it with: deadreckon {theirs} --repeat {a.repeat}")
             return 1
-        if report.version(test) != get.VERSION and not own:
+        if a.autopilot == "px4" and report.version(test) in get.COMMITS:
+            release = report.version(test)
+        elif report.version(test) != get.VERSION and not own:
             print(f"This report used version {report.version(test)}; this deadreckon installs {get.VERSION}.")
             return 1
     else:
@@ -174,14 +187,14 @@ def main(a) -> int:
             print(f"Applying {len(params)} navigation parameters; leaving out {len(ignored)} about your hardware and tuning"
                   + (": " + ", ".join(sorted(ignored)) if ignored else "") + ".")
         mission = Path(a.mission).read_text(encoding="utf-8") if a.mission else sitl.default_mission(a.vehicle)
-        test = {"vehicle": a.vehicle, "autopilot": a.autopilot, "version": "(own build)" if own else get.VERSION,
+        test = {"vehicle": a.vehicle, "autopilot": a.autopilot, "version": "(own build)" if own else release,
                 "scenario_name": a.scenario, "scenario": asdict(sitl.SCENARIOS[a.scenario]), "params": params,
                 "mission": mission, "home": sitl.mission_home(mission) if a.mission else sitl.HOME,
                 "limit": a.limit, "limit_vertical": a.limit_vertical, "speedup": a.speedup,
                 "custom_params": bool(a.params), "custom_mission": bool(a.mission)}
     if not all(math.isfinite(test[k]) and test[k] > 0 for k in ("speedup", "limit", "limit_vertical")):
         raise ValueError("speedup and error limits must be finite and positive")
-    binary = Path(a.binary) if getattr(a, "binary", None) else get.binary(test["vehicle"], source=getattr(a, "source", None))
+    binary = Path(a.binary) if getattr(a, "binary", None) else fetch(a.autopilot, test["vehicle"], release, getattr(a, "source", None))
     if not binary.exists():
         print(f"No simulator at {binary}")
         return 1

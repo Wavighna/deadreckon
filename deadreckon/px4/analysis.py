@@ -17,11 +17,12 @@ TOPICS = {"vehicle_global_position_groundtruth": 100, "vehicle_attitude_groundtr
           "vehicle_status": 0, "failsafe_flags": 0, "sensor_gps": 0, "vehicle_air_data": 200, "debug_vect": 0}
 WORTH = re.compile(r"mission|takeoff|land|return|failsafe|failure|gps|gnss|position|velocity|disarm|deadreckon: attack", re.I)
 
-# Changes in PX4's own flags, put into words. PX4 reports these as numbered events, not text.
+# Changes in PX4's own flags, put into words. PX4 reports these as numbered events, not text. Where releases
+# disagree on a name, both are given, the newer first.
 FLAGS = (
     ("vehicle_status", "failsafe", True, "PX4 entered failsafe"),
     ("failsafe_flags", "global_position_invalid", True, "PX4 global position invalid: position lost"),
-    ("failsafe_flags", "local_position_accuracy_low", True, "PX4 position accuracy low: position variance high"),
+    ("failsafe_flags", "position_accuracy_low|local_position_accuracy_low", True, "PX4 position accuracy low: position variance high"),
     ("estimator_status_flags", "cs_gnss_pos", False, "EKF2 stopped aiding from GPS position"),
     ("estimator_status_flags", "cs_gnss_vel", False, "EKF2 stopped aiding from GPS velocity"),
     ("estimator_status_flags", "cs_inertial_dead_reckoning", True, "EKF2 dead reckoning"),
@@ -101,7 +102,10 @@ class Flight(analysis.Flight):
         main = int(chosen[0])
         for name, field, bad, words in FLAGS:
             x = topic(name, main if name.startswith("estimator") else 0)
-            v = x[field].astype(bool)
+            names = [n for n in field.split("|") if n in x.dtype.names]
+            if not names:
+                raise ValueError(f"this PX4's {name} has no {field}; its log cannot be judged")
+            v = x[names[0]].astype(bool)
             for k in np.flatnonzero((v[1:] == bad) & (v[:-1] != bad)) + 1:
                 self.messages.append((float(clock(x)[k]), words))
         s = topic("vehicle_status")

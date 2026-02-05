@@ -1,0 +1,79 @@
+# Hunting for failures
+
+```
+deadreckon hunt monitored_ekf --attacks 400 --out hunt
+deadreckon reproduce hunt/01-misled-accel_bias.json
+```
+
+`hunt` starts from random attacks, shrinks each kind of failure to its simplest and weakest form, checks it
+again, and estimates how strong the attack must be. The target is a reference filter, your own class
+(`your.module:Class`) or a real autopilot (`px4-copter`, `ardupilot-plane`, `px4-copter@/your/PX4-Autopilot`).
+Your own class runs in this process, so only hunt code you trust. Everything is simulated; nothing transmits.
+
+## What it does
+
+1. **Explore.** Draws attacks from every family in `deadreckon attacks`, a third of them two at once, and more
+   than half in unusual conditions: turbulence, airspeed, IMU quality or attack length; on ArduPilot also wind.
+   Autopilots are also tried with some navigation settings changed. Every attack is flown beside a control: the
+   same seed, conditions and settings with nothing wrong.
+2. **Shrink.** Takes the mildest failure of each family. Removes every part, condition and setting that isn't
+   needed, then weakens what is left until it only just fails. The seed never changes.
+3. **Confirm.** A navigation-only case is flown again by the sealed path that rounds use, in a separate process
+   that never sees the truth, and must agree. An autopilot case is flown five more times, and the
+   count is reported.
+4. **Boundary.** Flies a range of strengths on seeds the search never used, so the result isn't biased by having
+   been picked for failing.
+
+If a control fails, the attack isn't blamed. Conditions that cause a failure with no attack are a finding of
+their own, compared with normal conditions.
+
+## What counts as failing
+
+| | |
+|---|---|
+| `unsafe` | Error over 50 m across, or 20 m up or down, for at least a second during the attack. `--limit` and `--limit-vertical` change this. |
+| `misled` | The same, while the system's own 95% bound said it was within the limit. Worse: nothing downstream could know. |
+| `stuck` | Still over the limit in the last ten seconds, after genuine GPS came back. Counted, not hunted. |
+| `false_alarm` | Spoofing declared before there was any. Estimators only. |
+
+The limits are ours, not a standard. Losing GPS for minutes makes any inertial system `unsafe` sooner or later;
+that is physics, not a defect. `misled` is the one to look at first.
+
+## When a boundary is given
+
+For each strength we count failing flights and give a 95% Wilson interval.
+
+| Verdict | Means |
+|---|---|
+| `sharp` | Half of flights fail somewhere between `safe_up_to` and `unsafe_from`. Going from under 10% to over 90% failing takes less than a factor of 1.5 in strength. |
+| `gradual` | As above, but the change is spread out. **Not a safe limit:** flights fail well below it. Read the rates. |
+| `non-monotonic` | A stronger attack failed significantly less often (99% intervals that don't overlap). No boundary is given, because there isn't a single one. |
+| `no boundary found`, `no safe strength found`, `undetermined` | The flights don't support a claim. |
+
+`safe_up_to` means "fewer than half of flights failed here, with 95% confidence". It never means safe to fly.
+`seeds_that_fail_then_survive_a_stronger_attack` counts single flights that behave non-monotonically, even
+if the average doesn't.
+
+The intervals are for each strength alone, and the refinement picks strengths after seeing results, so
+treat the ends as estimates. They cover the simulator's own variation, not its difference from a real aircraft.
+
+## Reproducing a case
+
+A case file holds the attack, seed, settings, limits, software versions, result and control. A navigation-only
+case also has the SHA-256 of every measurement, and `reproduce` refuses to call it a match if they differ.
+
+| Simulator | Must agree | Allowed difference |
+|---|---|---|
+| Navigation-only | `unsafe`, `misled`, replay hash | 1 cm, 0.2 s |
+| Autopilot | `unsafe`, `misled` | 15 m + 15% of the error, 5 s + 15% of the time |
+
+Autopilots run several threads that your computer schedules, so no two flights are identical. The seed fixes the route
+and, on PX4, the GPS noise. A case near its boundary may flip; its `confirmed` line says how often it failed
+in repeats. `reproduce` exits with 0 for a match and 2 for a difference.
+
+## PX4's simulator sometimes stalls
+
+PX4's simulated timers occasionally stop, which silences the barometer, the compass or our GPS receiver. The receiver
+module watches for this. Such a flight is discarded for that reason alone, flown again, and counted in
+`simulator_stalls_discarded`. We saw it in both releases we test, more often on a busy computer. It is a
+fault of the simulation on a desktop, not evidence about PX4 in flight.

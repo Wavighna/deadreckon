@@ -1,0 +1,135 @@
+"""The hunter's judgement, on made-up systems whose true boundary is known, and one short real hunt."""
+import json
+import math
+
+import numpy as np
+import pytest
+
+from deadreckon.bench import autopilot, cases, engine, hunt
+from deadreckon.bench.judge import Limits, judge
+from deadreckon.rng import Stream
+from deadreckon.threats import spec
+
+
+class Pretend:
+    """A tester whose flights fail by a rule, so the right answer is known."""
+    kind, digits, families, settings, name, limits = "navigation-only", 3, hunt.FAST, {}, "pretend", Limits()
+
+    def __init__(self, rule):
+        self.rule, self.runs = rule, 0
+
+    def check(self, attack):
+        spec.Attack(attack)
+
+    def fly(self, todo):
+        self.runs += len(todo)
+        return [({"unsafe": bool(self.rule(spec.parse(a), s)), "severity": 1.0}, {"unsafe": False}) for a, s, _ in todo]
+
+
+def test_shrink_keeps_only_what_is_needed():
+    t = Pretend(lambda p, s: p.get("jump", {}).get("size", 0) > 37)
+    case = ("jump:size=700,heading=12+replay:delay=50+flight:gust=3,imu=2", "9", (("X", 1),))
+    attack, seed, settings = hunt.shrink(t, case, "unsafe")
+    p = spec.parse(attack)
+    assert set(p) == {"jump"} and p["jump"]["heading"] == 90 and settings == () and seed == "9"
+    assert 37 < p["jump"]["size"] < 37 * 1.03
+
+
+def test_shrink_keeps_a_combination_that_is_needed():
+    t = Pretend(lambda p, s: "jump" in p and "gyro_bias" in p and p.get("flight", {}).get("imu", 1) > 2)
+    attack, *_ = hunt.shrink(t, ("jump:size=700+gyro_bias:size=9+flight:gust=3,imu=4", "9", ()), "unsafe")
+    p = spec.parse(attack)
+    assert {"jump", "gyro_bias", "flight"} == set(p) and p["flight"]["gust"] == 1 and p["flight"]["imu"] == 4
+
+
+def test_a_sharp_boundary_is_found():
+    b = hunt.boundary(Pretend(lambda p, s: p["jump"]["size"] > 63), "jump:size=70", (), "unsafe", "1", flights=20)
+    assert b["verdict"] == "sharp" and b["safe_up_to"] <= 63 < b["unsafe_from"] < 63 * 1.2
+    assert b["seeds_that_fail_then_survive_a_stronger_attack"] == 0
+
+
+def test_a_gradual_boundary_is_called_gradual():
+    def rule(p, s):  # each flight has its own threshold, spread over a factor of ten
+        return p["jump"]["size"] > 20 * 10 ** Stream(s, "threshold").uniform(1)[0]
+    b = hunt.boundary(Pretend(rule), "jump:size=70", (), "unsafe", "1", flights=40)
+    assert b["verdict"] == "gradual" and b["safe_up_to"] < 20 * math.sqrt(10) * 1.4 and b["unsafe_from"] > 20 * math.sqrt(10) / 1.4
+
+
+def test_non_monotonic_behaviour_gets_no_boundary():
+    b = hunt.boundary(Pretend(lambda p, s: 30 < p["jump"]["size"] < 90), "jump:size=70", (), "unsafe", "1", flights=20)
+    assert b["verdict"] == "non-monotonic" and b["safe_up_to"] is None and b["unsafe_from"] is None
+    assert b["seeds_that_fail_then_survive_a_stronger_attack"] == 20
+
+
+def test_pure_noise_gets_no_boundary():
+    rule = lambda p, s: Stream(f"{s}/{p['jump']['size']}", "coin").uniform(1)[0] < 0.5
+    b = hunt.boundary(Pretend(rule), "jump:size=70", (), "unsafe", "1", flights=20)
+    assert b["verdict"] not in ("sharp", "gradual")
+
+
+def test_nothing_fails_and_everything_fails():
+    never = hunt.boundary(Pretend(lambda p, s: False), "jump:size=70", (), "unsafe", "1", flights=10)
+    always = hunt.boundary(Pretend(lambda p, s: True), "jump:size=70", (), "unsafe", "1", flights=10)
+    assert never["verdict"] == "no boundary found" and never["unsafe_from"] is None
+    assert always["verdict"] == "no safe strength found" and always["safe_up_to"] is None
+
+
+def test_a_failing_control_is_not_blamed_on_the_attack():
+    bad, good = {"unsafe": True}, {"unsafe": False}
+    assert hunt.failed((bad, good), "unsafe") is True
+    assert hunt.failed((bad, bad), "unsafe") is False
+    assert hunt.failed((None, good), "unsafe") is None
+
+
+def test_controls_share_the_conditions():
+    assert engine.control_of("jump:size=9+flight:gust=2,imu=3") == "flight:gust=2,imu=3"
+    assert engine.control_of("jump") == engine.control_of("flight:imu=3") == engine.control_of("slow_drift") == "open_sky"
+
+
+def test_every_proposal_is_valid_and_repeatable():
+    t = Pretend(None)
+    a, b = ([hunt.propose(Stream("7", "hunt") if not i else r, t) for i in range(1)] for r in (None, None))
+    assert a == b
+    rng = Stream("8", "hunt")
+    texts = [hunt.propose(rng, t)[0] for _ in range(300)]
+    assert all(spec.canonical(x) == x for x in texts)
+    assert {f for x in texts for f in spec.parse(x)} == set(hunt.FAST) | {"flight"}
+
+
+def test_judge():
+    n, t = 100, (np.arange(100) + 1) / 5
+    truth, p = np.zeros((n, 3, 3)), np.zeros((n, 3, 3))
+    p[50:80, 0, 0] = 60      # unsafe and claiming 1 m
+    p[50:53, 1, 0] = 60      # too short to count
+    p[50:, 2, 0] = 60        # unsafe, admits it, and never recovers
+    P = np.tile(np.eye(3) * 0.1, (n, 3, 1, 1))
+    P[:, 2] *= 1e5
+    r = judge(t, p, P, np.zeros((n, 3), int), truth, np.tile([0, 5.0, 17.0, 20.0], (3, 1)))
+    assert [x["unsafe"] for x in r] == [True, False, True] and [x["misled"] for x in r] == [True, False, False]
+    assert [x["stuck"] for x in r] == [False, False, True] and r[0]["unsafe_after_s"] == 5.2
+
+
+def test_autopilot_scenarios_from_text():
+    s, wind = autopilot.scenario("jump:size=80,heading=180+gyro_bias:size=3600+flight:wind=9,length=60")
+    assert s.jump == 80 and s.dir[0] == -1 and s.duration == 60 and wind == 9
+    assert dict(s.faults)["gyro_bias"] == pytest.approx(math.pi / 180)
+    assert autopilot.scenario("altitude:speed=-1")[0].dir == (0.0, 0.0, -1.0)
+    for no in ("imu_noise", "jump+flight:gust=2", "loss:every=9", "altitude+jump", "slow_drift"):
+        with pytest.raises(ValueError):
+            autopilot.scenario(no)
+
+
+def test_a_real_hunt_and_reproduction(tmp_path):
+    t = hunt.Fast("loose_ekf", Limits(), workers=2)
+    r = hunt.hunt(t, tmp_path, n=12, seed="t", kinds=("misled",), flights=6, points=3, refine=0)
+    assert r["attacks_flown"] == 12 and r["simulator"] == "navigation-only" and r["findings"]
+    file = tmp_path / r["findings"][0]["case"]
+    said = []
+    assert cases.reproduce(file, say=said.append) == 0 and "MATCHES" in said[-1]
+    case = json.loads(file.read_text())
+    case["result"]["worst_error_m"] += 5
+    file.write_text(json.dumps(case))
+    assert cases.reproduce(file, say=said.append) == 2 and "DIFFERENT" in said[-1]
+    case["replay_sha256"] = "0" * 64
+    file.write_text(json.dumps(case))
+    assert cases.reproduce(file, say=said.append) == 2 and "measurements" in said[-1]

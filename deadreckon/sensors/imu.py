@@ -24,9 +24,11 @@ class ImuSpec:
     scale: float         # scale-factor error, 1 sigma
 
     def worse(self, times):
-        """The same sensor with every error this many times larger."""
-        if times == 1:
+        """The same sensor with every error this many times larger. `times` may be one number per seed."""
+        times = np.asarray(times, float)
+        if (times == 1).all():
             return self
+        times = times[:, None] if times.ndim else times  # lines up with (steps, N, 3)
         return replace(self, **{k: getattr(self, k) * times for k in vars(self) if k != "tau"})
 
 

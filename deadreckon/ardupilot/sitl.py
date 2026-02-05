@@ -15,6 +15,8 @@ from dataclasses import asdict, dataclass
 from importlib import resources
 from pathlib import Path
 
+from ..rng import Stream
+
 DATA = resources.files("deadreckon.ardupilot") / "data"
 HOME = (-35.363262, 149.165237, 584.0, 353.0)  # ArduPilot's usual test field
 
@@ -161,6 +163,24 @@ def default_mission(vehicle: str) -> str:
     return "\n".join(rows) + "\n"
 
 
+def seeded_mission(vehicle: str, seed) -> str:
+    """The default mission for seed 0, otherwise a loop of its own for each seed: turned, resized and bent."""
+    if str(seed) == "0":
+        return default_mission(vehicle)
+    u = Stream(seed, "autopilot-route").uniform((8, 2))
+    lat, lon, alt, _ = HOME
+    size, height = (1.0, 100) if vehicle == "plane" else (0.35, 60)
+    turn, way = 2 * math.pi * u[6, 0], -1 if u[6, 1] < 0.5 else 1
+    around = [turn + way * 2 * math.pi * (i + 0.5 * (u[i, 0] - 0.5)) / 6 for i in range(6)]
+    ring = [((900 + 500 * u[i, 1]) * math.cos(a), (900 + 500 * u[i, 1]) * math.sin(a)) for i, a in enumerate(around)]
+    rows = default_mission(vehicle).splitlines()[:3]  # header, home and the take-off
+    for n, e in ring:
+        y, x = lat + size * n / 111319.5, lon + size * e / 111319.5 / math.cos(math.radians(lat))
+        rows.append(f"{len(rows) - 1} 0 3 16 0 0 0 0 {y:.7f} {x:.7f} {height + 20} 1")
+    rows.append(f"{len(rows) - 1} 0 3 177 2 -1 0 0 0 0 0 1")
+    return "\n".join(rows) + "\n"
+
+
 def mission_home(text: str):
     """Fly from where the mission says home is."""
     rows = [r.split() for r in text.splitlines()[1:] if r.strip()]
@@ -205,8 +225,10 @@ def _free_instance():
     raise SimulationFailed("no free ports for the simulator")
 
 
-def prepare(workdir: Path, vehicle: str, scenario: Scenario, mission: str, params: dict):
-    """Writes every input of the run and returns their fingerprint, which excludes the autopilot."""
+def prepare(workdir: Path, vehicle: str, scenario: Scenario, mission: str, params: dict, seed=1, wind=0.0):
+    """Writes every input of the run and returns their fingerprint, which excludes the autopilot.
+
+    ArduPilot's simulator draws its own sensor noise and takes no seed, so `seed` is accepted and unused."""
     v = VEHICLES[vehicle]
     shutil.rmtree(workdir, ignore_errors=True)
     (workdir / "scripts").mkdir(parents=True)
@@ -217,7 +239,8 @@ def prepare(workdir: Path, vehicle: str, scenario: Scenario, mission: str, param
         "mission.txt": mission,
         "vehicle.parm": (DATA / v.defaults).read_text(encoding="utf-8"),
         "yours.parm": "".join(f"{k} {x:.10g}\n" for k, x in sorted(params.items())),
-        "relay.parm": "".join(f"{k} {x}\n" for k, x in v.extra + RELAY),
+        "relay.parm": "".join(f"{k} {x}\n" for k, x in v.extra + RELAY
+                              + ((("SIM_WIND_SPD", wind), ("SIM_WIND_DIR", 180)) if wind else ())),
     }
     digest = hashlib.sha256()
     for name, text in files.items():

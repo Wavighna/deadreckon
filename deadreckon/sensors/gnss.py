@@ -68,20 +68,21 @@ class Sky:
         self.code = SIGMA_CODE * normals(seeds, "gnss-code", (e, s))
         self.doppler = SIGMA_RATE * normals(seeds, "gnss-rate", (e, s))
 
-    def _ranges(self, pn, vn):
-        los = self.sat_p - (self.origin + geo.mv(self.R, pn))[:, :, None]
+    def _ranges(self, pn, vn, i=slice(None)):
+        los = self.sat_p[:, i] - (self.origin[i] + geo.mv(self.R[i], pn))[:, :, None]
         rng = np.sqrt((los * los).sum(-1))
-        rate = (los * (self.sat_v - geo.mv(self.R, vn)[:, :, None])).sum(-1) / rng
+        rate = (los * (self.sat_v[:, i] - geo.mv(self.R[i], vn)[:, :, None])).sum(-1) / rng
         return los, rng, rate
 
-    def heard(self, spoof=None):
-        """Counts. `spoof` is an optional (dp, dv) pair, (E, N, 3): the false motion that a coherent
-        spoofer adds. Every satellite is shifted consistently, so residual checks see nothing."""
-        rng, rate = self.rng, self.rate
+    def heard(self, spoof=None, i=slice(None)):
+        """Counts for the flights `i` (all of them, unless given a list of indices). `spoof` is an optional
+        (dp, dv) pair, (E, N, 3): the false motion that a coherent spoofer adds. Every satellite is shifted
+        consistently, so residual checks see nothing."""
+        rng, rate = self.rng[:, i], self.rate[:, i]
         if spoof is not None:
-            _, rng, rate = self._ranges(self.p + spoof[0], self.v + spoof[1])
-        pr = rng + self.bias + self.slow + self.code
-        prr = rate + self.drift + self.doppler
-        return {"visible": self.visible.copy(), "pr": np.rint(pr / LSB_RANGE).astype(np.int64),
-                "prr": np.rint(prr / LSB_RATE).astype(np.int64), "sat_pos": self.ps, "sat_vel": self.vs}
+            _, rng, rate = self._ranges(self.p[:, i] + spoof[0], self.v[:, i] + spoof[1], i)
+        pr = rng + self.bias[:, i] + self.slow[:, i] + self.code[:, i]
+        prr = rate + self.drift[:, i] + self.doppler[:, i]
+        return {"visible": self.visible[:, i].copy(), "pr": np.rint(pr / LSB_RANGE).astype(np.int64),
+                "prr": np.rint(prr / LSB_RATE).astype(np.int64), "sat_pos": self.ps[:, i], "sat_vel": self.vs[:, i]}
 

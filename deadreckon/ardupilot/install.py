@@ -48,10 +48,8 @@ def sha256(path) -> str:
     return h.hexdigest()
 
 
-def binary(vehicle: str, say=print, source=None) -> Path:
+def binary(vehicle: str, say=print) -> Path:
     """The simulator for a vehicle, fetched or built the first time."""
-    if source:
-        raise InstallFailed("for your own ArduPilot, build its SITL binary and pass it with --binary")
     name = {"plane": "arduplane", "copter": "arducopter"}[vehicle]
     path = cache() / name
     if path.exists():

@@ -17,8 +17,9 @@ from pathlib import Path
 from ..ardupilot.install import InstallFailed, cache_root
 from .sitl import DATA
 
-VERSION = "1.16.2"
-COMMIT = "54f0455ffcd755534539a7cf33a09a20bf71d29d"
+COMMITS = {"1.17.0": "d6f12ad1c4f70ad3230afd7d86e971421e02fef4",
+           "1.16.2": "54f0455ffcd755534539a7cf33a09a20bf71d29d"}
+VERSION = "1.17.0"  # what is tested unless another is asked for
 REPO = "https://github.com/PX4/PX4-Autopilot.git"
 SUBMODULES = ["src/modules/mavlink/mavlink", "src/lib/events/libevents", "src/lib/heatshrink/heatshrink",
               "src/modules/uxrce_dds_client/Micro-XRCE-DDS-Client", "src/drivers/gps/devices"]
@@ -36,23 +37,26 @@ def module_hash() -> str:
     return h.hexdigest()
 
 
-def cache() -> Path:
-    return cache_root() / f"px4-{VERSION}"
+def cache(version=VERSION) -> Path:
+    return cache_root() / f"px4-{version}"
 
 
-def binary(vehicle: str = "copter", say=print, source=None) -> Path:
+def binary(vehicle: str = "copter", say=print, source=None, version=VERSION) -> Path:
     """The simulator, built the first time. One binary flies every vehicle. `source` is your own PX4 tree."""
     if platform.system() not in ("Linux", "Darwin"):
         raise InstallFailed("PX4's simulator needs Linux or macOS. On Windows, run deadreckon inside WSL.")
     if source:
         tag = hashlib.sha256(str(Path(source).resolve()).encode()).hexdigest()[:8]
         out = cache_root() / f"px4-own-{tag}"
-        return _build(Path(source).resolve(), out, say, pinned=False)
-    path = cache() / module_hash()[:12] / "bin" / "px4"
-    return path if path.exists() else _build(cache() / "src", cache(), say, pinned=True)
+        return _build(Path(source).resolve(), out, say)
+    if version not in COMMITS:
+        raise InstallFailed(f"PX4 {version} is not pinned here; choose from {', '.join(COMMITS)}, or use your own source")
+    path = cache(version) / module_hash()[:12] / "bin" / "px4"
+    return path if path.exists() else _build(cache(version) / "src", cache(version), say, version)
 
 
-def _build(src: Path, home: Path, say, pinned: bool) -> Path:
+def _build(src: Path, home: Path, say, version=None) -> Path:
+    pinned = version is not None
     for tool in ("git", "c++"):
         if not shutil.which(tool):
             hint = "xcode-select --install" if platform.system() == "Darwin" else "sudo apt install git g++"
@@ -60,11 +64,11 @@ def _build(src: Path, home: Path, say, pinned: bool) -> Path:
     home.mkdir(parents=True, exist_ok=True)
     log, venv = home / "build.log", home / "buildenv"
     python, module, build = venv / "bin" / "python", home / "module", home / "build"
-    say(f"Building PX4 {VERSION if pinned else 'from ' + str(src)}. This takes a few minutes and about 2 GB in\n"
+    say(f"Building PX4 {version if pinned else 'from ' + str(src)}. This takes a few minutes and about 2 GB in\n"
         f"  {home}\n  Log: {log}")
     env = {**os.environ, "CI": "1"}
     if platform.system() == "Darwin":
-        # Newer Apple compilers warn about a construct in PX4 1.16, which PX4 then treats as an error.
+        # Newer Apple compilers warn about a construct in PX4, which PX4 then treats as an error.
         env["CXXFLAGS"] = (env.get("CXXFLAGS", "") + " -Wno-error=vla-cxx-extension -Wno-error=unknown-warning-option").strip()
     with open(log, "a") as out:
         def run(what, *cmd, cwd=None):
@@ -75,10 +79,10 @@ def _build(src: Path, home: Path, say, pinned: bool) -> Path:
         if pinned:
             if not (src / "CMakeLists.txt").exists():
                 shutil.rmtree(src, ignore_errors=True)
-                run("fetching source", "git", "clone", "--depth", "1", "--branch", f"v{VERSION}", REPO, src)
+                run("fetching source", "git", "clone", "--depth", "1", "--branch", f"v{version}", REPO, src)
             head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=src, capture_output=True, text=True).stdout.strip()
-            if head != COMMIT:
-                raise InstallFailed(f"expected PX4 commit {COMMIT}, got {head or 'nothing'}")
+            if head != COMMITS[version]:
+                raise InstallFailed(f"expected PX4 commit {COMMITS[version]}, got {head or 'nothing'}")
             run("fetching submodules", "git", "submodule", "update", "--init", "--recursive", "--depth", "1",
                 "--jobs", "4", *SUBMODULES, cwd=src)
         elif not (src / "ROMFS" / "px4fmu_common" / "init.d-posix" / "rcS").exists():

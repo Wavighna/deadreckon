@@ -32,7 +32,9 @@
 #include <uORB/topics/debug_vect.h>
 #include <uORB/topics/home_position.h>
 #include <uORB/topics/mission.h>
+#include <uORB/topics/sensor_baro.h>
 #include <uORB/topics/sensor_gps.h>
+#include <uORB/topics/sensor_mag.h>
 #include <uORB/topics/vehicle_command.h>
 #include <uORB/topics/vehicle_global_position.h>
 #include <uORB/topics/vehicle_local_position.h>
@@ -147,6 +149,29 @@ private:
 	}
 
 	void say(const char *what) { mavlink_log_info(&_mavlink_log_pub, "deadreckon: %s", what); }
+
+	// PX4's simulated timers occasionally stop for good, and whatever depended on them goes quiet. That is a
+	// fault of the simulation, not of the navigation, and must never be judged as one. The runner watches
+	// for this module going quiet; this covers the other sensors.
+	bool simulator_alive(hrt_abstime now)
+	{
+		if (++_beats % 40 == 1) {  // every five simulated seconds
+			FILE *f = fopen("progress.txt", "w");
+
+			if (f) { fprintf(f, "%.1f\n", now * 1e-6); fclose(f); }
+		}
+
+		sensor_baro_s baro;
+		sensor_mag_s mag;
+		const bool ever = _baro_sub.copy(&baro) && _mag_sub.copy(&mag);
+
+		if (ever && (now > baro.timestamp + 2_s || now > mag.timestamp + 2_s)) {
+			finish("simulator stalled: its barometer or compass stopped publishing");
+			return false;
+		}
+
+		return true;
+	}
 
 	void finish(const char *result)
 	{
@@ -351,6 +376,9 @@ private:
 		if (should_exit()) { ScheduleClear(); exit_and_cleanup(); return; }
 
 		const hrt_abstime now = hrt_absolute_time();
+
+		if (_phase != Phase::Done && !simulator_alive(now)) { return; }
+
 		receiver(now);  // the receiver keeps working after the test, as a real one would
 
 		vehicle_status_s vs{};
@@ -397,6 +425,8 @@ private:
 					say("flying");
 					_phase = Phase::Fly;
 
+				} else if (!armed) { finish("came down before the test began");
+
 				} else if (now > 400_s) { finish("never took off"); }
 
 				break;
@@ -426,7 +456,7 @@ private:
 	bool _on{false};
 	float _healthy[kMaxFaults] {};
 	sensor_gps_s *_tape{nullptr};
-	unsigned _taped{0};
+	unsigned _taped{0}, _beats{0};
 	orb_advert_t _mavlink_log_pub{nullptr};
 	DatamanClient _dataman{};
 
@@ -434,6 +464,8 @@ private:
 	uORB::Subscription _lpos_sub{ORB_ID(vehicle_local_position_groundtruth)};
 	uORB::Subscription _status_sub{ORB_ID(vehicle_status)};
 	uORB::Subscription _home_sub{ORB_ID(home_position)};
+	uORB::Subscription _baro_sub{ORB_ID(sensor_baro)};
+	uORB::Subscription _mag_sub{ORB_ID(sensor_mag)};
 	uORB::PublicationMulti<sensor_gps_s> _gps_pub{ORB_ID(sensor_gps)};
 	uORB::Publication<debug_vect_s> _debug_pub{ORB_ID(debug_vect)};
 	uORB::Publication<mission_s> _mission_pub{ORB_ID(mission)};
