@@ -88,7 +88,8 @@ def test_the_report_comes_from_the_runs_and_its_cases_can_be_flown_again(tmp_pat
     inline(monkeypatch)
     campaign.run(tmp_path, 60, "report-test", workers=1, say=lambda *a, **k: None)
     assert cli.main(["campaign", "report", "--out", str(tmp_path)]) == 0
-    page, s = (tmp_path / "report.html").read_text(), json.loads((tmp_path / "summary.json").read_text())
+    page, s = ((tmp_path / name).read_text(encoding="utf-8") for name in ("report.html", "summary.json"))
+    s = json.loads(s)
     assert f"{s['runs']:,} runs" in page and "None is an autopilot flight" in page and s["blocks_sha256"] in page
     files = sorted((tmp_path / "cases").glob("*.json"))
     assert files and cases.reproduce(files[0], say=lambda *a: None) == 0

@@ -1,6 +1,9 @@
 """Everything around PX4's simulator, plus a real flight when DEADRECKON_SITL=1."""
 import os
+import signal
 import struct
+import subprocess
+import sys
 
 import numpy as np
 import pytest
@@ -86,6 +89,21 @@ def test_px4_believes_a_slow_drift_and_its_control_does_not_drift(tmp_path):
     assert main(["px4", "--repeat", str(tmp_path / "r" / "report.json"), "--no-open", "--out", str(tmp_path / "again")]) == 0
 
 
+def stand_in(monkeypatch):
+    """Runs the "PX4 binary" as a Python script in a real child process: Windows cannot start a #! file."""
+    popen = subprocess.Popen
+
+    def start(cmd, *, env, **kw):
+        if os.name == "nt":  # Python needs this to start there, and fly() passes on only what PX4 needs
+            env = {**env, "SYSTEMROOT": os.environ["SYSTEMROOT"]}
+        return popen([sys.executable, *cmd], env=env, **kw)
+
+    monkeypatch.setattr(sitl.subprocess, "Popen", start)
+    if os.name == "nt":  # no process groups; fly() has already terminated the child itself by then
+        monkeypatch.setattr(os, "killpg", lambda pid, sig: None, raising=False)
+        monkeypatch.setattr(signal, "SIGKILL", signal.SIGTERM, raising=False)
+
+
 def test_a_simulation_that_goes_quiet_is_discarded_and_counted(tmp_path, monkeypatch):
     """PX4's simulated timers can stop for good. Such a flight must be repeated, never judged."""
     from deadreckon.px4 import sitl
@@ -94,8 +112,10 @@ def test_a_simulation_that_goes_quiet_is_discarded_and_counted(tmp_path, monkeyp
     (root / "etc" / "init.d-posix").mkdir(parents=True)
     (root / "etc" / "init.d-posix" / "rcS").write_text("")
     fake = root / "bin" / "px4"
-    fake.write_text('#!/bin/sh\necho "Startup script returned successfully"\necho 12.0 > progress.txt\nexec sleep 60\n')
-    fake.chmod(0o755)
+    stand_in(monkeypatch)
+    quiet = ("import pathlib, time\npathlib.Path({!r}).write_text({!r})\n"
+             "print('Startup script returned successfully', flush=True)\ntime.sleep(60)\n")
+    fake.write_text(quiet.format("progress.txt", "12.0\n"), encoding="utf-8")
     monkeypatch.setattr(sitl, "SILENCE", 0.5)
     monkeypatch.setattr(sitl, "ATTEMPTS", 2)
     monkeypatch.setattr(sitl, "stalls", [])
@@ -104,8 +124,8 @@ def test_a_simulation_that_goes_quiet_is_discarded_and_counted(tmp_path, monkeyp
     with pytest.raises(SimulationFailed, match="stalled 2 times"):
         sitl.fly(fake, work, "copter", sitl.HOME)
     assert sitl.stalls == ["PX4's simulation went quiet 12.0 s in"] * 2
-    fake.write_text('#!/bin/sh\necho "Startup script returned successfully"\n'
-                    'echo "simulator stalled: its barometer or compass stopped publishing" > result.txt\nexec sleep 60\n')
+    said = "simulator stalled: its barometer or compass stopped publishing"
+    fake.write_text(quiet.format("result.txt", said + "\n"), encoding="utf-8")
     with pytest.raises(SimulationFailed, match="stalled 2 times"):
         sitl.fly(fake, work, "copter", sitl.HOME)
-    assert len(sitl.stalls) == 4
+    assert len(sitl.stalls) == 4 and sitl.stalls[2:] == [said] * 2
