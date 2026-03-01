@@ -1,0 +1,90 @@
+{
+  "source": "https://review.px4.io/browse",
+  "attribution": "PX4, CC BY",
+  "logs": [
+    {
+      "log_id": "832b6860-4be4-420a-bf5a-881048e6ad24",
+      "log_date": "2026-10-27",
+      "duration_s": 217,
+      "ver_sw_release": "v1.16.2 255",
+      "sha256": "ffb4a56b106d0d99eb74ed1cee9fb3e588f4c8d0954a599dbf24159ff58c19be",
+      "bytes": 9537850,
+      "status": "missing vehicle_gps_position"
+    },
+    {
+      "log_id": "ca65ec82-d698-4318-a4a7-50c57dbabcb9",
+      "log_date": "2026-10-14",
+      "duration_s": 175,
+      "ver_sw_release": "v1.16.2 255",
+      "sha256": "a842f41508c937b09bc24850f560ade57db820852ee517447e1daeade394b88d",
+      "bytes": 7717510,
+      "status": "missing vehicle_gps_position"
+    },
+    {
+      "log_id": "88a2456e-d6b4-490f-b1db-ddd4e460e623",
+      "log_date": "2026-09-26",
+      "duration_s": 261,
+      "ver_sw_release": "v1.16.2 255",
+      "sha256": "4a516d390741b8569d334daf704c6aa715a834b5c0ac44942f023a3a9234af88",
+      "bytes": 12503291,
+      "status": "included"
+    },
+    {
+      "log_id": "469c2b92-7499-4597-a592-6845eb25170c",
+      "log_date": "2026-09-22",
+      "duration_s": 254,
+      "ver_sw_release": "v1.16.0 255",
+      "sha256": "3b57480eb740140503f34047e73fc9f23ad4c88040f8c3ed9bb1f82fb43fe411",
+      "bytes": 25903842,
+      "status": "missing vehicle_gps_position"
+    },
+    {
+      "log_id": "c691c7f9-5966-477b-bf8c-e2425641de79",
+      "log_date": "2026-09-11",
+      "duration_s": 198,
+      "ver_sw_release": "v1.16.0 0",
+      "sha256": "2e4e345d98167180026dc2d8b92ff856da7fd785097b9713370b21687c433a32",
+      "bytes": 7387033,
+      "status": "included"
+    },
+    {
+      "log_id": "38eda3d3-8f9e-4e25-893d-75279dde265c",
+      "log_date": "2026-09-01",
+      "duration_s": 167,
+      "ver_sw_release": "v1.16.1 0",
+      "status": "exceeded 70000000 byte per-file limit"
+    },
+    {
+      "log_id": "07fde231-512c-4cd3-a5d8-8c1a05d937e8",
+      "log_date": "2026-08-28",
+      "duration_s": 247,
+      "ver_sw_release": "v1.16.1 192",
+      "status": "exceeded 70000000 byte per-file limit"
+    },
+    {
+      "log_id": "f9399258-ed26-47ed-8615-7572d7649c5a",
+      "log_date": "2026-08-28",
+      "duration_s": 179,
+      "ver_sw_release": "v1.16.2 255",
+      "sha256": "eb2439b72b32c64b54c1a7d1060ab2ce93ec3f5ab02b4cff89376ad3e8b48b17",
+      "bytes": 8677004,
+      "status": "included"
+    },
+    {
+      "log_id": "d2b8cd97-662c-4a75-ae91-296b750ddde3",
+      "log_date": "2026-08-25",
+      "duration_s": 221,
+      "ver_sw_release": "v1.16.2 255",
+      "status": "exceeded 70000000 byte per-file limit"
+    },
+    {
+      "log_id": "e2a04d76-86c5-4ad6-a664-460f7c6693c5",
+      "log_date": "2026-08-07",
+      "duration_s": 167,
+      "ver_sw_release": "v1.16.1 192",
+      "sha256": "8d2ae9961af68352068dd6186233245b89ce6c3d9e169c41b02157a47548fd6a",
+      "bytes": 7822953,
+      "status": "included"
+    }
+  ]
+}

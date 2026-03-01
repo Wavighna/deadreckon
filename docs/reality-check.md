@@ -1,64 +1,55 @@
-# Is the simulator anything like the real thing?
+# What changed on recorded flight sensors?
 
-Status: **partial.** One real log has been compared. It is a boat's, not an aircraft's. Nothing here proves that a simulated
-failure happens to a real vehicle.
+A retuned reference filter finished 30 seconds without GPS a median **20.11 m** from the withheld receiver fix, versus **0.13 m** for the branch that kept receiving GPS. This comparison covers the ten windows in which the filter accepted the fix at cutoff, from three recordings. Two additional windows from a fourth recording started with a rejected fix. They remain in the full results below.
 
-## What was compared
+This is an offline test of deadreckon's loose EKF. The onboard PX4 estimator did not run this experiment. The reference is a receiver measurement with error of its own. Neither this test nor the simulator establishes a failure in an aircraft.
 
-| | |
-|---|---|
-| Log | `sample_log_boat_testing_2022-7-28-13-31-16.ulg`, 8 minutes, published by the PX4 project [in its source](https://github.com/PX4/PX4-Autopilot/tree/v1.17.0/docs/assets/flight_log_analysis/plot_juggler) (BSD 3-Clause) as a log-analysis example |
-| SHA-256 | `304d21d591f3bf78c002eede98ae307a4674bbad76493b68ebc0639375bc9749` |
-| Hardware | a real PX4 FMU v5 autopilot with its own IMU and GPS. Vehicle type 10, a surface rover. Up to 5 m/s, typically under 1 m/s |
-| Reference | the receiver's own fixes, with a typical reported accuracy of 0.9 m. **There is no independent truth** |
+## Reproduce it
 
-A log can't tell you the truth, so GPS is withheld instead. Our reference filter runs on the log's IMU and fixes. Every 30 seconds a copy is cut
-off from GPS, and its drift is measured against the fixes it did not see. The same code does the same to simulated flights.
+From a checkout containing this report, use Python 3.9 or later with the SITL extra. The command fetches the four original public recordings from PX4 into a temporary directory. Only the summary is saved. If you already have the files named by their log IDs, replace `--download` with `--cache DIRECTORY`.
 
-```
-pip install 'deadreckon[sitl]'
-deadreckon real sample_log_boat_testing_2022-7-28-13-31-16.ulg --runs 6
+```sh
+python -m venv .venv
+. .venv/bin/activate
+python -m pip install '.[sitl]'
+python examples/flight_check.py --download --out checked.json
 ```
 
-## What came out
+[Reproduction script](../examples/flight_check.py) · [Source IDs, checksums and exclusions](data/flight-sources.json) · [All measurements and per-log results](data/flight-comparison.json) · [Analysis code](../deadreckon/bench/real.py)
 
-| | Good fixes refused | Median drift after 10 s | 20 s | 30 s | Drift at 30 s inside the filter's 95% radius |
-|---|---|---|---|---|---|
-| **Real**, filter as shipped | 96% | 2205 m | 2304 m | 2402 m | 0 of 13 |
-| **Real**, with PX4's noise settings | 0% | 4.4 m | 12.9 m | 30.3 m | 12 of 13 |
-| Simulated, as shipped, normal IMU | 0% | 0.7 m | 1.0 m | 1.5 m | 96% of 72 |
-| Simulated, as shipped, IMU 10 times worse | 96% | 2587 m | 2725 m | 2859 m | 0% of 72 |
-| Simulated, PX4's noise settings, IMU 10 times worse | 0% | 1.9 m | 5.9 m | 12.5 m | 100% of 72 |
+The script checks file length and SHA-256 before parsing. Window counts, rejected fix counts and starting state counts must match exactly. For published distances the tolerance is the larger of 5 cm and 0.1%. For fractions and timing it is 0.001. A mismatch exits nonzero. Keep raw logs private because they can contain locations and hardware identifiers.
 
-Numbers: [data/reality-check.json](data/reality-check.json). The noise settings are the ones PX4 had in this log, converted to this filter's units.
-They were chosen before looking at results.
+## Data selection
 
-**Agrees.** Our campaign found that a filter told its IMU is better than it is becomes so sure of itself that it rejects good GPS, permanently. The same
-filter does that on this real log. Give it honest noise settings and it stops, in both. That both columns say 96% is a coincidence; the pattern is the finding.
+The recordings come from [PX4 Flight Review](https://review.px4.io/browse), credited to PX4 under the CC BY licence linked there. Analysis and summaries are ours. We used the public index as retrieved on 28 December 2026. Exact log IDs in the manifest freeze the sample even as the index changes. We do not redistribute raw logs.
 
-**Disagrees.** The simulator's default IMU is a tactical-grade unit, far better than this autopilot's. Real drift after 30 s was 20 times the default
-simulation's, and still more than twice that of an IMU 10 times worse. **Don't read our navigation-only drift figures as those of a hobby or
-commercial autopilot.** With PX4's settings the simulated filter was too cautious (100% inside a 95% radius), and the real one was about right (92%, from 13 windows).
+An initial feasibility check on shorter logs found missing GPS topics, large logging gaps and very little time beyond the 90 s warm-up. We therefore took the first ten distinct vehicle identifiers in index order with hardware PX4_FMU_V6X, quadrotor, release v1.16.x, duration 165–300 s, flight modes [2] and no logged errors. This convenience sample favours flights with quieter logs. Three exceeded the 70 MB per-file download limit. Three more had no vehicle GPS position topic. All four remaining recordings had MAV type 2, hardware-in-the-loop disabled in the log, 161–251 s reported airborne and median IMU rates near 200 Hz. These indicators support a hardware origin without independently authenticating the uploader. One log had an estimated 7.1% of IMU integration time missing even though its longest sample interval was only 12.5 ms.
 
-## What this can't tell you
+## Method
 
-- One log, one vehicle, 13 windows that share a calibration. It is not a sample of anything.
-- A boat on water, not an aircraft: slow, with waves. The simulated flights are a fixed-wing at over 30 m/s. Some of the drift gap is that, not the IMU.
-- The receiver's error counts as ours, about 1 m. 6% of IMU samples were missing from the log and were bridged.
-- No attack is involved. This compares loss of GPS and the filter's health, not spoofing. Real spoofing logs are the open gap.
-- It tests our filter on real sensors. It doesn't test PX4's own filter.
+1. Start from the first valid receiver position and velocity and nearby logged attitude. Convert [PX4 GPS fields](https://github.com/PX4/PX4-Autopilot/blob/v1.16.0/msg/SensorGps.msg) to local NED coordinates. Use the logged GPS delay. Check fix type, timestamps, velocity, accuracy and finite sensor readings. Bridge short IMU gaps with the next sample. Reject IMU gaps over 200 ms.
+2. Run the reference filter for 90 s. Copy its state. One branch keeps GPS and the other receives only IMU readings for 30 s. At each endpoint compare both predictions to the same receiver fix before the uncut branch consumes it. Restart each window from the continuously updated branch. Require a fix within 0.5 s of **each** endpoint. Land status is a provenance check, not a filter on windows.
+3. Run again with a second noise model using the recorded PX4 parameters, a 10 ms mapping assumption and the receiver's reported speed uncertainty. This is a sensitivity test. It does not reproduce PX4's filter. All four recordings share the same parameters. We refuse to pool different settings.
+4. Repeat the withholding experiment on eight simulated 450 s routes, seeds 1–8, both at the default IMU quality and with tenfold IMU errors. Simulated fixes are estimated from pseudoranges. The simulation has different motion, fix rate, receiver and IMU. Windows from the same log are correlated.
 
-## What would settle more
+## Results including every complete window
 
-Set in advance, so the result can't pick the test:
+| Source and reference filter | Windows | Already rejecting GPS | Fixes rejected | 10 s | 20 s | 30 s | Uncut at 30 s |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Recorded, default | 12 | 12 | 97.8% | 3,786.9 m | 4,701.4 m | 5,720.4 m | 5,720.4 m |
+| Recorded, retuned | 12 | 2 | 16.4% | 1.9 m | 11.9 m | 25.3 m | 0.15 m |
+| Simulated, default IMU | 96 | 0 | 0.0% | 0.6 m | 0.9 m | 1.4 m | 0.67 m |
+| Simulated, IMU ×10 | 96 | 89 | 89.8% | 2,059.4 m | 2,306.0 m | 2,569.2 m | 2,569.2 m |
+| Simulated, retuned, IMU ×10 | 96 | 0 | 0.0% | 1.9 m | 5.9 m | 13.1 m | 0.54 m |
 
-1. **Real aircraft, no attack.** [UAV-SEAD](https://huggingface.co/datasets/jzx5496/uav-flight-anomaly-dataset) (real PX4 multirotors, CC BY 4.0) has flights labelled Normal and
-   Global Position. Take every outdoor flight with 5 minutes or more of 3D fixes and an IMU logged at 85 Hz or more, run the command above on each, and report all of them,
-   including those that can't be read. *Agreement* means that the simulated median drift at 30 s, with the IMU multiple fixed beforehand from
-   half of the flights, falls within a factor of two of the other half's.
-2. **Real spoofing.** The [UAV Attack Dataset](https://ieee-dataport.org/open-access/uav-attack-dataset) (Whelan and others) has PX4 1.11.3 logs of live GPS spoofing and jamming made
-   in a shielded facility. It needs a free IEEE account, and its licence has to be read first. Compare whether PX4 flagged the attack and when, with the same attack
-   shape in our PX4 simulation.
-3. **Hardware you control.** Log a flight with an RTK receiver as truth. Withhold or alter GPS in software, on the recorded log. **Never transmit anything.**
+Distances are medians across windows and include pre-existing error. Rejection rates pool fix epochs. An accepted fix at cutoff does not guarantee an accurate initial state. In the retuned branch the fourth recording still rejected 93.3% of eligible fixes. Its median at 30 s was 12,302 m even with continuing GPS. Short IMU gaps, frame alignment, imperfect timing and a noise model mismatch are all possible contributors. We did not infer a cause.
 
-If you have a log to share, see [CONTRIBUTING.md](../CONTRIBUTING.md). `deadreckon real` writes no positions, names or serial numbers.
+**Agreement.** Giving this filter an overly optimistic noise model can coincide with repeated rejection of GPS in both the simulator and recordings. Changing the model reduced rejections in both.
+
+**Disagreement.** Retuning did not restore the fourth log, and the simulated tenfold-error model gave shorter 30 s distances than the accepted-start recorded sample. Even the ten accepted-start recorded windows had a median reported 95% radius of 79.36 m. All ten were inside it. This sample is too small for calibration or population claims.
+
+## Independent validation still needed
+
+A future check needs permissioned aircraft logs and a separately time-synchronised reference such as survey-grade position with documented accuracy. Record firmware IDs, antenna and IMU lever arms, clock offsets, dropouts, mode and sensor calibration. Declare routes and tolerances in advance. Compare clean and software-withheld branches on the same records with a reserved set of vehicles. Report per-aircraft outcomes, uncertainty, exclusions and disagreement. Keep all changes to recorded data offline. No transmission or real interference is required.
+
+The earlier [surface-vehicle pilot](data/reality-check.json) used [a PX4 example recording](https://github.com/PX4/PX4-Autopilot/tree/v1.17.0/docs/assets/flight_log_analysis/plot_juggler). It is a separate historical result and is excluded from the aircraft comparison.

@@ -88,3 +88,41 @@ def test_reading_a_log(monkeypatch, tmp_path):
     fake_log(monkeypatch, eph=50.0)
     with pytest.raises(ValueError, match="good GPS"):
         real.read(f)
+
+def test_gps_layouts_include_integer_coordinates_near_equator():
+    legacy = {"lat": np.array([3], dtype=np.int32), "lon": np.array([-1000]), "alt": np.array([13550])}
+    modern = {"latitude_deg": [3e-7], "longitude_deg": [-1e-4], "altitude_msl_m": [13.55]}
+    np.testing.assert_allclose(real._positions(legacy), real._positions(modern))
+    with pytest.raises(ValueError, match="coordinate fields"):
+        real._positions({})
+
+
+def test_no_extrapolating_a_missing_endpoint():
+    rows = [(s, 1, 4, 90, 0, 0.5) for s in (5.1, 10.1, 10.3, 20.1, 30.7)]
+    assert not real._complete(rows)
+    rows.append((29.9, 10, 5, 90, 0, 1))
+    s = real.summary([(real._complete(rows), 0, 6)])
+    assert s["windows"] == 1
+    assert s["after"]["10"]["max_time_offset_s"] == 0.1
+    assert s["after"]["30"]["uncut_prediction_median_m"] == 1
+    assert s["after"]["30"]["inside_claim"] == 0
+
+
+def test_hardware_flags_and_reported_airborne_intervals():
+    data = {"vehicle_status": {"hil_state": [0, 1]},
+            "vehicle_land_detected": {"landed": [1, 0, 1], "timestamp": [0, 1000000, 4000000]}}
+    assert real._facts(data, {}, "FMU") == {"simulated_hardware": True, "reported_airborne_s": 3.0, "hil_status_logged": True}
+    assert real._facts({}, {"SYS_HITL": 1}, "FMU")["simulated_hardware"]
+    assert real._facts({}, {}, "PX4_SITL")["simulated_hardware"]
+
+
+def test_cannot_pool_different_retuning_or_duplicate_logs(monkeypatch):
+    def read(p):
+        return None, [], {"sha256": str(p)}, {"EKF2_ACC_NOISE": p}
+    monkeypatch.setattr(real, "read", read)
+    with pytest.raises(ValueError, match="different IMU"):
+        real.compare([1, 2])
+    with pytest.raises(ValueError, match="duplicate"):
+        real.compare([1, 1])
+    with pytest.raises(ValueError, match="simulation seed"):
+        real.compare([1], 0)
