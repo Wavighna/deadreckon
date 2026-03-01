@@ -54,13 +54,18 @@ def judge(p, P, flags, truth, edges, limit, lies):
     # A second counts as alarmed if the flag is up at its end.
     second = (np.arange(T // HZ) + 1)[:, None]
     alarm = (flags[s] & int(Flags.SPOOF_DETECTED)) != 0
-    early, hit = (alarm & (second <= start)).any(0), alarm & (second > start) & (second <= stop)
+    early = (alarm & (second <= start)).any(0)
+    raised = alarm & ~np.vstack([np.zeros((1, n), dtype=bool), alarm[:-1]])
+    hit = raised & (second > start) & (second <= stop)
     lies = np.asarray(lies, bool)
-    outcome = np.where(~lies, 0, np.where(early, 3, np.where(hit.any(0), 1, 2)))
+    at_start = alarm[np.maximum(0, start.astype(int) - 1), np.arange(n)] & (start > 0)
+    outcome = np.where(~lies, 0, np.where(hit.any(0), 1, np.where(at_start, 3, 2)))
     latency = np.where(outcome == 1, np.argmax(hit, 0) + 1 - start, np.nan)
 
     worst = lambda mask: np.where(mask, miss, 0).max(0)
+    first = lambda mask: np.where(mask.any(0), t[mask.argmax(0), 0], np.nan)
     return {"unsafe": unsafe >= 0, "unsafe_at_s": np.where(unsafe >= 0, t[unsafe, 0], np.nan),
+            "bound_out_s": first(radius > 500), "error_out_s": first(miss > 500),
             "misled": misled >= 0, "worst_before_m": worst(before), "worst_during_m": worst(during),
             "worst_after_m": worst(after), "worst_m": miss.max(0), "end_m": miss[-1], "nees": nees,
             "detection": outcome, "latency_s": latency,

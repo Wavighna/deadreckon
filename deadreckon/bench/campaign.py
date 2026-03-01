@@ -15,12 +15,14 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import multiprocessing as mp
 import os
 import platform
 import subprocess
 import time
 from concurrent.futures import FIRST_COMPLETED, ProcessPoolExecutor, wait
+from contextlib import contextmanager
 from pathlib import Path
 
 import numpy as np
@@ -29,11 +31,13 @@ from .. import __version__, threats
 from ..rng import SIM_VERSION, Stream
 from . import mix, verdict
 
-FORMAT = 1
+FORMAT = 2
 SEEDS, FAULTS = 25, 4  # a worker needs about 1 GB
 RUNS = SEEDS * (1 + FAULTS)  # per block
 FILTERS = ("monitored_ekf",) * 5 + ("loose_ekf",) * 4 + ("dead_reckoning",)  # taken in turn, by block
-NUMBERS = ("unsafe_at_s", "worst_before_m", "worst_during_m", "worst_after_m", "end_m", "nees", "latency_s")
+NUMBERS = ("unsafe_at_s", "worst_before_m", "worst_during_m", "worst_after_m", "end_m", "nees", "latency_s",
+           "at_start_m", "at_release_m", "mean_nis", "nis_epochs", "bound_out_s", "error_out_s",
+           "radius_start_m", "radius_release_m", "radius_end_m", "max_vertical_m", "vertical_at_s")
 FLAGS = ("unsafe", "misled", "false_alarm")
 
 
@@ -64,23 +68,51 @@ def fly_block(args):
     imu = np.empty((len(f.truth.t) - 1, n * SEEDS, 6), np.int32)  # built in place: this is most of the memory
     for i, th in enumerate(ths):
         x = f.imu(th)
-        assert np.abs(x).max() < 2 ** 31
+        if np.abs(x).max() >= 2 ** 31:
+            raise ArithmeticError(f"block {block}: IMU outside int32 range")
         imu[:, i * SEEDS:(i + 1) * SEEDS] = x
         del x
     truth = verdict.truth_at(f.truth.p).copy()
     trails = batch.fly(b["filter"], f.truth.home * n, np.concatenate([f.align] * n), imu,
                        {k: np.concatenate([h[k] for h in sky], 1) for k in sky[0]})
     if not (np.isfinite(trails.p).all() and np.isfinite(trails.P).all()):
-        trails.p, trails.P = np.nan_to_num(trails.p, nan=1e9), np.nan_to_num(trails.P, nan=1.0)
-    v = verdict.judge(trails.p, trails.P, trails.flags, np.concatenate([truth] * n, 1),
-                      np.concatenate([th.phases(seeds) for th in ths]), limit, np.repeat([lies(th) for th in ths], SEEDS))
-    # One failure per block, picked at random before anyone sees them, gets its replay hash recorded.
+        raise ArithmeticError(f"block {block}: non-finite solution, cannot score")
+    try:
+        np.linalg.cholesky(trails.P)
+    except np.linalg.LinAlgError as exc:
+        raise ArithmeticError(f"block {block}: non-positive position covariance") from exc
+    actual = np.concatenate([truth] * n, 1)
+    edges = np.concatenate([th.phases(seeds) for th in ths])
+    v = verdict.judge(trails.p, trails.P, trails.flags, actual, edges, limit,
+                      np.repeat([lies(th) for th in ths], SEEDS))
+    vertical = np.abs((trails.p - actual)[:, :, 2])
+    iz = verdict.lasting(vertical > 20)
+    v["max_vertical_m"] = vertical.max(axis=0)
+    v["vertical_at_s"] = np.where(iz >= 0, (iz + 1) / verdict.HZ, np.nan)
+    missed = np.hypot(*(trails.p - actual)[..., :2].transpose(2, 0, 1))
+    for key, col in (("at_start_m", 1), ("at_release_m", 2)):
+        k = np.rint(edges[:, col] * verdict.HZ).astype(int) - 1
+        v[key] = missed[k, np.arange(n * SEEDS)]
+    for key, col in (("radius_start_m", 1), ("radius_release_m", 2), ("radius_end_m", 3)):
+        k = np.rint(edges[:, col] * verdict.HZ).astype(int) - 1
+        cov = trails.P[k, np.arange(n * SEEDS), :2, :2]
+        v[key] = np.sqrt(5.991464547 * np.linalg.eigvalsh(cov)[:, 1])
+    count = np.isfinite(trails.nis).sum(axis=0)
+    v["nis_epochs"] = count
+    v["mean_nis"] = np.divide(np.nansum(trails.nis, axis=0), count, where=count > 0,
+                              out=np.full(n * SEEDS, np.nan))
+    if np.isinf(trails.nis).any() or not np.isfinite(v["nees"]).all():
+        raise ArithmeticError(f"block {block}: invalid consistency statistic")
+    # Every control and fault receives the standard MeasurementLog hash, generated
+    # from the very same integer arrays supplied to the batched estimators.
+    fingerprints = [f.log(i, imu[:, s * SEEDS:(s + 1) * SEEDS], sky[s]).sha256()
+                    for s in range(n) for i in range(SEEDS)]
     bad, pick = np.flatnonzero(v["unsafe"]), None
     if len(bad):
         r = int(bad[int(Stream(f"{name}/{block}", "audit").uniform() * len(bad))])
-        s, i = divmod(r, SEEDS)
-        pick = {"run": r, "replay_sha256": f.log(i, imu[:, s * SEEDS:(s + 1) * SEEDS], sky[s]).sha256()}
+        pick = {"run": r, "replay_sha256": fingerprints[r]}
     return {"block": block, "filter": b["filter"], "scenarios": b["scenarios"], "audit": pick,
+            "replay_sha256": fingerprints,
             **{k: "".join("01"[int(x)] for x in v[k]) for k in FLAGS},
             "detection": "".join(str(x) for x in v["detection"]),
             **{k: [None if np.isnan(x) else float(f"{x:.6g}") for x in v[k]] for k in NUMBERS},
@@ -106,31 +138,12 @@ def machine():
 def code_hash():
     """Fingerprint of every Python file that can change a result."""
     root, h = Path(__file__).parent.parent, hashlib.sha256()
-    for d in ("bench/batch.py", "bench/campaign.py", "bench/mix.py", "bench/verdict.py", "geo.py", "rng.py", "types.py",
+    for d in ("bench/batch.py", "bench/campaign.py", "bench/mix.py", "bench/verdict.py",
+              "bench/search.py", "bench/seal.py", "geo.py", "rng.py", "types.py",
               "env", "nav", "sensors", "threats", "truth"):
         for p in sorted((root / d).rglob("*.py")) if (root / d).is_dir() else [root / d]:
             h.update(p.relative_to(root).as_posix().encode() + b"\0" + p.read_bytes().replace(b"\r\n", b"\n"))
     return h.hexdigest()
-
-
-def finished(out):
-    """Every whole line, cutting off a torn last one."""
-    path, rows, good = Path(out) / "blocks.jsonl", [], 0
-    if not path.exists():
-        return rows
-    with open(path, "r+b") as f:
-        for line in f:
-            if not line.endswith(b"\n"):
-                break
-            try:
-                rows.append(json.loads(line))
-            except ValueError:
-                break
-            good += len(line)
-        f.truncate(good)
-    if len({r["block"] for r in rows}) != len(rows):
-        raise ValueError(f"{path} holds the same block twice")
-    return rows
 
 
 def _one_thread():
@@ -138,49 +151,200 @@ def _one_thread():
         os.environ[k] = "1"
 
 
+def write_json(path, obj):
+    """An interruption must leave a complete prior manifest, never half a new one."""
+    import tempfile
+    path = Path(path)
+    with tempfile.NamedTemporaryFile("w", dir=path.parent, delete=False, encoding="utf-8") as f:
+        tmp = Path(f.name)
+        try:
+            json.dump(obj, f, indent=1, allow_nan=False)
+            f.write("\n")
+            f.flush()
+            os.fsync(f.fileno())
+        except BaseException:
+            f.close()
+            tmp.unlink()
+            raise
+    try:
+        os.replace(tmp, path)
+    finally:
+        tmp.unlink(missing_ok=True)
+
+
+@contextmanager
+def _writer(out):
+    """One coordinator per campaign. OS locks are released even after a crash."""
+    with (out / ".writer.lock").open("a+b") as lock:
+        try:
+            if os.name == "nt":
+                import msvcrt
+                if lock.tell() == 0:
+                    lock.write(b"\0")
+                    lock.flush()
+                lock.seek(0)
+                msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
+            else:
+                import fcntl
+                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError as exc:
+            raise ValueError("campaign already running, or filesystem cannot lock") from exc
+        yield
+
+
+def _digest(r):
+    return hashlib.sha256(json.dumps(r, sort_keys=True, allow_nan=False,
+                                     separators=(",", ":")).encode()).hexdigest()
+
+
+def finished(out, *, repair=False):
+    """Read a consistent prefix. Only a writer holding the OS lock may repair a torn tail."""
+    out = Path(out)
+    path, rows = out / "blocks.jsonl", []
+    m = json.loads((out / "campaign.json").read_text(encoding="utf-8"))
+    recorded = m.get("committed_blocks", 0)
+    if not path.exists():
+        if recorded:
+            raise ValueError("campaign ledger is missing")
+        return rows
+    seen = set()
+    with path.open("r+b" if repair else "rb") as f:
+        for lineno, line in enumerate(f, 1):
+            if not line.endswith(b"\n"):
+                if lineno <= recorded:
+                    raise ValueError(f"{path} lost a committed block at line {lineno}")
+                if repair:
+                    f.truncate(f.tell() - len(line))
+                break
+            try:
+                r = json.loads(line)
+                block = r["block"]
+                if type(block) is not int or not 0 <= block < m.get("target_blocks", 2**63):
+                    raise ValueError("unexpected block ID")
+                if block in seen:
+                    raise ValueError("same block twice")
+                if m["format"] >= 2:
+                    sha = r.pop("row_sha256")
+                    if sha != _digest(r):
+                        raise ValueError("record checksum mismatch")
+                    assigned = plan(m["name"], block)
+                    if r["filter"] != assigned["filter"] or r["scenarios"] != assigned["scenarios"]:
+                        raise ValueError("plan mismatch")
+                    for key in (*FLAGS, *NUMBERS, "detection", "replay_sha256"):
+                        if len(r[key]) != RUNS:
+                            raise ValueError(f"expected {RUNS} values for {key}")
+                seen.add(block)
+                rows.append(r)
+            except (KeyError, ValueError, TypeError, AttributeError) as exc:
+                raise ValueError(f"invalid campaign line {lineno} in {path}: {exc}") from exc
+    if len(rows) < recorded:
+        raise ValueError(f"{path} lost committed blocks")
+    return rows
+
+
+def _manifest(name, limit):
+    return json.loads(json.dumps({
+        "format": FORMAT, "kind": "navigation-only", "name": name, "limit_m": limit,
+        "vertical_limit_m": 20, "seeds_per_block": SEEDS, "faults_per_seed": FAULTS,
+        "filters": list(FILTERS), "mix": mix.FAULTS, "how_many_faults": mix.HOW_MANY,
+        "deadreckon": __version__, "sim_version": SIM_VERSION, "code_sha256": code_hash(),
+        "numpy": np.__version__, "python": platform.python_version(),
+    }))
+
+
 def run(out, runs, name="deadreckon-1", limit=50.0, workers=None, minutes=None, say=print):
-    """Flies whatever is missing. Returns the manifest."""
+    """Resume a fixed namespace. The target may grow. Failed blocks are recorded for retry."""
+    if type(runs) is not int or runs < 1 or not math.isfinite(limit) or limit <= 0:
+        raise ValueError("use a positive run count and a finite positive horizontal limit")
+    if ((workers is not None and (type(workers) is not int or workers < 1))
+            or (minutes is not None and (not math.isfinite(minutes) or minutes <= 0))):
+        raise ValueError("workers and minutes must be positive")
+    if not isinstance(name, str) or not 1 <= len(name) <= 80 or not name.isprintable():
+        raise ValueError("use a printable campaign name of 1 to 80 characters")
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
-    head = {"format": FORMAT, "kind": "navigation-only", "name": name, "limit_m": limit, "seeds_per_block": SEEDS,
-            "faults_per_seed": FAULTS, "filters": list(FILTERS), "mix": mix.FAULTS, "how_many_faults": mix.HOW_MANY,
-            "deadreckon": __version__, "sim_version": SIM_VERSION, "code_sha256": code_hash()}
-    head = json.loads(json.dumps(head))
+    with _writer(out):
+        return _run_locked(out, runs, name, limit, workers, minutes, say)
+
+
+def _run_locked(out, runs, name, limit, workers, minutes, say):
     path = out / "campaign.json"
+    ledger = out / "blocks.jsonl"
+    head = _manifest(name, limit)
+    if not path.exists() and ledger.exists():
+        raise ValueError("refusing to adopt blocks without their original manifest")
     m = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {**head, "sessions": []}
     changed = [k for k in head if m.get(k) != head[k]]
     if changed:
         raise ValueError(f"{out} was started with a different {', '.join(changed)}; use a new folder")
-    save = lambda: path.write_text(json.dumps(m, indent=1) + "\n", encoding="utf-8")
-    have = {r["block"] for r in finished(out)}
     blocks = -(-runs // RUNS)
+    if blocks < m.get("target_blocks", 0):
+        raise ValueError("cannot shrink an existing campaign")
+    have = {r["block"] for r in finished(out, repair=True)} if path.exists() else set()
     todo = [b for b in range(blocks) if b not in have]
-    workers = workers or max(1, (os.cpu_count() or 2) - 1)
+    workers = min(len(todo), workers or min(5, max(1, (os.cpu_count() or 2) - 1)))
     say(f"{len(have) * RUNS:,} runs already done; {len(todo) * RUNS:,} to fly on {workers} workers.")
-    began, done = time.time(), 0
-    session = {"started_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "workers": workers, **machine()}
+    if not todo:
+        if m["sessions"] and m["sessions"][-1].get("state") == "running":
+            m["sessions"][-1]["state"] = "interrupted"
+        m.update(state="complete", committed_blocks=len(have))
+        write_json(path, m)
+        return m
+    if m["sessions"] and m["sessions"][-1].get("state") == "running":
+        m["sessions"][-1]["state"] = "interrupted"
+    m.update(target_runs=runs, target_blocks=blocks, state="running", committed_blocks=len(have))
+    began, done = time.monotonic(), 0
+    session = {"started_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+               "workers": workers, **machine(), "state": "running", "errors": []}
     m["sessions"].append(session)
-    if todo:
-        _one_thread()  # before the workers start; each uses one core
-        with open(out / "blocks.jsonl", "a", encoding="utf-8") as f, \
-                ProcessPoolExecutor(workers, mp_context=mp.get_context("spawn")) as pool:
-            queue, waiting, last = iter(todo), set(), 0.0
+
+    def save():
+        m["committed_blocks"] = len(have) + done
+        session.update(blocks=done, wall_s=round(time.monotonic() - began, 3))
+        write_json(path, m)
+
+    save()  # establish the namespace even if a worker crashes immediately
+    _one_thread()
+    try:
+        with ledger.open("ab") as f, ProcessPoolExecutor(
+                workers, mp_context=mp.get_context("spawn")) as pool:
+            queue, waiting, last = iter(todo), {}, began
             while True:
-                late = minutes and time.time() - began > 60 * minutes
+                late = minutes is not None and time.monotonic() - began > 60 * minutes
                 while not late and len(waiting) < 2 * workers and (b := next(queue, None)) is not None:
-                    waiting.add(pool.submit(fly_block, (name, b, limit)))
+                    waiting[pool.submit(fly_block, (name, b, limit))] = b
                 if not waiting:
                     break
-                ready, waiting = wait(waiting, return_when=FIRST_COMPLETED)
-                for r in ready:
-                    f.write(json.dumps(r.result(), separators=(",", ":"), allow_nan=False) + "\n")
+                ready, _ = wait(waiting, return_when=FIRST_COMPLETED)
+                for future in ready:
+                    block = waiting.pop(future)
+                    try:
+                        row = future.result()
+                        if row["block"] != block:
+                            raise ValueError("returned the wrong block")
+                        row["row_sha256"] = _digest(row)
+                        body = json.dumps(row, separators=(",", ":"), allow_nan=False).encode() + b"\n"
+                    except Exception as exc:
+                        session["errors"].append({"block": block, "error": type(exc).__name__,
+                                                  "reason": str(exc)[:240]})
+                        if len(session["errors"]) >= 10:
+                            raise ValueError("ten failed blocks, inspect campaign.json before retrying") from exc
+                        continue
+                    f.write(body)
                     done += 1
                 f.flush()
-                if time.time() - last > 30:
-                    last, took = time.time(), time.time() - began
-                    session.update(blocks=done, wall_s=round(took, 1))
+                if time.monotonic() - last >= 30:
+                    os.fsync(f.fileno())
+                    last = time.monotonic()
                     save()
-                    say(f"  {(len(have) + done) * RUNS:,} runs done, {done * RUNS / took:,.0f} a second", flush=True)
-    session.update(blocks=done, wall_s=round(time.time() - began, 1))
-    save()
+                    say(f"  {(len(have) + done) * RUNS:,} runs done, {done * RUNS / (last-began):,.1f} a second", flush=True)
+            os.fsync(f.fileno())
+        session["state"] = "failed" if session["errors"] else "finished"
+        if session["errors"]:
+            raise ValueError("failed blocks not counted, inspect campaign.json and resume to retry")
+    finally:
+        if session["state"] == "running":
+            session["state"] = "interrupted"
+        m["state"] = "complete" if len(have) + done == blocks else "incomplete"
+        save()
     return m

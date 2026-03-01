@@ -17,7 +17,7 @@ from ..rng import Stream
 from . import campaign, mix, verdict
 from .gate import JS
 from .hunt import wilson
-from .campaign import FAULTS, FILTERS, FLAGS, NUMBERS, code_hash, finished, lies
+from .campaign import FAULTS, FILTERS, FLAGS, code_hash, finished, lies
 
 # --- replaying a sample the slow way
 
@@ -25,6 +25,17 @@ TOLERANCE_M = 0.5  # how far the sealed replay's worst error may be from the cam
 
 
 def _replay(args):
+    name, row, r, _ = args
+    try:
+        return _measure(args)
+    except Exception as exc:
+        return {"filter": row["filter"], "block": row["block"], "run": r,
+                "seed": f"{name}/{row['block']}/{r % campaign.SEEDS}",
+                "unsafe": [row["unsafe"][r] == "1", None], "agrees": False, "hash_matches": None,
+                "error": f"{type(exc).__name__}: {exc}"[:300]}
+
+
+def _measure(args):
     """One run from scratch: simulated alone, navigated by the reference filter in its own sealed process."""
     name, row, r, limit = args
     from ..env import simulate
@@ -36,40 +47,73 @@ def _replay(args):
     trail = drive(row["filter"], log)
     v = verdict.judge(trail.p[:, None], trail.P[:, None], trail.flags[:, None], verdict.truth_at(truth.p), th.phases((seed,)),
                       limit, [lies(th)])
-    worst = lambda x: max(x[k] for k in ("worst_before_m", "worst_during_m", "worst_after_m"))
-    was, now = worst({k: row[k][r] for k in NUMBERS}), float(worst({k: v[k][0] for k in NUMBERS}))
-    sha, picked = log.sha256(), row["audit"] and row["audit"]["run"] == r
+    keys = ("worst_before_m", "worst_during_m", "worst_after_m")
+    was, now = max(row[k][r] for k in keys), max(float(v[k][0]) for k in keys)
+    sha = log.sha256()
+    wanted = row["replay_sha256"][r] if "replay_sha256" in row else (
+        row["audit"]["replay_sha256"] if row["audit"] and row["audit"]["run"] == r else None)
+    mismatches = [k for k in FLAGS if (row[k][r] == "1") != bool(v[k][0])]
+    if wanted is not None and sha != wanted:
+        mismatches.append("replay_sha256")
+    if int(row["detection"][r]) != v["detection"][0]:
+        mismatches.append("detection")
+    if row["latency_s"][r] != (float(v["latency_s"][0]) if np.isfinite(v["latency_s"][0]) else None):
+        mismatches.append("latency_s")
+    for k in (*keys, "end_m"):
+        if abs(row[k][r] - float(v[k][0])) > max(TOLERANCE_M, 1e-3 * row[k][r]):
+            mismatches.append(k)
+    if "vertical_at_s" in row:
+        z = abs(trail.p[:, 2] - verdict.truth_at(truth.p)[:, 0, 2])
+        failed = verdict.lasting((z > 20)[:, None])[0] >= 0
+        if failed != (row["vertical_at_s"][r] is not None):
+            mismatches.append("vertical")
     return {"filter": row["filter"], "scenario": case, "seed": seed, "replay_sha256": sha,
-            "hash_matches": sha == row["audit"]["replay_sha256"] if picked else None,
+            "block": row["block"], "run": r, "mismatches": mismatches,
+            "hash_matches": sha == wanted if wanted is not None else None,
             "unsafe": [row["unsafe"][r] == "1", bool(v["unsafe"][0])], "misled": [row["misled"][r] == "1", bool(v["misled"][0])],
             "worst_m": [round(was, 3), round(now, 3)],
-            "agrees": bool((row["unsafe"][r] == "1") == v["unsafe"][0] and abs(was - now) <= max(TOLERANCE_M, 1e-3 * was)
-                           and (not picked or sha == row["audit"]["replay_sha256"]))}
+            "agrees": not mismatches}
 
 
 def sample(rows, name, failures, safe):
-    """(row, run) pairs: failures from the ones each block set aside, and safe runs, both by a fixed random draw."""
+    """Uniform draws without replacement from each outcome, independent of block completion order."""
+    if min(failures, safe) < 0 or failures + safe == 0:
+        raise ValueError("choose a non-empty sample with nonnegative counts")
+    if not rows:
+        raise ValueError("no completed blocks")
+    rows = sorted(rows, key=lambda row: row["block"])
     s = Stream(name, "replay-sample")
-    pool = [r for r in rows if r["audit"]]
-    pick = [(pool[i], pool[i]["audit"]["run"]) for i in np.argsort(s.uniform((len(pool),)))[:failures]]
-    for i in np.argsort(s.uniform((len(rows),))):
-        if len(pick) >= min(failures, len(pool)) + safe:
-            break
-        fine = np.flatnonzero(np.array(list(rows[i]["unsafe"])) == "0")
-        if len(fine):
-            pick.append((rows[i], int(fine[int(s.uniform() * len(fine))])))
+    bad, pick = _bits(rows, "unsafe").ravel(), []
+    for population, count in ((np.flatnonzero(bad), failures), (np.flatnonzero(~bad), safe)):
+        if len(population) and count:
+            for j in population[np.argsort(s.uniform((len(population),)))[:count]]:
+                block, r = divmod(int(j), campaign.RUNS)
+                pick.append((rows[block], r))
+    if not pick:
+        raise ValueError("no eligible cases for requested sample")
     return pick
+
+
+def results_hash(rows):
+    h = hashlib.sha256()
+    for r in sorted(rows, key=lambda record: record["block"]):
+        h.update(json.dumps({k: v for k, v in r.items() if k not in ("cpu_s", "wall_s")},
+                            separators=(",", ":"), sort_keys=True).encode())
+    return h.hexdigest()
 
 
 def verify(out, failures=300, safe=100, workers=None, say=print):
     out, _ = Path(out), campaign._one_thread()
     m, rows = json.loads((out / "campaign.json").read_text(encoding="utf-8")), sorted(finished(out), key=lambda r: r["block"])
     if m["code_sha256"] != code_hash():
-        say("Note: the simulator's code has changed since the campaign, so differences are expected.")
+        raise ValueError("install the campaign's source revision before replaying it")
+    if workers is not None and workers < 1:
+        raise ValueError("workers must be positive")
     jobs = [(m["name"], row, r, m["limit_m"]) for row, r in sample(rows, m["name"], failures, safe)]
     say(f"Replaying {len(jobs)} runs one at a time in sealed processes...")
     began = time.time()
-    with ProcessPoolExecutor(workers or max(1, (os.cpu_count() or 2) - 1), mp_context=mp.get_context("spawn")) as pool:
+    with ProcessPoolExecutor(min(len(jobs), workers or min(5, max(1, (os.cpu_count() or 2) - 1))),
+                             mp_context=mp.get_context("spawn")) as pool:
         got = list(pool.map(_replay, jobs, chunksize=4))
     bad = [g for g in got if not g["agrees"]]
     x = {"method": "each run simulated alone and navigated by the scalar reference filter in its own process, one measurement "
@@ -77,7 +121,8 @@ def verify(out, failures=300, safe=100, workers=None, say=print):
          "failures_replayed": sum(g["unsafe"][0] for g in got), "safe_runs_replayed": sum(not g["unsafe"][0] for g in got),
          "hashes_checked": sum(g["hash_matches"] is not None for g in got), "agreed": len(got) - len(bad),
          "disagreed": bad, "wall_s": round(time.time() - began, 1), "runs": got}
-    (out / "replayed.json").write_text(json.dumps(x, indent=1) + "\n", encoding="utf-8")
+    x.update(blocks_sha256=results_hash(rows), code_sha256=m["code_sha256"], sampling="uniform per outcome without replacement")
+    campaign.write_json(out / "replayed.json", x)
     say(f"{x['agreed']} of {len(got)} agreed; {x['hashes_checked']} replay hashes checked.")
     return x
 

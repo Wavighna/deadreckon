@@ -1,7 +1,7 @@
 """The reference estimators again, flying many runs at once, for campaigns of a million.
 
 The arithmetic follows nav/ins.py, loose_ekf.py and monitored_ekf.py line by line, with a leading axis for the
-run. The scalar versions stay the definition: tests compare the two, and every failure a campaign reports
+run. The scalar versions stay the definition: tests compare the two, and a sample of campaign failures
 is replayed through the scalar one. Rounding differs in the last digits, so agreement is to a tolerance.
 """
 from __future__ import annotations
@@ -186,6 +186,8 @@ class Trails:
     def __init__(self, steps, n):
         self.p, self.P, self.flags = np.empty((steps, n, 3)), np.empty((steps, n, 3, 3)), np.empty((steps, n), int)
         self.t = (np.arange(steps) + 1) * BLOCK * DT
+        # Six-dimensional innovation *before* gating. No statistic where no fix was made.
+        self.nis = np.full((steps * BLOCK // EPOCH, n), np.nan)
 
 
 def fly(name, home, align, imu, heard) -> Trails:
@@ -237,6 +239,7 @@ def _fly(name, home, align, imu, heard):
                 t_gnss[ok] = t
                 _age(f, fix[2], dt, first=f.P[:, 15, 15] == 0)
                 r, S, HP, nis = _innovation(f, fix)
+                out.nis[e, ok] = nis
                 if watch is None:
                     good = nis < L.GATE
                     _correct(f, good, r, S, HP)

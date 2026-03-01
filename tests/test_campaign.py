@@ -79,6 +79,8 @@ def test_a_wrong_result_is_caught(tmp_path, monkeypatch):
     campaign.run(tmp_path, 15, "t", workers=1, say=quiet)
     row = json.loads((tmp_path / "blocks.jsonl").read_text())
     row["unsafe"] = "".join("10"[int(c)] for c in row["unsafe"])
+    row.pop("row_sha256")
+    row["row_sha256"] = campaign._digest(row)  # an internally consistent, incorrect result
     (tmp_path / "blocks.jsonl").write_text(json.dumps(row) + "\n")
     assert check.verify(tmp_path, 1, 2, say=quiet)["disagreed"]
 
@@ -99,3 +101,75 @@ def test_no_failures_is_not_a_certainty():
     x = np.zeros((10, 25), bool)
     r = check._share(x, ~x)
     assert r["rate"] == 0 and r["ci95"][0] == 0 and 0.2 < r["ci95"][1] < 0.35
+
+
+def test_read_only_and_partial_recovery(tmp_path, monkeypatch):
+    inline(monkeypatch)
+    quiet = lambda *a, **k: None
+    campaign.run(tmp_path, 30, "commit", workers=1, say=quiet)
+    path = tmp_path / "blocks.jsonl"
+    first, second = path.read_bytes().splitlines(keepends=True)
+    for damaged in (first + b"not-json\n" + second, first, first + second[:-10],
+                    first + second.replace(b'"block":1', b'"block":2')):
+        path.write_bytes(damaged)
+        with pytest.raises(ValueError):
+            campaign.run(tmp_path, 30, "commit", workers=1, say=quiet)
+        assert path.read_bytes() == damaged
+    path.write_bytes(first + second + b'{"unfinished":')
+    before = path.read_bytes()
+    assert len(campaign.finished(tmp_path)) == 2
+    assert path.read_bytes() == before
+    campaign.run(tmp_path, 30, "commit", workers=1, say=quiet)
+    assert path.read_bytes() == first + second
+
+
+def test_lock_and_unknown_records_are_refused(tmp_path):
+    with campaign._writer(tmp_path):
+        with pytest.raises(ValueError, match="already running"):
+            campaign.run(tmp_path, 30, workers=1)
+    (tmp_path / "blocks.jsonl").write_bytes(b"{}\n")
+    with pytest.raises(ValueError, match="without their original manifest"):
+        campaign.run(tmp_path, 30)
+
+
+def test_atomic_save(tmp_path):
+    p = tmp_path / "campaign.json"
+    campaign.write_json(p, {"ok": 1})
+    with pytest.raises(ValueError):
+        campaign.write_json(p, {"ok": np.nan})
+    assert json.loads(p.read_text()) == {"ok": 1}
+
+
+def test_replay_sample_is_stable_and_without_replacement():
+    rows = [{"block": k, "unsafe": "011" * (campaign.RUNS // 3)} for k in range(4)]
+    subset = check.sample(rows, "test", 13, 7)
+    assert subset == check.sample(rows[::-1], "test", 13, 7)
+    assert len({(r["block"], i) for r, i in subset}) == 20
+    assert sum(r["unsafe"][i] == "1" for r, i in subset) == 13
+    with pytest.raises(ValueError):
+        check.sample(rows, "test", 0, 0)
+
+
+def test_a_failed_block_does_not_hide_completed_results(tmp_path, monkeypatch):
+    inline(monkeypatch)
+    from concurrent.futures import Future
+    pool = campaign.ProcessPoolExecutor
+    submit = pool.submit
+
+    def error(self, f, args):
+        if args[1] != 0:
+            return submit(self, f, args)
+        x = Future()
+        x.set_exception(ArithmeticError("bad covariance"))
+        return x
+
+    monkeypatch.setattr(pool, "submit", error)
+    with pytest.raises(ValueError, match="failed blocks"):
+        campaign.run(tmp_path, 30, workers=1)
+    assert [r["block"] for r in campaign.finished(tmp_path)] == [1]
+    m = json.loads((tmp_path / "campaign.json").read_text())
+    assert m["state"] == "incomplete" and m["sessions"][0]["errors"][0]["block"] == 0
+    monkeypatch.setattr(pool, "submit", submit)
+    m = campaign.run(tmp_path, 30, workers=1)
+    assert m["state"] == "complete" and m["committed_blocks"] == 2
+    assert m["sessions"][1]["blocks"] == 1
