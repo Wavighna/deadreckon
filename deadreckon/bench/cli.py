@@ -119,6 +119,8 @@ def main(argv=None):
     sb.add_argument("--estimator", action="append", metavar="NAME", help=f"repeatable; default all of {', '.join(REFERENCE)}")
     sb.add_argument("--workers", type=int)
     sb.add_argument("--out", default="scoreboard.html", help="output HTML path (a .json is written beside it)")
+    from . import verify
+    verify.arguments(sub.add_parser("verify", help="repeat and check published practice reports using trusted built-in filters"))
     from . import gate
     gate.add_arguments(sub.add_parser("gate", help="compare two versions of an estimator, for CI: exits 3 on a new unsafe flight"))
     from . import campaign_report
@@ -184,6 +186,9 @@ def main(argv=None):
         except (InstallFailed, SimulationFailed, ValueError, OSError) as e:
             print(f"error: {e}", file=sys.stderr)
             return 1
+
+    if a.cmd == "verify":
+        return verify.main(a)
 
     if a.cmd in ("gate", "campaign", "real"):
         try:
