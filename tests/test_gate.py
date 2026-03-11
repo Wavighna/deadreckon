@@ -133,3 +133,12 @@ def test_noisy_autopilot_verdicts_are_not_called_new_failures():
     assert "Changed, but uncertain" in page and "complete autopilot flights" in page and "navigation-only simulations" not in page
     with pytest.raises(ValueError, match="different simulators"):
         gate.compare(a, {**b, "kind": "navigation-only"})
+
+def test_both_recordings_must_cover_their_declared_suite_exactly_once():
+    a = record()[0]
+    for rows in (a["flights"][:-1], a["flights"] + a["flights"][:1]):
+        bad = dict(a, flights=rows)
+        with pytest.raises(ValueError, match="duplicate|missing"):
+            gate.compare(bad, bad)
+    with pytest.raises(ValueError, match="vertical limits"):
+        gate.compare(a, dict(a, limit_vertical_m=30))

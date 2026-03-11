@@ -13,7 +13,11 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+import multiprocessing as mp
+import os
 import platform
+from concurrent.futures import ProcessPoolExecutor
+from itertools import zip_longest
 import time
 from pathlib import Path
 
@@ -25,7 +29,7 @@ from ..reporting import PLAYER, document, esc, table, viewer
 from ..rng import SIM_VERSION
 from ..score.metrics import rate
 from . import verdict
-from .seal import SAMPLE_EVERY, EstimatorFailed, drive, run_all  # noqa: F401  (drive: used by the hosted worker)
+from .seal import SAMPLE_EVERY, EstimatorFailed, drive
 from .search import HZ
 
 FORMAT = 1
@@ -61,7 +65,10 @@ def fly(case, seeds, fly_all, limit):
     th = threats.get(case)
     edges = th.phases(tuple(seeds))
     lies = th.spoof(tuple(seeds), np.array([1.0])) is not None or "replay" in getattr(th, "parts", {})
-    for i, (seed, log, trail) in enumerate(zip(seeds, logs, fly_all(logs))):
+    missing = object()
+    for i, (seed, log, trail) in enumerate(zip_longest(seeds, logs, fly_all(logs), fillvalue=missing)):
+        if seed is missing or log is missing or trail is missing:
+            raise ValueError("a recording needs exactly one result per seed and measurement log")
         row = {"case": case, "seed": seed, "replay_sha256": log.sha256()}
         if isinstance(trail, EstimatorFailed):
             yield {**row, "status": "crashed", "unsafe": True, "misled": False, "reason": str(trail)[-400:]}, None
@@ -70,16 +77,22 @@ def fly(case, seeds, fly_all, limit):
             yield {**row, **judge(trail, *where, limit, lies)}, replay(trail, *where)
 
 
+def _gate_job(job):
+    # Return the failure from its own worker. Retrying a stochastic estimator could
+    # hide the crash, and replaying an already yielded prefix corrupts seed order.
+    try:
+        return drive(*job)
+    except EstimatorFailed as exc:
+        return exc
+
+
 def _sealed(spec, workers):
     def fly_all(logs):
-        try:
-            yield from run_all([(spec, log) for log in logs], workers)
-        except EstimatorFailed:  # find out which flights fail, one at a time
-            for log in logs:
-                try:
-                    yield drive(spec, log)
-                except EstimatorFailed as e:
-                    yield e
+        if not logs or workers is not None and workers < 1:
+            raise ValueError("use at least one flight and one worker")
+        count = min(len(logs), workers or max(1, (os.cpu_count() or 2) - 1))
+        with ProcessPoolExecutor(count, mp_context=mp.get_context("spawn")) as pool:
+            yield from pool.map(_gate_job, [(spec, log) for log in logs])
     return fly_all
 
 
@@ -163,7 +176,15 @@ def compare(a, b) -> dict:
     """`a` is the baseline recording and `b` the candidate."""
     if (a["kind"], a["sim_version"], a["limit_m"]) != (b["kind"], b["sim_version"], b["limit_m"]):
         raise ValueError("the recordings use different simulators or limits, so they can't be compared")
+    if a.get("limit_vertical_m") != b.get("limit_vertical_m") or a.get("repeats") != b.get("repeats"):
+        raise ValueError("the recordings use different vertical limits or repeat counts")
     old, new = {key(r): r for r in a["flights"]}, {key(r): r for r in b["flights"]}
+    for rec, rows in ((a, old), (b, new)):
+        if len(rows) != len(rec["flights"]):
+            raise ValueError("duplicate flight in recording")
+        expected = {(c, str(s)) for c in rec["cases"] for s in rec["seeds"]}
+        if {(r["case"], str(r["seed"])) for r in rows.values()} != expected:
+            raise ValueError("the recording is missing flights from its declared suite")
     if set(old) != set(new):
         raise ValueError("the recordings hold different flights; record both with the same --suite, --seed and --runs")
     for k in old:
