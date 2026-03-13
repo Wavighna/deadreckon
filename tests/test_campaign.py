@@ -109,8 +109,12 @@ def test_read_only_and_partial_recovery(tmp_path, monkeypatch):
     campaign.run(tmp_path, 30, "commit", workers=1, say=quiet)
     path = tmp_path / "blocks.jsonl"
     first, second = path.read_bytes().splitlines(keepends=True)
+    # Completed futures need not arrive in block number order.
+    marker = f'"block":{json.loads(second)["block"]}'.encode()
+    bad_id = second.replace(marker, b'"block":2', 1)
+    assert bad_id != second
     for damaged in (first + b"not-json\n" + second, first, first + second[:-10],
-                    first + second.replace(b'"block":1', b'"block":2')):
+                    first + bad_id, first + first):
         path.write_bytes(damaged)
         with pytest.raises(ValueError):
             campaign.run(tmp_path, 30, "commit", workers=1, say=quiet)
@@ -173,3 +177,51 @@ def test_a_failed_block_does_not_hide_completed_results(tmp_path, monkeypatch):
     m = campaign.run(tmp_path, 30, workers=1)
     assert m["state"] == "complete" and m["committed_blocks"] == 2
     assert m["sessions"][1]["blocks"] == 1
+
+def test_chart_resamples_whole_blocks_and_splits_loss():
+    from types import SimpleNamespace
+    def point(every, lost, length=30):
+        return check._strength(SimpleNamespace(parts={"flight": {}, "loss": {"every": every, "lost": lost}},
+                                               conditions={"length": length}))
+    assert point(0, 2) == point(15, 15) == point(60, 40) == ("continuous_loss", 30)
+    assert point(30, 2) == ("loss", 2)
+    values = [np.array([0, 1, 2, 3, 4, 5]), np.full(6, 5), np.arange(6)]
+    result = check._share_of(*values)
+    doubled = check._share_of(*(a.repeat(2) for a in values))
+    assert doubled["ci95"] == result["ci95"]
+    assert doubled["scenarios"] == 12 and doubled["blocks"] == 6
+
+
+def test_report_marks_missing_blocks_and_discards_stale_replays():
+    from deadreckon.bench.campaign import _manifest
+    m = _manifest("weird <sample>", 20.0)
+    m.update(target_runs=45, target_blocks=3, state="incomplete", sessions=[])
+    def row(b):
+        plan = campaign.plan(m["name"], b)
+        plan.update({"cpu_s": 1, "wall_s": 2, "detection": "0" * campaign.RUNS})
+        for k in campaign.FLAGS:
+            plan[k] = "0" * campaign.RUNS
+        for k in campaign.NUMBERS:
+            value = None if k.endswith("_s") else (6 if k == "mean_nis" else 1)
+            plan[k] = [value] * campaign.RUNS
+        return plan
+    rows = [row(0), row(2)]
+    s = check.summarise(m, rows)
+    assert s["missing_blocks"] == [1] and s["runs"] == 30
+    c = next(iter(s["filters"]["monitored_ekf"]["kinds"].values()))
+    assert c["mean_nis_over_6"] == 1 and c["phase"]["start"]["cep90_m"] == 1
+    assert c["bound_out_500m"]["count"] == 0
+    page = check.page(s, {"blocks_sha256": "old"}, [], m)
+    assert "Partial snapshot" in page and "No matching sample" in page and "--limit 20" in page
+    assert "--runs 45" in page and "weird <sample>" not in page
+    assert "laptop" not in page
+    with pytest.raises(ValueError, match="no completed"):
+        check.summarise(m, [])
+
+
+def test_replay_exception_becomes_disagreement(monkeypatch):
+    def error(args):
+        raise ArithmeticError("bad covariance")
+    monkeypatch.setattr(check, "_measure", error)
+    r = check._replay(("t", {"filter": "monitored_ekf", "block": 4, "unsafe": "01"}, 1, 50))
+    assert not r["agrees"] and r["hash_matches"] is None and "bad covariance" in r["error"]
