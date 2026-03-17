@@ -1,0 +1,53 @@
+name: reproduce reference evidence
+on:
+  workflow_dispatch:
+  push:
+    branches: [lab-evidence, main]
+    paths:
+      - '.github/workflows/reproduce.yml'
+      - 'deadreckon/bench/verify.py'
+      - 'tests/test_campaign_resume.py'
+      - 'results/**'
+permissions:
+  contents: read
+defaults:
+  run:
+    shell: bash
+env:
+  OPENBLAS_NUM_THREADS: "1"
+  OMP_NUM_THREADS: "1"
+  MKL_NUM_THREADS: "1"
+jobs:
+  published:
+    name: Recompute ${{ matrix.report }} from 100 seeds
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        report: [open_sky, slow_drift]
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: python -m pip install . numpy==2.0.2
+      - name: Check each built-in filter, input hash and score
+        run: |
+          deadreckon verify results/${{ matrix.report }}_0-99.json --workers 3 --max-flights 300 | tee verified.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: verified-${{ matrix.report }}
+          path: verified.log
+  interruption:
+    name: Compare interrupted and uninterrupted campaigns
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: python -m pip install . pytest numpy==2.0.2
+      - run: DEADRECKON_RESUME=1 python -m pytest -s -v tests/test_campaign_resume.py

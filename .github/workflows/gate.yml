@@ -2,7 +2,7 @@ name: release gate
 # The real before/after example in docs/release-gate.md, run through the published action: the job passes only if
 # the action fails on the newly introduced failures.
 on:
-  push: {branches: [main, "karan/**"], paths: [action.yml, "deadreckon/**", examples/filterpy_ekf.py, .github/workflows/gate.yml]}
+  push: {branches: [main, lab-evidence, "karan/**"], paths: [action.yml, "deadreckon/**", examples/filterpy_ekf.py, .github/workflows/gate.yml]}
   pull_request: {paths: [action.yml, "deadreckon/**", examples/filterpy_ekf.py, .github/workflows/gate.yml]}
 permissions:
   contents: read
