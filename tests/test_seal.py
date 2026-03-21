@@ -19,7 +19,7 @@ def imported(folder):
     found = set()
     for f in (PKG / folder).rglob("*.py"):
         depth = len(f.relative_to(PKG).parts)  # 2 for folder/file.py
-        for node in ast.walk(ast.parse(f.read_text())):
+        for node in ast.walk(ast.parse(f.read_text(encoding="utf-8"))):
             if isinstance(node, ast.ImportFrom):
                 mod = node.module or ""
                 if node.level == depth:
