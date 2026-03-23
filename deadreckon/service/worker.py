@@ -72,14 +72,14 @@ def run_job(store: Store, job, worker, fly):
         gate.save(folder, rec, replays)
         if r["baseline"]:
             gate._write(folder / "comparison.json", c)
-            gate._write(folder / "new-failures.json", {k: replays.get(k) for k in c["overall"]["introduced"]})
+            gate._write(folder / "new-failures.json", {k: replays.get(k) for k in c["overall"]["introduced_any"]})
             (folder / "report.html").write_text(gate.render(c, old, rec, old_replays, replays), encoding="utf-8")
         else:
             (folder / "report.html").write_text(gate.render_one(rec, replays), encoding="utf-8")
         o = c["overall"]
-        store.finish(job["id"], worker, {"flights": o["flights"], "unsafe": o["candidate"]["unsafe"]["count"], "crashed": o["candidate"]["crashed"],
-                                         "introduced": len(o["introduced"]) if r["baseline"] else None,
-                                         "fixed": len(o["fixed"]) if r["baseline"] else None})
+        store.finish(job["id"], worker, {"flights": o["flights"], "unsafe": o["candidate"]["unsafe_either"]["count"], "crashed": o["candidate"]["crashed"],
+                                         "introduced": len(o["introduced_any"]) if r["baseline"] else None,
+                                         "fixed": len(o["fixed_either"]) if r["baseline"] else None})
     except Stop:
         pass
     except sandbox.SandboxError:

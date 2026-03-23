@@ -2,8 +2,13 @@
 
 Everything is at 5 Hz, sample k at (k + 1) / 5 s. "For a second" means six samples in a row.
 
-    unsafe   the true horizontal error stayed above the limit for a second
-    misled   the same, while the filter claimed a 95% radius below the limit: wrong and sure of itself
+    unsafe            the true horizontal error stayed above the limit for a second
+    misled            the same, while the filter claimed a 95% radius below the limit: wrong and sure of itself
+    unsafe_vertical   the true vertical error stayed above the vertical limit for a second
+
+`unsafe` is horizontal alone, as it always was, so old recordings and scores stay comparable. Vertical error
+is judged on its own, against its own limit, and the two are combined by the caller. Both use the same
+"for a second" rule, and the vertical limit is the one in judge.Limits, which autopilot flights already use.
 """
 from __future__ import annotations
 
@@ -14,6 +19,7 @@ from .seal import SAMPLE_EVERY
 from .search import HOLD, HZ
 
 RUN = int(HOLD * HZ) + 1
+UP = 20.0  # m of vertical error that counts as unsafe; judge.Limits.up, which autopilot flights use
 OUTCOMES = ("none", "detected", "missed", "alarmed_before_onset")
 
 
@@ -24,6 +30,9 @@ def truth_at(truth_p):
 
 def lasting(bad):
     """Index where the first full second of True begins in each column; -1 if there is none."""
+    bad = np.asarray(bad)
+    if len(bad) < RUN:  # too short to hold anything for a second
+        return np.full(bad.shape[1], -1)
     count = np.cumsum(bad, 0, dtype=int)
     held = count[RUN - 1:].copy()
     held[1:] -= count[:-RUN]
@@ -31,21 +40,24 @@ def lasting(bad):
     return np.where(held.any(0), np.argmax(held, 0), -1)
 
 
-def judge(p, P, flags, truth, edges, limit, lies):
+def judge(p, P, flags, truth, edges, limit, lies, limit_up=UP):
     """Verdicts for n flights as a dict of arrays of length n.
 
     p (T,n,3), P (T,n,3,3), flags (T,n) and truth (T,n,3) are at 5 Hz; edges (n,4) are the phase edges, s;
     `lies` (n,) says whether the GPS signal was false during the fault, which is when detection is scored.
+    `limit_up` is the vertical error that counts as unsafe, judged separately from the horizontal one.
     """
     T, n = p.shape[:2]
     t = ((np.arange(T) + 1) / HZ)[:, None]
     start, stop = edges[:, 1], edges[:, 2]
     err = p - truth
     miss = np.hypot(err[..., 0], err[..., 1])
+    up = np.abs(err[..., 2])
     before, during, after = t <= start, (t > start) & (t <= stop), t > stop
     a, b, c = P[..., 0, 0], P[..., 0, 1], P[..., 1, 1]
     radius = np.sqrt(5.991464547 * ((a + c) / 2 + np.hypot((a - c) / 2, b)))
     unsafe, misled = lasting(miss > limit), lasting((miss > limit) & (radius < limit))
+    vertical = lasting(up > limit_up)
     with np.errstate(all="ignore"):
         s = slice(HZ - 1, None, HZ)
         x = np.linalg.solve(P[s], err[s][..., None])[..., 0]
@@ -65,6 +77,8 @@ def judge(p, P, flags, truth, edges, limit, lies):
     worst = lambda mask: np.where(mask, miss, 0).max(0)
     first = lambda mask: np.where(mask.any(0), t[mask.argmax(0), 0], np.nan)
     return {"unsafe": unsafe >= 0, "unsafe_at_s": np.where(unsafe >= 0, t[unsafe, 0], np.nan),
+            "unsafe_vertical": vertical >= 0, "worst_vertical_m": up.max(0),
+            "unsafe_vertical_at_s": np.where(vertical >= 0, t[vertical, 0], np.nan),
             "bound_out_s": first(radius > 500), "error_out_s": first(miss > 500),
             "misled": misled >= 0, "worst_before_m": worst(before), "worst_during_m": worst(during),
             "worst_after_m": worst(after), "worst_m": miss.max(0), "end_m": miss[-1], "nees": nees,

@@ -86,3 +86,19 @@ deadreckon gate compare before after --out change
 Autopilot flights are slower and their timing varies between runs, so they are compared with their own tool:
 `deadreckon ardupilot --repeat old/report.html --binary NEW_BUILD --out new` flies the test inside a report again on another
 build and prints which results changed.
+
+## Vertical checks in new estimator recordings
+
+The earlier 160-pair table measures horizontal failures only. New estimator recordings
+also check absolute vertical error over 20 m for six consecutive 5 Hz samples.
+Set the same `--limit-vertical` in both record commands or pass `limit-vertical` to
+the GitHub Action. A new failure on either axis triggers exit 3, including a new
+vertical failure on an already horizontally unsafe flight. Crashes remain failures.
+The service and CLI retain the same union of new failures in the replay artifact.
+
+In comparison.json, `introduced` keeps its original horizontal meaning.
+`introduced_vertical` covers the vertical axis and `introduced_any` is their union.
+`fixed_either` counts previously failing flights that now pass both criteria.
+Two old recordings can still be compared horizontally. Record both versions again
+to measure altitude. A recorded failure with missing vertical measurements supplies
+no evidence that the vertical check passed.

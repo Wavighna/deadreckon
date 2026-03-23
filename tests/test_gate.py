@@ -91,7 +91,12 @@ def test_command_line_fails_on_a_new_unsafe_flight(tmp_path, capsys):
     a, b = str(tmp_path / "loose_ekf"), str(tmp_path / "monitored_ekf")
     assert main(["gate", "compare", a, b, "--out", str(tmp_path / "c")]) == gate.NEW_FAILURE
     assert main(["gate", "compare", a, b, "--out", str(tmp_path / "c"), "--allow-new-failures"]) == 0
-    assert main(["gate", "compare", b, a, "--out", str(tmp_path / "d")]) == 0
+    # Reversed, this is no longer clean, and that is the point of judging vertical error: on this attack
+    # loose_ekf stays within 50 m across but leaves 20 m up or down, which the horizontal gate could not see.
+    assert main(["gate", "compare", b, a, "--out", str(tmp_path / "d")]) == gate.NEW_FAILURE
+    back = json.loads((tmp_path / "d" / "comparison.json").read_text())["overall"]
+    assert back["introduced"] == [] and back["introduced_vertical"] == ["altitude:speed=0.5#200001"]
+    assert back["fixed"] == ["altitude:speed=0.5#200001"]
     assert list(json.loads((tmp_path / "c" / "new-failures.json").read_text())) == ["altitude:speed=0.5#200001"]
     assert main(["gate", "compare", a, str(tmp_path / "nothing"), "--out", str(tmp_path / "e")]) == 1
 

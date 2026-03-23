@@ -16,6 +16,9 @@ inputs:
   limit:
     description: Horizontal error that counts as unsafe, in metres
     default: "50"
+  limit-vertical:
+    description: Vertical error that counts as unsafe, in metres
+    default: "20"
   setup:
     description: Shell command that installs your estimator's own requirements, run in both checkouts
     default: ""
@@ -45,6 +48,7 @@ runs:
         RUNS: ${{ inputs.runs }}
         SUITE: ${{ inputs.suite }}
         LIMIT: ${{ inputs.limit }}
+        LIMIT_VERTICAL: ${{ inputs.limit-vertical }}
         SETUP: ${{ inputs.setup }}
         ALLOW: ${{ inputs.allow-new-failures }}
         OUT: ${{ runner.temp }}/deadreckon-gate
@@ -53,7 +57,7 @@ runs:
         old="$RUNNER_TEMP/deadreckon-baseline"
         git cat-file -e "$BASE^{commit}" 2>/dev/null || git fetch --depth 1 origin "$BASE"
         git worktree add --detach "$old" "$BASE"
-        args=(--estimator "$ESTIMATOR" --runs "$RUNS" --limit "$LIMIT")
+        args=(--estimator "$ESTIMATOR" --runs "$RUNS" --limit "$LIMIT" --limit-vertical "$LIMIT_VERTICAL")
         while IFS= read -r line; do [ -z "$line" ] || args+=(--suite "$line"); done <<< "$SUITE"
         record() { (cd "$1"; [ -z "$SETUP" ] || bash -c "$SETUP"; deadreckon gate record "${args[@]}" --label "$2" --out "$OUT/$3"); }
         record "$old" "$(git rev-parse --short "$BASE")" baseline

@@ -193,9 +193,11 @@ def test_a_team_submits_polls_reads_the_report_and_keeps_the_evidence(service, t
         assert a["status"] == b["status"] == "flown", where
         assert a["unsafe"] == b["unsafe"] and a["misled"] == b["misled"], where
         assert a["unsafe_at_s"] == b["unsafe_at_s"], where
+        assert a["unsafe_vertical"] == b["unsafe_vertical"], where
+        assert a["unsafe_either"] == b["unsafe_either"], where
         assert a["worst_m"] == pytest.approx(b["worst_m"], abs=0.05), where
     # The report's own numbers come from that recording, not from somewhere else.
-    assert sum(f["unsafe"] for f in hosted["flights"]) == s["unsafe"]
+    assert sum(f["unsafe_either"] for f in hosted["flights"]) == s["unsafe"]
     assert gate.compare(hosted, mine)["overall"]["introduced"] == []
 
 

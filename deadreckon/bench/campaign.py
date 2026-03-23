@@ -85,10 +85,9 @@ def fly_block(args):
     edges = np.concatenate([th.phases(seeds) for th in ths])
     v = verdict.judge(trails.p, trails.P, trails.flags, actual, edges, limit,
                       np.repeat([lies(th) for th in ths], SEEDS))
-    vertical = np.abs((trails.p - actual)[:, :, 2])
-    iz = verdict.lasting(vertical > 20)
-    v["max_vertical_m"] = vertical.max(axis=0)
-    v["vertical_at_s"] = np.where(iz >= 0, (iz + 1) / verdict.HZ, np.nan)
+    # The vertical verdict is verdict.judge's, the one definition the release gate and the autopilots also use.
+    # The stored names stay as they were, so blocks written by earlier runs still read.
+    v["max_vertical_m"], v["vertical_at_s"] = v["worst_vertical_m"], v["unsafe_vertical_at_s"]
     missed = np.hypot(*(trails.p - actual)[..., :2].transpose(2, 0, 1))
     for key, col in (("at_start_m", 1), ("at_release_m", 2)):
         k = np.rint(edges[:, col] * verdict.HZ).astype(int) - 1
@@ -245,7 +244,7 @@ def finished(out, *, repair=False):
 def _manifest(name, limit):
     return json.loads(json.dumps({
         "format": FORMAT, "kind": "navigation-only", "name": name, "limit_m": limit,
-        "vertical_limit_m": 20, "seeds_per_block": SEEDS, "faults_per_seed": FAULTS,
+        "vertical_limit_m": verdict.UP, "seeds_per_block": SEEDS, "faults_per_seed": FAULTS,
         "filters": list(FILTERS), "mix": mix.FAULTS, "how_many_faults": mix.HOW_MANY,
         "deadreckon": __version__, "sim_version": SIM_VERSION, "code_sha256": code_hash(),
         "numpy": np.__version__, "python": platform.python_version(),
