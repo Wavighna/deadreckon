@@ -81,3 +81,30 @@ duration, 3 s each for failsafe and breach onset, 4 s for unavailability, 5 m pe
 maximum and 6 m for minimum height. These are preselected engineering tolerances for
 comparing logs. They are neither safety requirements nor statistical confidence limits.
 Autopilot scheduling and noise can vary. No determinism or independent sampling is assumed.
+
+## Paired hover results on 28 December 2026
+
+[Offline replay](hover.html) · [Original traces](data/hover.json) · [Repeat traces](data/hover-repeat.json)
+
+Five trials per stack included one clean control and one 12 s GPS outage apiece.
+The initial 20 SITL flights took 708.167 s at 3× simulation speed.
+A second set of 20 flights from a separate installation took 625.672 s.
+All 20 matched the original within the tolerances above. The 40 local binary
+log hashes matched the recorded SHA-256 values. These files contain derived
+traces only. Raw vehicle logs are kept private.
+
+| Stack | Position unavailable on controls | Position unavailable with GPS loss | Breaches |
+| --- | --- | --- | --- |
+| ArduCopter | 0 s | 5.4 s | 0 of 20 |
+| PX4 | 0 s | 7.6–8.6 s | 0 of 20 |
+
+This table includes both batches. Each batch had ten logged failsafe responses.
+Unavailable position is a separate outcome from a measured error breach.
+An earlier 5× pilot had an invalid PX4 control during takeoff and was excluded.
+These small, repeated hover trials cannot rank autopilots or establish field safety.
+
+To repeat from a checkout with the two simulators installed as above, run
+
+~~~sh
+deadreckon sitl --px4-build "$DEADRECKON_PX4_BUILD" --repeat docs/data/hover.json --out runs/recheck
+~~~
