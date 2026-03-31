@@ -7,6 +7,9 @@
 Recording and comparing are separate so that each version can run in its own checkout and environment. The
 estimator runs sealed, as in `bench`. Two recordings are only compared where their replay hashes agree, which
 proves both versions were given the same measurements.
+
+A navigation-only recording also holds a practice score per scenario, from the same scorer as `bench`. It never
+affects the verdict. See docs/team-scores.md.
 """
 from __future__ import annotations
 
@@ -27,9 +30,10 @@ from .. import __version__, threats
 from ..env import simulate
 from ..reporting import PLAYER, document, esc, table, viewer
 from ..rng import SIM_VERSION
+from ..score import get_backend, make_request
 from ..score.metrics import rate
 from . import verdict
-from .seal import SAMPLE_EVERY, EstimatorFailed, drive
+from .seal import SAMPLE_EVERY, SCORE_EVERY, EstimatorFailed, drive
 from .search import HZ
 
 FORMAT = 1
@@ -96,23 +100,49 @@ def _sealed(spec, workers):
     return fly_all
 
 
+def practice_score(case, seeds, estimator, rows, samples) -> dict:
+    """One scenario's score, exactly as `bench` computes it, or the reason there is none.
+
+    `samples` has (p, P, flags) at 1 Hz per seed, or None for a crash. Scoring only the flights that survived
+    would flatter the estimator, so one crash leaves the scenario without a score."""
+    crashed = sum(s is None for s in samples)
+    if crashed:
+        return {"status": "unavailable", "reason": f"{crashed} of {len(samples)} flights crashed"}
+    try:
+        report = get_backend("local")(make_request(case, seeds, estimator, [
+            (row["replay_sha256"], *s) for row, s in zip(rows, samples)]))
+        json.dumps(report, allow_nan=False)  # a phase with no samples, for one, has no finite score
+    except ValueError as e:  # ScoreError is one too
+        return {"status": "unavailable", "reason": f"cannot be scored: {str(e)[:300]}"}
+    return {"status": "scored", "report": report}
+
+
 def recording(label, estimator, source_sha256, cases, seeds, limit, fly_all, say=lambda s: None):
     """(recording, {flight key: replay}). Replays are kept for unsafe flights only."""
-    flights, replays, began = [], {}, time.time()
+    flights, replays, scores, began = [], {}, {}, time.time()
     for case in cases:
-        rows = []
-        for row, shown in fly(case, seeds, fly_all, limit):
+        rows, samples = [], []
+
+        def sampled(logs):
+            for trail in fly_all(logs):
+                # Copies, because a slice would keep the whole 5 Hz trail in memory.
+                samples.append(None if isinstance(trail, EstimatorFailed) else tuple(
+                    np.array(x) for x in (*trail.scored(), trail.flags[SCORE_EVERY - 1::SCORE_EVERY])))
+                yield trail
+
+        for row, shown in fly(case, seeds, sampled, limit):
             rows.append(row)
             if row["unsafe"] and shown:
                 replays[key(row)] = shown
         flights += rows
+        scores[case] = practice_score(case, seeds, estimator, rows, samples)
         say(f"  {case}: {sum(r['unsafe'] for r in rows)} of {len(rows)} unsafe")
     return {"format": FORMAT, "kind": "navigation-only", "label": label, "estimator": estimator,
             "source_sha256": source_sha256, "deadreckon": __version__, "sim_version": SIM_VERSION,
             "python": platform.python_version(), "numpy": np.__version__,
             "platform": f"{platform.system()} {platform.machine()}", "limit_m": limit,
             "cases": list(cases), "seeds": list(seeds), "wall_s": round(time.time() - began, 2),
-            "flights": flights}, replays
+            "practice_scores": scores, "flights": flights}, replays
 
 
 def key(row):
@@ -267,6 +297,30 @@ function replay(i){const s=kinds[i];return {t:s.t,p:s.p,q:s.q,scale:s.scale,labe
 """
 
 
+def _practice(*recs) -> str:
+    """The practice scores of one or two recordings. Autopilots and older releases have none."""
+    if not any("practice_scores" in r for r in recs):
+        return ""
+    rows, weights = [], set()
+    for case in recs[0]["cases"]:
+        for rec in recs:
+            got = rec.get("practice_scores", {}).get(case, {"reason": "not recorded"})
+            if "report" not in got:
+                rows.append([case, rec["label"], "n/a", "", "", got["reason"]])
+                continue
+            r = got["report"]
+            weights.add(r["weights_version"])
+            rows.append([case, rec["label"], f"{r['score']:.1f}", " / ".join(f"{p['cep90']:.1f}" for p in r["phases"].values()),
+                         " / ".join(f"{p['anees'] / 3:.3g}x" for p in r["phases"].values()), ""])
+    return "<h2>Practice scores</h2>" + table(
+        ["Scenario", "Version", "Practice score (of 100)", "CEP90 before / during / after (m)", "NEES before / during / after",
+         "Why no score"], rows) + f"""
+<p class="small">Practice only: the seeds are public, so these are not ranked results, and they do not affect the verdict.
+They come from the same scorer as <code>deadreckon bench</code>, weights {esc(', '.join(sorted(weights)) or 'n/a')}{
+    '; scores with different weights are not comparable' if len(weights) > 1 else ''}. NEES of 1x is honest and more is overconfident.
+With one seed, CEP90 is a single miss distance. A scenario with a crash has no score.</p>"""
+
+
 def render(c, old, new, replays_old, replays_new) -> str:
     """One self-contained page: new failures first, then fixed ones, then examples that fail in both."""
     o, shown, names = c["overall"], [], []
@@ -301,6 +355,7 @@ not between the simulator and a real aircraft. Error changes are medians with 95
         ["", "Wrong and sure of it", "Lies detected", "Median delay of those (s)", "False alarms", "Crashed"],
         [[n, _pct(s["misled"]), _pct(s["detected"]), s["median_latency_of_detected_s"] if s["median_latency_of_detected_s"] is not None else "n/a",
           _pct(s["false_alarms"]), s["crashed"]] for n, s in ((A, o["baseline"]), (B, o["candidate"]))])
+    body += _practice(old, new)
     if shown:
         body += viewer(names, "Replay a failure", "Amber marks the fault. Time zero is take-off.")
     if o["introduced"]:
@@ -347,6 +402,7 @@ def render_one(rec, replays) -> str:
         [n, _pct(s["unsafe"]), " to ".join(f"{100 * x:.0f}%" for x in s["unsafe"]["ci95"]), _pct(s["misled"]), _pct(s["detected"]), _pct(s["false_alarms"]),
          "n/a" if s["median_worst_m"] is None else f"{s['median_worst_m']:.1f}", s["crashed"]]
         for n, s in ((c, _side([r for r in rows if r["case"] == c])) for c in rec["cases"])])
+    body += _practice(rec)
     if shown:
         body += viewer(names, "Replay a failure", "Amber marks the fault. Time zero is take-off.")
     crashed = [r for r in rows if r["status"] == "crashed"]
@@ -356,7 +412,7 @@ def render_one(rec, replays) -> str:
         f"Each was flown {rec['repeats']} times, {rec['autopilot_flights']} flights in all, and the verdict is the majority. Vertical errors over 20 m also count."
     body += f"""<h2>How it was measured</h2><p>{len(rec['seeds'])} seeds through each scenario. A flight is unsafe when the true horizontal
 error passes {rec['limit_m']:g} m for one second. {how} <strong>{KIND[rec['kind']]}</strong></p>
-<details><summary>Versions</summary><pre>{esc(json.dumps({k: v for k, v in rec.items() if k != 'flights'}, indent=1))}</pre></details>"""
+<details><summary>Versions</summary><pre>{esc(json.dumps({k: v for k, v in rec.items() if k not in ('flights', 'practice_scores')}, indent=1))}</pre></details>"""
     n = sum(r["unsafe"] for r in rows)
     return document(f"{n} of {len(rows)} flights became unsafe", "Test", rec["label"], body, {"shown": shown}, JS + (PLAYER if shown else ""))
 
