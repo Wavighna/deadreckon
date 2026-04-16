@@ -1,34 +1,22 @@
-# Status, 28 December 2026
+# Evidence and gaps
 
-What is true of `main` today. DONE means implemented and checked by running it.
+Snapshot on 28 December 2026 for the lab-evidence branch. DONE refers to the specific check described. A successful simulation does not certify a flight system.
 
-**Overlap to settle first.** The branch `karan/crash-test-lab` has its own campaign runner, failure hunter and hosted
-service. The hunter overlaps `deadreckon/bench/hunt.py` here. None of that branch is reviewed or counted below.
-In its CI run at `a0390ee`, the tests failed on Windows.
+| Goal | State | Evidence and remaining work |
+|---|---|---|
+| 1. Real autopilots | DONE for paired hover | [Pinned builds, 20 SITL flights and 20 repeats](paired-sitl.md). All comparisons matched the stated tolerances. The two simulators have different sensors, dynamics and failsafe definitions. |
+| 1. Custom estimators | DONE | [FilterPy implementation](../examples/filterpy_ekf.py) and [paired integration tests](../tests/test_gate.py). The public protocol still requires only reset and update. |
+| 1. Distribution | PARTIAL | [Clean install and simulator jobs](https://github.com/Wavighna/deadreckon/actions/runs/52336284614) passed at 7fca21f. PyPI publication is BLOCKED pending verified publishing access. See [release steps](../RELEASING.md). Use a source checkout. |
+| 2. Failure discovery | PARTIAL | [Navigation-only search](hunting.md), [scenario mix](../deadreckon/bench/mix.py) and [tests](../tests/test_hunt.py). The search is for synthetic estimators. Boundaries apply to the tested conditions only. A noisy or non-monotonic sweep cannot establish a universal safe threshold. |
+| 3. Large campaign | PARTIAL | [Method and replay](campaign.md). The one-million target is still in progress. The [interruption test](https://github.com/Wavighna/deadreckon/actions/runs/52336023421) passed. Final count, timing, cost and scalar sample audit await completion. |
+| 4. Referee | PARTIAL | [Isolation tests and round rehearsal](https://github.com/Wavighna/deadreckon/actions/runs/52336023356), [threat model](rounds.md), [scorer](../deadreckon/score/score.py), [weights](../deadreckon/score/weights.yaml). Practice hashes check reproducibility. An operator can alter a local run. The rehearsal used reference entries only. NIS is available for the batched EKFs, unavailable through the generic estimator protocol. |
+| 5. Release comparison | DONE for horizontal regressions | [CI gate](https://github.com/Wavighna/deadreckon/actions/runs/52336023355) and [FilterPy comparison](release-gate.md). Of 160 pairs, 20 regressed and 12 improved. The horizontal-only result cannot rule out altitude errors. Vertical checks are under separate evaluation. |
+| 6. Reports and public benchmark | PARTIAL | [Practice data](../results), [verification](verify.md), [SITL traces](paired-sitl.md). All six reports, covering 600 estimator runs on 100 seeds per scenario, [reproduced](https://github.com/Wavighna/deadreckon/actions/runs/52336023421). The existing static scoreboard covers only one scenario. A live consolidated board and externally controlled rankings remain open. |
+| 7. Hosted use | PARTIAL | [Deployment and retention](hosting.md), [worker recovery](../deploy/check.py), [team lifecycle](../tests/test_team_lifecycle.py), [practice scores](team-scores.md). Docker checks and the local HTTP flow passed separately. No public production deployment, accreditation or independent security assessment is claimed. |
+| 8. Recorded sensors | DONE for offline comparison | [Four quadrotor recordings](reality-check.md). Twelve usable windows, ten with an accepted fix at cutoff after retuning. GPS served as a withheld reference. Independent position truth and hardware validation remain BLOCKED pending a separate reference system. |
+| 9. Novel issue and maintainer fix | NOT STARTED | No previously unknown autopilot issue, private disclosure, accepted fix or deployed regression result is claimed. No maintainer has been contacted. |
+| 10. Adoption | BLOCKED | [Participation ledger](adoption.md). No verified external teams, independent reproductions or deployment fixes. These require external participation. |
 
-| | Goal | Status | Works, with evidence | Remains |
-|---|---|---|---|---|
-| 1 | Real autopilots | PARTIAL | ArduPilot 4.7.3 and PX4 1.17.0 and 1.16.2, pinned by commit, fly the same missions and attacks. A PX4 1.16.2 install from nothing worked on one Mac. Your own estimator: `examples/my_estimator.py`. | The `px4` command isn't in the README or CI. 1.17.0 wasn't installed from nothing. The differences between the autopilots aren't written up. |
-| 1 | `pip install deadreckon` | BLOCKED | Release steps are in `RELEASING.md`. | The owner must set up the PyPI project. |
-| 2 | Failure discovery, navigation-only | DONE | [hunting.md](hunting.md), `tests/test_hunt.py`. One hunt of `monitored_ekf`: 11,043 runs, 20 findings, each confirmed by a sealed run. | |
-| 2 | Failure discovery, autopilots | PARTIAL | Attacks with controls and verdicts fly on PX4. | `hunt` has never been run from start to finish on an autopilot. |
-| 3 | 1,000,000-run campaign | NOT STARTED | The largest single job is the 11,043-run hunt above. | Everything. No campaign result exists. |
-| 4 | Referee | PARTIAL | Committed seeds, sandbox and disclosure: [rounds.md](rounds.md). The hostile-entry tests passed in CI at `5a8dca1`. | No ranked round has been held. NIS can't be measured: [metrics.md](metrics.md). |
-| 5 | Compare releases | PARTIAL | `deadreckon regress` compares estimators and can fail a CI job. | No such report for autopilots, and no saved replays from CI. |
-| 6 | Reports and benchmark | PARTIAL | Single-test reports and a practice scoreboard. | Campaign reports; a benchmark across autopilots. |
-| 7 | Hosted product | NOT STARTED | | |
-| 8 | Reality check | NOT STARTED | | Real logs, and a validation protocol. Nothing here is shown to happen on a real aircraft. |
-| 9 | Finding and fix | NOT STARTED | | No failure has been checked for novelty, and none is claimed to be new. |
-| 10 | Outside adoption | BLOCKED | [for-drone-teams.md](for-drone-teams.md) | Needs real teams. None has taken part. |
+## Test scope
 
-## Results so far
-
-- `monitored_ekf`, a reference filter, can be made unsafe with no attack. With IMU errors three times the
-  datasheet's, 36 of 40 clean flights were unsafe, and in 26 its own bound said it was fine. `loose_ekf`: 0 of 40.
-- PX4 copter, GPS lost for 150 s, 8 routes on each release: all 8 unsafe on both 1.16.2 and 1.17.0, after 21 to
-  28 s. PX4 noticed the loss within a second every time. That is too few flights to rank the releases.
-
-## Tests
-
-`pytest` at `039a656` on an Apple M5: 174 passed, 13 skipped. The skipped ones need Docker or a simulator build.
-CI for that commit hadn't finished when this was written.
+At 7fca21f the local suite had 296 passes and 19 skips. Separate opt-in runs exercised process interruption, the live HTTP job lifecycle and the 600 practice scores. Linux CI ran the Docker and clean-install checks linked above. Two Windows jobs failed to read source as UTF-8. The [encoding correction](https://github.com/Wavighna/deadreckon/commit/98972f5) passed the targeted local test. Some hosted macOS jobs were cancelled. No cancelled or skipped job counts as a pass.
