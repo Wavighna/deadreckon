@@ -42,7 +42,7 @@ An initial feasibility check on shorter logs found missing GPS topics, large log
 | Simulated, IMU ×10 | 96 | 89 | 89.8% | 2,059.4 m | 2,306.0 m | 2,569.2 m | 2,569.2 m |
 | Simulated, retuned, IMU ×10 | 96 | 0 | 0.0% | 1.9 m | 5.9 m | 13.1 m | 0.54 m |
 
-Distances are medians across windows and include pre-existing error. Rejection rates pool fix epochs. An accepted fix at cutoff does not guarantee an accurate initial state. In the retuned branch the fourth recording still rejected 93.3% of eligible fixes. Its median at 30 s was 12,302 m even with continuing GPS. Short IMU gaps, frame alignment, imperfect timing and a noise model mismatch are all possible contributors. We did not infer a cause.
+Distances are horizontal only. The data files match recordings by SHA-256 regardless of row order. Distances are medians across windows and include pre-existing error. Rejection rates pool fix epochs. An accepted fix at cutoff does not guarantee an accurate initial state. In the retuned branch the fourth recording still rejected 93.3% of eligible fixes. Its median at 30 s was 12,302 m even with continuing GPS. Short IMU gaps, frame alignment, imperfect timing and a noise model mismatch are all possible contributors. We did not infer a cause.
 
 **Agreement.** Giving this filter an overly optimistic noise model can coincide with repeated rejection of GPS in both the simulator and recordings. Changing the model reduced rejections in both.
 
@@ -53,3 +53,7 @@ Distances are medians across windows and include pre-existing error. Rejection r
 A future check needs permissioned aircraft logs and a separately time-synchronised reference such as survey-grade position with documented accuracy. Record firmware IDs, antenna and IMU lever arms, clock offsets, dropouts, mode and sensor calibration. Declare routes and tolerances in advance. Compare clean and software-withheld branches on the same records with a reserved set of vehicles. Report per-aircraft outcomes, uncertainty, exclusions and disagreement. Keep all changes to recorded data offline. No transmission or real interference is required.
 
 The earlier [surface-vehicle pilot](data/reality-check.json) used [a PX4 example recording](https://github.com/PX4/PX4-Autopilot/tree/v1.17.0/docs/assets/flight_log_analysis/plot_juggler). It is a separate historical result and is excluded from the aircraft comparison.
+
+## Check the published arithmetic
+
+From the repository root, run `python3 examples/check_flight_summary.py --check`. This checks the summary tables and exercises deliberately corrupted inputs. It does not rerun the estimator on raw flight logs.
