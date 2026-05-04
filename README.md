@@ -155,6 +155,8 @@ env.truth_log["p"]
 
 ## Results
 
+[Compare both practice scenarios and the separate ArduCopter and PX4 hover trials](docs/practice.md).
+
 100 flights, practice seeds 0-99, 450 s each. The spoofer starts between 90 and 150 s, pulls the
 position away for 210-270 s, then lets go.
 
