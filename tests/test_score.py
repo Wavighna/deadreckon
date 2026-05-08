@@ -72,3 +72,12 @@ def test_http_backend_gives_the_same_report():
             remote(req)
     finally:
         server.shutdown()
+
+
+def test_zero_consistency_has_zero_credit_and_keeps_phase_weight():
+    from deadreckon.score.score import combine, load_weights
+
+    phases = {"clean": {"cep90": 0, "anees": 0.0},
+              "drift": {"cep90": 0, "anees": 3.0}}
+    with np.errstate(divide="raise", invalid="raise"):
+        assert combine(phases, load_weights()) == 50.0

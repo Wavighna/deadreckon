@@ -222,7 +222,11 @@ def combine(phases, w):
     total = 0.0
     for name, ph in phases.items():
         accuracy = 1 / (1 + ph["cep90"] / acc["half_score_m"])
-        r = np.log(ph["anees"] / 3)
+        ratio = ph["anees"] / 3
+        # At zero the consistency factor tends to zero. Keep this phase in the denominator.
+        if ratio == 0:
+            continue
+        r = np.log(ratio)
         honesty = np.exp(-con["k_overconfident" if r > 0 else "k_underconfident"] * abs(r))
         total += w["phases"][name] * accuracy ** acc["weight"] * honesty ** con["weight"]
     return float(100 * total / sum(w["phases"][name] for name in phases))
