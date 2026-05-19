@@ -2,13 +2,16 @@
 
 **The candidate failed the horizontal release check.** Rejecting GPS fixes that disagree with the inertial solution resolved 12 horizontal failures and introduced 20, all in the faulty-IMU scenario. This audit covers the original horizontal-only records. It cannot evaluate altitude or establish real flight safety.
 
-Run the commands below from the extracted release-evidence bundle, with the original recordings in `recorded/`. See [release gate](release-gate.md) for the workflow.
+From a fresh repository checkout, extract [the original horizontal records](data/horizontal-pair.zip) into an empty `recorded/` folder with the command below. See [release gate](release-gate.md) for the workflow.
+
+Archive SHA-256 is `99642fc3455d540594863edafed5ebaf2610562e77c4e6ab4bfa1ada2eab2ec1`.
 
 The data are 320 synthetic, navigation-only trials: 8 scenarios, 20 seeds and 2 versions of one reference filter.
 *Before* is `Ungated`, which believes every GPS fix. *After* is `FilterpyEKF`, the same filter with a rejection gate.
 No autopilot or real aircraft was involved.
 
 ```
+python3 -m zipfile -e docs/data/horizontal-pair.zip .
 python3 examples/audit_pair.py recorded            # the tables below, then the checks
 python3 examples/audit_pair.py recorded --check    # checks only, plus a test of the audit itself
 ```
