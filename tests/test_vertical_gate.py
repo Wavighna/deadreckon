@@ -165,6 +165,8 @@ def test_a_flight_already_unsafe_up_that_also_breaks_across_is_still_caught():
     assert c["introduced_vertical"] == [], "it was already unsafe up and down"
     assert c["introduced_any"] == c["introduced"]
     assert c["fixed_either"] == [], "it does not pass now, so nothing was fixed"
+    assert "with new failures" in gate.headline(gate.compare(before, after))
+    assert "still fail" in gate.headline(gate.compare(after, before))
 
 
 def test_passing_faults_are_not_called_clean_controls():

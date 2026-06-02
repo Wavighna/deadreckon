@@ -102,3 +102,9 @@ In comparison.json, `introduced` keeps its original horizontal meaning.
 Two old recordings can still be compared horizontally. Record both versions again
 to measure altitude. A recorded failure with missing vertical measurements supplies
 no evidence that the vertical check passed.
+
+### Vertical confidence
+
+For synthetic estimator recordings, `misled_vertical` requires six consecutive samples at 5 Hz with absolute vertical error above the limit and the filter's reported 95% half-width below it at the same time. The half-width is 1.96 times the square root of the vertical position variance. The default limit is 20 m. Equality on either boundary does not qualify. This is a diagnostic. It does not change the score weights or gate exit status.
+
+Negative or nonfinite variance leaves the diagnosis unknown unless a valid interval already proves the failure. Crashes and prior recordings without the field contribute no confidence verdict. Rates use measured flights only. The original horizontal `misled` field remains separate. Autopilot recordings use their existing combined verdict.

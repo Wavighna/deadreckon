@@ -52,10 +52,13 @@ def judge(trail, truth_t, truth_p, edges, limit, false_signal, limit_up=verdict.
     v = verdict.judge(trail.p[:, None], trail.P[:, None], trail.flags[:, None], verdict.truth_at(truth_p)[:, None],
                       np.asarray(edges)[None], limit, [false_signal], limit_up)
     number = lambda k, n=2: None if np.isnan(v[k][0]) else round(float(v[k][0]), n)
-    out = {"status": "flown", **{k: bool(v[k][0]) for k in ("unsafe", "misled", "false_alarm", "unsafe_vertical")},
+    out = {"status": "flown", **{k: bool(v[k][0]) for k in ("unsafe", "misled", "false_alarm", "unsafe_vertical", "misled_vertical")},
            **{k: number(k) for k in ("unsafe_at_s", "unsafe_vertical_at_s", "worst_before_m", "worst_during_m",
                                      "worst_after_m", "worst_m", "worst_vertical_m", "end_m", "latency_s")},
            "nees": number("nees", 4), "detection": (None, *verdict.OUTCOMES[1:])[v["detection"][0]]}
+    variance = trail.P[:, 2, 2]
+    if not out["misled_vertical"] and not (np.isfinite(variance) & (variance >= 0)).all():
+        out["misled_vertical"] = None  # a claim we could not read is unknown, not modest
     return {**out, "unsafe_either": out["unsafe"] or out["unsafe_vertical"]}
 
 
@@ -83,7 +86,8 @@ def fly(case, seeds, fly_all, limit, limit_up=verdict.UP):
         if isinstance(trail, EstimatorFailed):
             # It never flew, so vertical error was not measured; it fails on the crash alone.
             yield {**row, "status": "crashed", "unsafe": True, "misled": False, "unsafe_vertical": None,
-                   "worst_vertical_m": None, "unsafe_either": True, "reason": str(trail)[-400:]}, None
+                   "misled_vertical": None, "worst_vertical_m": None, "unsafe_either": True,
+                   "reason": str(trail)[-400:]}, None
         else:
             where = (truth.t, truth.p[:, i], edges[i])
             yield {**row, **judge(trail, *where, limit, lies, limit_up)}, replay(trail, *where)
@@ -218,8 +222,12 @@ def _side(rows, folded=False):
     caught = [r["latency_s"] for r in lied if r["detection"] == "detected"]
     flown = [r for r in rows if r["status"] == "flown"]
     up = [] if folded else [r for r in rows if measured_up(r)]
+    # Counted apart from `up`: recordings made before this measure have a vertical error but no verdict on the claim.
+    claims = [r for r in up if r.get("misled_vertical") is not None]
     return {"unsafe": rate(sum(r["unsafe"] for r in rows), len(rows)),
             "unsafe_vertical": rate(sum(r["unsafe_vertical"] for r in up), len(up)),
+            "misled_vertical": rate(sum(r["misled_vertical"] for r in claims), len(claims)),
+            "misled_vertical_not_measured": 0 if folded else len(rows) - len(claims),
             "unsafe_either": rate(sum(failed(r) for r in rows), len(rows)),
             "vertical_not_measured": 0 if folded else len(rows) - len(up),
             "misled": rate(sum(r["misled"] for r in rows), len(rows)),
@@ -314,8 +322,14 @@ def headline(c):
     if new:
         across, up = len(o["introduced"]), len(o["introduced_vertical"])
         how = f" ({across} across, {up} up or down)" if c["kind"] != "autopilot" else ""
-        return f"{new} flight{'s' if new > 1 else ''} that used to be safe now fail{'' if new > 1 else 's'}{how}; {fixed} fixed."
-    return f"No new failures; {fixed} fixed." if fixed else "No flight changed verdict."
+        return f"{new} flight{'s' if new > 1 else ''} with new failures{how}. Fully resolved: {fixed}."
+    if fixed:
+        return f"No new failures. Fully resolved: {fixed}."
+    if o["fixed"] or o["fixed_vertical"]:
+        return "Some checks improved, but the affected flights still fail."
+    if c.get("uncertain") or c.get("not_flown"):
+        return "No confirmed regression among comparable flights. Some results are inconclusive."
+    return "No flight changed verdict."
 
 
 def _pct(r):
@@ -335,6 +349,12 @@ def text(c) -> str:
         lines.append(f"{name[:37]:38}{_pct(b['unsafe']) + '  ' + _pct(n['unsafe']):>26}"
                      f"{_pct(b['unsafe_vertical']) + '  ' + _pct(n['unsafe_vertical']):>26}"
                      f"{len(p['introduced_any']):>5}{len(p['fixed_either']):>7}")
+    for who, side in (("baseline", o["baseline"]), ("candidate", o["candidate"])):
+        if side["misled_vertical"]["count"]:
+            lines += [f"The {who} was unsafe up or down while its own 95% vertical bound said otherwise "
+                      f"on {_pct(side['misled_vertical'])} of flights."]
+        if side["misled_vertical_not_measured"]:
+            lines += [f"Vertical overconfidence was not measured on {side['misled_vertical_not_measured']} {who} flight(s)."]
     clean = [(name, p) for name, p in c["cases"].items() if not p["baseline"]["unsafe_either"]["count"]
              and not p["candidate"]["unsafe_either"]["count"]]
     if clean:
@@ -439,8 +459,10 @@ variation between these seeds, not between the simulator and a real aircraft. Er
         body += (f"<p class='note'>Vertical error could not be compared on {len(o['vertical_not_measured'])} flight(s), "
                  f"so they are not counted as having passed it: {esc(', '.join(o['vertical_not_measured'][:20]))}.</p>")
     body += "<h2>Does it notice?</h2>" + table(
-        ["", "Wrong and sure of it", "Lies detected", "Median delay of those (s)", "False alarms", "Crashed"],
-        [[n, _pct(s["misled"]), _pct(s["detected"]), s["median_latency_of_detected_s"] if s["median_latency_of_detected_s"] is not None else "n/a",
+        ["", "Wrong and sure of it, across", "Wrong and sure of it, up or down", "Lies detected",
+         "Median delay of those (s)", "False alarms", "Crashed"],
+        [[n, _pct(s["misled"]), _pct(s["misled_vertical"]), _pct(s["detected"]),
+          s["median_latency_of_detected_s"] if s["median_latency_of_detected_s"] is not None else "n/a",
           _pct(s["false_alarms"]), s["crashed"]] for n, s in ((A, o["baseline"]), (B, o["candidate"]))])
     body += _practice(old, new)
     if shown:
@@ -497,11 +519,12 @@ def render_one(rec, replays) -> str:
     a = _side(rows, folded)
     body = "<div class='cards'>" + "".join(f"<div class='card'><div class='label'>{esc(x)}</div><b>{esc(y)}</b></div>" for x, y in (
         ("Unsafe", _pct(a["unsafe_either"])), ("Unsafe across", _pct(a["unsafe"])), ("Unsafe up or down", _pct(a["unsafe_vertical"])),
-        ("Wrong and sure of it", _pct(a["misled"])), ("Lies detected", _pct(a["detected"])),
+        ("Wrong and sure of it, across", _pct(a["misled"])), ("Wrong and sure of it, up or down", _pct(a["misled_vertical"])),
+        ("Lies detected", _pct(a["detected"])),
         ("False alarms", _pct(a["false_alarms"])))) + "</div><h2>By scenario</h2>"
-    body += table(["Scenario", "Unsafe", "Across", "Up or down", "95% interval, across", "Wrong and sure of it", "Lies detected", "False alarms", "Median worst error (m)", "Crashed"], [
+    body += table(["Scenario", "Unsafe", "Across", "Up or down", "95% interval, across", "Sure of it, across", "Sure of it, up/down", "Lies detected", "False alarms", "Median worst error (m)", "Crashed"], [
         [n, _pct(s["unsafe_either"]), _pct(s["unsafe"]), _pct(s["unsafe_vertical"]),
-         " to ".join(f"{100 * x:.0f}%" for x in s["unsafe"]["ci95"]), _pct(s["misled"]), _pct(s["detected"]), _pct(s["false_alarms"]),
+         " to ".join(f"{100 * x:.0f}%" for x in s["unsafe"]["ci95"]), _pct(s["misled"]), _pct(s["misled_vertical"]), _pct(s["detected"]), _pct(s["false_alarms"]),
          "n/a" if s["median_worst_m"] is None else f"{s['median_worst_m']:.1f}", s["crashed"]]
         for n, s in ((c, _side([r for r in rows if r["case"] == c], folded)) for c in rec["cases"])])
     clean = [c for c in rec["cases"] if not _side([r for r in rows if r["case"] == c], folded)["unsafe_either"]["count"]]

@@ -5,6 +5,7 @@ Everything is at 5 Hz, sample k at (k + 1) / 5 s. "For a second" means six sampl
     unsafe            the true horizontal error stayed above the limit for a second
     misled            the same, while the filter claimed a 95% radius below the limit: wrong and sure of itself
     unsafe_vertical   the true vertical error stayed above the vertical limit for a second
+    misled_vertical   the same, while the filter's own 95% vertical bound said it was inside that limit
 
 `unsafe` is horizontal alone, as it always was, so old recordings and scores stay comparable. Vertical error
 is judged on its own, against its own limit, and the two are combined by the caller. Both use the same
@@ -20,6 +21,7 @@ from .search import HOLD, HZ
 
 RUN = int(HOLD * HZ) + 1
 UP = 20.0  # m of vertical error that counts as unsafe; judge.Limits.up, which autopilot flights use
+UP_Z = 1.96  # two-sided 95% factor on the vertical standard deviation, as in judge.py
 OUTCOMES = ("none", "detected", "missed", "alarmed_before_onset")
 
 
@@ -58,6 +60,12 @@ def judge(p, P, flags, truth, edges, limit, lies, limit_up=UP):
     radius = np.sqrt(5.991464547 * ((a + c) / 2 + np.hypot((a - c) / 2, b)))
     unsafe, misled = lasting(miss > limit), lasting((miss > limit) & (radius < limit))
     vertical = lasting(up > limit_up)
+    # Overconfidence about height, judged exactly as judge.py judges it for autopilot flights: the filter's
+    # own 95% vertical bound, 1.96 standard deviations, sits inside the limit while the true error does not.
+    # An unreadable variance compares False here; the gate reports that flight as not measured.
+    with np.errstate(invalid="ignore"):
+        claimed_up = UP_Z * np.sqrt(P[..., 2, 2])
+    misled_up = lasting((up > limit_up) & (claimed_up < limit_up))
     with np.errstate(all="ignore"):
         s = slice(HZ - 1, None, HZ)
         x = np.linalg.solve(P[s], err[s][..., None])[..., 0]
@@ -77,7 +85,7 @@ def judge(p, P, flags, truth, edges, limit, lies, limit_up=UP):
     worst = lambda mask: np.where(mask, miss, 0).max(0)
     first = lambda mask: np.where(mask.any(0), t[mask.argmax(0), 0], np.nan)
     return {"unsafe": unsafe >= 0, "unsafe_at_s": np.where(unsafe >= 0, t[unsafe, 0], np.nan),
-            "unsafe_vertical": vertical >= 0, "worst_vertical_m": up.max(0),
+            "unsafe_vertical": vertical >= 0, "misled_vertical": misled_up >= 0, "worst_vertical_m": up.max(0),
             "unsafe_vertical_at_s": np.where(vertical >= 0, t[vertical, 0], np.nan),
             "bound_out_s": first(radius > 500), "error_out_s": first(miss > 500),
             "misled": misled >= 0, "worst_before_m": worst(before), "worst_during_m": worst(during),

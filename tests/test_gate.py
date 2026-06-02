@@ -81,7 +81,7 @@ def test_mcnemar_exact():
 def test_report_is_offline_and_escapes_names():
     old, new = record("<b>old")[0], record("new", offset=80)
     page = gate.render(gate.compare(old, new[0]), old, new[0], {}, new[1])
-    assert "<b>old" not in page and "http-equiv" in page and "3 flights that used to be safe now fail" in page
+    assert "<b>old" not in page and "http-equiv" in page and "3 flights with new failures" in page
 
 
 def test_command_line_fails_on_a_new_unsafe_flight(tmp_path, capsys):
