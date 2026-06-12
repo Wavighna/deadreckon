@@ -2,6 +2,8 @@
 
 A campaign counts **navigation-only runs**. Each run is one reference estimator, one route seed and one scenario. There are no autopilot flights in this count. Each 450 s flight is sampled at 5 Hz for the verdict. Compare [full autopilots](paired-sitl.md) separately.
 
+[Audit both axes in the first 650,000 runs](axis-audit.md) or repeat a vertical-only failure using 125 runs.
+
 ## A small reproducible exercise
 
 From a checkout, install the project with `python -m pip install .`. Choose a fresh output folder. A two-worker pilot exercises all three filters.
