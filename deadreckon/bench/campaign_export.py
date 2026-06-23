@@ -128,7 +128,7 @@ def events(seen):
     if seen["slot"]:
         out += [(seen["edges"][1], "fault window starts"), (seen["edges"][2], "fault window ends")]
     out += [(at, name) for at, name in ((v["unsafe_at_s"], "unsafe"), (seen["misled_at"], "misled"),
-                                        (v["vertical_at_s"], "vertical limit passed")) if not np.isnan(at)]
+                                        (v["vertical_at_s"], "vertical limit exceeded")) if not np.isnan(at)]
     before = 0
     for k, now in enumerate(seen["trail"].flags.astype(int)):
         for flag, on, off in ((Flags.COASTING, "filter coasting", "filter using GNSS"),
@@ -190,6 +190,18 @@ def _truth(seen):
                  **{f"v{a}_m_s": v[:, i] for i, a in enumerate("ned")}, **{f"q{a}": q[:, i] for i, a in enumerate("wxyz")}})
 
 
+def axis_summary(chosen):
+    horizontal = chosen["unsafe"]
+    vertical = chosen["vertical_at_s"] is not None
+    if horizontal and vertical:
+        return "both limits exceeded"
+    if horizontal:
+        return "horizontal limit exceeded"
+    if vertical:
+        return "vertical limit exceeded"
+    return "no sustained breach"
+
+
 def _page(receipt, flown):
     rec, flights, shown = receipt["record"], receipt["flights"], []
     for label, seen in flown.items():
@@ -205,14 +217,17 @@ def _page(receipt, flown):
                       "events": [{"at": t, "label": "First " + e if e.startswith("filter") else e.capitalize()} for e, t in first.items()]})
     chosen = flights[rec["exported_as"]]["replayed"]
     worst = max(chosen[k] for k in ("worst_before_m", "worst_during_m", "worst_after_m"))
-    state = "misled" if chosen["misled"] else "unsafe" if chosen["unsafe"] else "safe"
+    state = axis_summary(chosen)
     body = "<div class='cards'>" + "".join(f"<div class='card'><div class='label'>{esc(a)}</div><b class='{c}'>{esc(b)}</b></div>" for a, b, c in (
-        ("Verdict", state, "good" if state == "safe" else "bad"), ("Worst horizontal error", f"{worst:.1f} m", ""),
+        ("Verdict", state, "good" if state == "no sustained breach" else "bad"), ("Worst horizontal error", f"{worst:.1f} m", ""),
+        ("Worst vertical error", f"{chosen['max_vertical_m']:.1f} m", ""),
+        ("Horizontal overconfidence", "yes" if chosen["misled"] else "no", ""),
         ("Spoof detection", {"none": "not scored"}.get(chosen["detection"], chosen["detection"].replace("_", " ")), ""),
         ("Checks against the campaign", "all agree", "good"))) + "</div>"
     body += f"""<p><strong>This is one synthetic navigation-only flight of a reference filter, not an autopilot or a real aircraft.</strong> It was picked
-by hand, so it says nothing about how often this happens. Unsafe means a true horizontal error above {receipt['campaign']['limit_m']:g} m for one second; misled means
-the filter also claimed a 95% radius inside that limit.</p>"""
+by hand, so it says nothing about how often this happens. The displayed verdict checks horizontal error above {receipt['campaign']['limit_m']:g} m and vertical error above
+{receipt['campaign']['vertical_limit_m']:g} m separately. Each requires one continuous second.
+The original unsafe and misled fields below cover only horizontal error. Misled also requires a claimed 95% radius inside the horizontal limit.</p>"""
     body += viewer([f"{label.capitalize()}: {seen['case']}" for label, seen in flown.items()], "Replay the flight",
                    "Amber marks the fault window. Time zero is take-off. Truth is shown here for judging; the filter never received it.")
     show = lambda x: "none" if x is None else f"{x:.6g}" if type(x) in (int, float) else str(x)[:16]

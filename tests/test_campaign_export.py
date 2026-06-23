@@ -229,3 +229,13 @@ def test_a_consistent_but_wrong_record_writes_nothing(copied, tmp_path):
     with pytest.raises(ValueError, match=r"\(control\) does not repeat.*end_m"):
         command(copied, tmp_path / "x")
     assert [p.name for p in tmp_path.iterdir()] == ["campaign"]
+
+
+@pytest.mark.parametrize("horizontal,vertical_at,expected", [
+    (False, None, "no sustained breach"),
+    (False, 158.4, "vertical limit exceeded"),
+    (True, None, "horizontal limit exceeded"),
+    (True, 0.0, "both limits exceeded"),
+])
+def test_axis_summary(horizontal, vertical_at, expected):
+    assert export.axis_summary({"unsafe": horizontal, "vertical_at_s": vertical_at}) == expected
