@@ -121,7 +121,8 @@ def main(argv=None):
     sb.add_argument("--out", default="scoreboard.html", help="output HTML path (a .json is written beside it)")
     from . import verify
     verify.arguments(sub.add_parser("verify", help="repeat and check published practice reports using trusted built-in filters"))
-    from . import gate
+    from . import gate, explore
+    explore.add_arguments(sub.add_parser("explore", help="trace and compare paired estimator releases offline"))
     gate.add_arguments(sub.add_parser("gate", help="compare two versions of an estimator, for CI: exits 3 on a new unsafe flight"))
     from . import campaign_report
     campaign_report.add_arguments(sub.add_parser("campaign", help="up to millions of seeded navigation-only runs, resumable"))
@@ -186,6 +187,9 @@ def main(argv=None):
         except (InstallFailed, SimulationFailed, ValueError, OSError) as e:
             print(f"error: {e}", file=sys.stderr)
             return 1
+
+    if a.cmd == "explore":
+        return explore.run(a)
 
     if a.cmd == "verify":
         return verify.main(a)
