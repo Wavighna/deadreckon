@@ -1,0 +1,29 @@
+name: Reproduce explorer audit
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'tools/standalone-audit/**'
+      - 'docs/data/explorer-*'
+      - 'docs/explorer-audit.md'
+      - 'docs/release-explorer-sample.html'
+      - '.github/workflows/explorer-audit.yml'
+  pull_request:
+    paths:
+      - 'tools/standalone-audit/**'
+      - 'docs/data/explorer-*'
+      - 'docs/explorer-audit.md'
+      - 'docs/release-explorer-sample.html'
+      - '.github/workflows/explorer-audit.yml'
+permissions:
+  contents: read
+jobs:
+  evidence:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: python -I -S tools/standalone-audit/check_sample.py --tests

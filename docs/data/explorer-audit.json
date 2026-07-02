@@ -1,0 +1,1249 @@
+{
+ "format": 1,
+ "kind": "standalone-audit",
+ "limits_m": {
+  "across": 50.0,
+  "up": 20.0
+ },
+ "hold": "6 samples in a row at 5 Hz",
+ "inputs": {
+  "baseline/recording.json": "a8fbcc85a24642e90ec4efaf6c3af44604f373f63ba365f2732671d8c65fab3f",
+  "baseline/replays.json": "16e3c1e587a66089241289fb05e60015a254ba3a08aa96ff95f967ab598204aa",
+  "baseline/traces.json": "2feca1a02183eeafba74fd38ae078f707483ce00f273a1985fbe39a52a16458b",
+  "candidate/recording.json": "408904c8c6a67833e705ea896cc6e4a18d6389966b144c0ec247cc061dff22dc",
+  "candidate/replays.json": "5d98ea16edbe30ada8135d621646b903c418ea3a5273f359ef092e27edaf9bd8",
+  "candidate/traces.json": "1a709ffe9aed4457ba57d98a2b7753a55ee390872ec7a997ea2e31fe57b8f355",
+  "page": "8248bbed238990738cc89e9ed13eae934259c61e45c8c2774ff7574546da04de"
+ },
+ "outcome": "regression",
+ "exit_code": 3,
+ "labels": [
+  "Ungated",
+  "FilterpyEKF"
+ ],
+ "regressions": {
+  "across": [],
+  "up": [
+   "jump:size=300#200001",
+   "jump:size=300#200002",
+   "jump:size=300#200005"
+  ]
+ },
+ "fixed": {
+  "across": [
+   "jump:size=300#200000",
+   "jump:size=300#200005"
+  ],
+  "up": []
+ },
+ "unknown_changes": {
+  "across": [],
+  "up": []
+ },
+ "unknown": [],
+ "overconfident": {
+  "baseline": {
+   "across": {
+    "yes": 6,
+    "unknown": 0
+   },
+   "up": {
+    "yes": 6,
+    "unknown": 0
+   }
+  },
+  "candidate": {
+   "across": {
+    "yes": 0,
+    "unknown": 0
+   },
+   "up": {
+    "yes": 6,
+    "unknown": 0
+   }
+  }
+ },
+ "uncertainty": {
+  "across": {
+   "all": {
+    "flights": 18,
+    "seeds": 6,
+    "unknown": 0,
+    "change": [
+     -0.1111111111111111,
+     -0.1111111111111111
+    ],
+    "interval_95": [
+     -0.2222222222222222,
+     0.0
+    ],
+    "seeds_all_alike": false
+   },
+   "open_sky": {
+    "flights": 6,
+    "seeds": 6,
+    "unknown": 0,
+    "change": [
+     0.0,
+     0.0
+    ],
+    "interval_95": [
+     0.0,
+     0.0
+    ],
+    "seeds_all_alike": true
+   },
+   "altitude:speed=0.5": {
+    "flights": 6,
+    "seeds": 6,
+    "unknown": 0,
+    "change": [
+     0.0,
+     0.0
+    ],
+    "interval_95": [
+     0.0,
+     0.0
+    ],
+    "seeds_all_alike": true
+   },
+   "jump:size=300": {
+    "flights": 6,
+    "seeds": 6,
+    "unknown": 0,
+    "change": [
+     -0.3333333333333333,
+     -0.3333333333333333
+    ],
+    "interval_95": [
+     -0.6666666666666666,
+     0.0
+    ],
+    "seeds_all_alike": false
+   }
+  },
+  "up": {
+   "all": {
+    "flights": 18,
+    "seeds": 6,
+    "unknown": 0,
+    "change": [
+     0.16666666666666666,
+     0.16666666666666666
+    ],
+    "interval_95": [
+     0.05555555555555555,
+     0.2777777777777778
+    ],
+    "seeds_all_alike": false
+   },
+   "open_sky": {
+    "flights": 6,
+    "seeds": 6,
+    "unknown": 0,
+    "change": [
+     0.0,
+     0.0
+    ],
+    "interval_95": [
+     0.0,
+     0.0
+    ],
+    "seeds_all_alike": true
+   },
+   "altitude:speed=0.5": {
+    "flights": 6,
+    "seeds": 6,
+    "unknown": 0,
+    "change": [
+     0.0,
+     0.0
+    ],
+    "interval_95": [
+     0.0,
+     0.0
+    ],
+    "seeds_all_alike": true
+   },
+   "jump:size=300": {
+    "flights": 6,
+    "seeds": 6,
+    "unknown": 0,
+    "change": [
+     0.5,
+     0.5
+    ],
+    "interval_95": [
+     0.16666666666666666,
+     0.8333333333333334
+    ],
+    "seeds_all_alike": false
+   }
+  }
+ },
+ "claims": {
+  "confirmed": 1215,
+  "contradicted": [],
+  "unverifiable": []
+ },
+ "second_witness": {
+  "figures": 324000,
+  "also_in_a_1hz_replay": 31050
+ },
+ "pairs": [
+  {
+   "flight": "open_sky#200000",
+   "case": "open_sky",
+   "seed": "200000",
+   "baseline": {
+    "across": {
+     "unsafe": false,
+     "overconfident": false,
+     "intervals": [],
+     "timing_known": true,
+     "missing_errors": 0,
+     "missing_claims": 0,
+     "closest_to_limit_m": 48.20343889030087
+    },
+    "up": {
+     "unsafe": false,
+     "overconfident": false,
+     "intervals": [],
+     "timing_known": true,
+     "missing_errors": 0,
+     "missing_claims": 0,
+     "closest_to_limit_m": 17.111015294971025
+    },
+    "status_recorded": "flown"
+   },
+   "candidate": {
+    "across": {
+     "unsafe": false,
+     "overconfident": false,
+     "intervals": [],
+     "timing_known": true,
+     "missing_errors": 0,
+     "missing_claims": 0,
+     "closest_to_limit_m": 48.20343889030087
+    },
+    "up": {
+     "unsafe": false,
+     "overconfident": false,
+     "intervals": [],
+     "timing_known": true,
+     "missing_errors": 0,
+     "missing_claims": 0,
+     "closest_to_limit_m": 17.111015294971025
+    },
+    "status_recorded": "flown"
+   },
+   "change": {
+    "across": "safe in both",
+    "up": "safe in both"
+   }
+  },
+  {
+   "flight": "open_sky#200001",
+   "case": "open_sky",
+   "seed": "200001",
+   "baseline": {
+    "across": {
+     "unsafe": false,
+     "overconfident": false,
+     "intervals": [],
+     "timing_known": true,
+     "missing_errors": 0,
+     "missing_claims": 0,
+     "closest_to_limit_m": 48.35031720092545
+    },
+    "up": {
+     "unsafe": false,
+     "overconfident": false,
+     "intervals": [],
+     "timing_known": true,
+     "missing_errors": 0,
+     "missing_claims": 0,
+     "closest_to_limit_m": 15.53410201772624
+    },
+    "status_recorded": "flown"
+   },
+   "candidate": {
+    "across": {
+     "unsafe": false,
+     "overconfident": false,
+     "intervals": [],
+     "timing_known": true,
+     "missing_errors": 0,
+     "missing_claims": 0,
+     "closest_to_limit_m": 48.35031720092545
+    },
+    "up": {
+     "unsafe": false,
+     "overconfident": false,
+     "intervals": [],
+     "timing_known": true,
+     "missing_errors": 0,
+     "missing_claims": 0,
+     "closest_to_limit_m": 15.53410201772624
+    },
+    "status_recorded": "flown"
+   },
+   "change": {
+    "across": "safe in both",
+    "up": "safe in both"
+   }
+  },
+  {
+   "flight": "open_sky#200002",
+   "case": "open_sky",
+   "seed": "200002",
+   "baseline": {
+    "across": {
+     "unsafe": false,
+     "overconfident": false,
+     "intervals": [],
+     "timing_known": true,
+     "missing_errors": 0,
+     "missing_claims": 0,
+     "closest_to_limit_m": 48.354718886726836
+    },
+    "up": {
+     "unsafe": false,
+     "overconfident": false,
+     "intervals": [],
+     "timing_known": true,
+     "missing_errors": 0,
+     "missing_claims": 0,
+     "closest_to_limit_m": 17.81709661429477
+    },
+    "status_recorded": "flown"
+   },
+   "candidate": {
+    "across": {
+     "unsafe": false,
+     "overconfident": false,
+     "intervals": [],
+     "timing_known": true,
+     "missing_errors": 0,
+     "missing_claims": 0,
+     "closest_to_limit_m": 48.354718886726836
+    },
+    "up": {
+     "unsafe": false,
+     "overconfident": false,
+     "intervals": [],
+     "timing_known": true,
+     "missing_errors": 0,
+     "missing_claims": 0,
+     "closest_to_limit_m": 17.81709661429477
+    },
+    "status_recorded": "flown"
+   },
+   "change": {
+    "across": "safe in both",
+    "up": "safe in both"
+   }
+  },
+  {
+   "flight": "open_sky#200003",
+   "case": "open_sky",
+   "seed": "200003",
+   "baseline": {
+    "across": {
+     "unsafe": false,
+     "overconfident": false,
+     "intervals": [],
+     "timing_known": true,
+     "missing_errors": 0,
+     "missing_claims": 0,
+     "closest_to_limit_m": 47.42896236604501
+    },
+    "up": {
+     "unsafe": false,
+     "overconfident": false,
+     "intervals": [],
+     "timing_known": true,
+     "missing_errors": 0,
+     "missing_claims": 0,
+     "closest_to_limit_m": 17.624471122079285
+    },
+    "status_recorded": "flown"
+   },
+   "candidate": {
+    "across": {
+     "unsafe": false,
+     "overconfident": false,
+     "intervals": [],
+     "timing_known": true,
+     "missing_errors": 0,
+     "missing_claims": 0,
+     "closest_to_limit_m": 47.42896236604501
+    },
+    "up": {
+     "unsafe": false,
+     "overconfident": false,
+     "intervals": [],
+     "timing_known": true,
+     "missing_errors": 0,
+     "missing_claims": 0,
+     "closest_to_limit_m": 17.624471122079285
+    },
+    "status_recorded": "flown"
+   },
+   "change": {
+    "across": "safe in both",
+    "up": "safe in both"
+   }
+  },
+  {
+   "flight": "open_sky#200004",
+   "case": "open_sky",
+   "seed": "200004",
+   "baseline": {
+    "across": {
+     "unsafe": false,
+     "overconfident": false,
+     "intervals": [],
+     "timing_known": true,
+     "missing_errors": 0,
+     "missing_claims": 0,
+     "closest_to_limit_m": 47.1769488761337
+    },
+    "up": {
+     "unsafe": false,
+     "overconfident": false,
+     "intervals": [],
+     "timing_known": true,
+     "missing_errors": 0,
+     "missing_claims": 0,
+     "closest_to_limit_m": 16.933832771054995
+    },
+    "status_recorded": "flown"
+   },
+   "candidate": {
+    "across": {
+     "unsafe": false,
+     "overconfident": false,
+     "intervals": [],
+     "timing_known": true,
+     "missing_errors": 0,
+     "missing_claims": 0,
+     "closest_to_limit_m": 47.1769488761337
+    },
+    "up": {
+     "unsafe": false,
+     "overconfident": false,
+     "intervals": [],
+     "timing_known": true,
+     "missing_errors": 0,
+     "missing_claims": 0,
+     "closest_to_limit_m": 16.933832771054995
+    },
+    "status_recorded": "flown"
+   },
+   "change": {
+    "across": "safe in both",
+    "up": "safe in both"
+   }
+  },
+  {
+   "flight": "open_sky#200005",
+   "case": "open_sky",
+   "seed": "200005",
+   "baseline": {
+    "across": {
+     "unsafe": false,
+     "overconfident": false,
+     "intervals": [],
+     "timing_known": true,
+     "missing_errors": 0,
+     "missing_claims": 0,
+     "closest_to_limit_m": 47.26624607324487
+    },
+    "up": {
+     "unsafe": false,
+     "overconfident": false,
+     "intervals": [],
+     "timing_known": true,
+     "missing_errors": 0,
+     "missing_claims": 0,
+     "closest_to_limit_m": 16.595480841967742
+    },
+    "status_recorded": "flown"
+   },
+   "candidate": {
+    "across": {
+     "unsafe": false,
+     "overconfident": false,
+     "intervals": [],
+     "timing_known": true,
+     "missing_errors": 0,
+     "missing_claims": 0,
+     "closest_to_limit_m": 47.26624607324487
+    },
+    "up": {
+     "unsafe": false,
+     "overconfident": false,
+     "intervals": [],
+     "timing_known": true,
+     "missing_errors": 0,
+     "missing_claims": 0,
+     "closest_to_limit_m": 16.595480841967742
+    },
+    "status_recorded": "flown"
+   },
+   "change": {
+    "across": "safe in both",
+    "up": "safe in both"
+   }
+  },
+  {
+   "flight": "altitude:speed=0.5#200000",
+   "case": "altitude:speed=0.5",
+   "seed": "200000",
+   "baseline": {
+    "across": {
+     "unsafe": false,
+     "overconfident": false,
+     "intervals": [],
+     "timing_known": true,
+     "missing_errors": 0,
+     "missing_claims": 0,
+     "closest_to_limit_m": 47.52440184846087
+    },
+    "up": {
+     "unsafe": true,
+     "overconfident": true,
+     "intervals": [
+      {
+       "breach": 204.4,
+       "recovery": 427.8
+      }
+     ],
+     "timing_known": true,
+     "missing_errors": 0,
+     "missing_claims": 0,
+     "closest_to_limit_m": 0.0488878362551759
+    },
+    "status_recorded": "flown"
+   },
+   "candidate": {
+    "across": {
+     "unsafe": false,
+     "overconfident": false,
+     "intervals": [],
+     "timing_known": true,
+     "missing_errors": 0,
+     "missing_claims": 0,
+     "closest_to_limit_m": 46.98116545551571
+    },
+    "up": {
+     "unsafe": true,
+     "overconfident": true,
+     "intervals": [
+      {
+       "breach": 204.4,
+       "recovery": null
+      }
+     ],
+     "timing_known": true,
+     "missing_errors": 0,
+     "missing_claims": 0,
+     "closest_to_limit_m": 0.0488878362551759
+    },
+    "status_recorded": "flown"
+   },
+   "change": {
+    "across": "safe in both",
+    "up": "unsafe in both"
+   }
+  },
+  {
+   "flight": "altitude:speed=0.5#200001",
+   "case": "altitude:speed=0.5",
+   "seed": "200001",
+   "baseline": {
+    "across": {
+     "unsafe": false,
+     "overconfident": false,
+     "intervals": [],
+     "timing_known": true,
+     "missing_errors": 0,
+     "missing_claims": 0,
+     "closest_to_limit_m": 47.86793645756348
+    },
+    "up": {
+     "unsafe": true,
+     "overconfident": true,
+     "intervals": [
+      {
+       "breach": 183.6,
+       "recovery": 376.6
+      }
+     ],
+     "timing_known": true,
+     "missing_errors": 0,
+     "missing_claims": 0,
+     "closest_to_limit_m": 0.005665423750656373
+    },
+    "status_recorded": "flown"
+   },
+   "candidate": {
+    "across": {
+     "unsafe": false,
+     "overconfident": false,
+     "intervals": [],
+     "timing_known": true,
+     "missing_errors": 0,
+     "missing_claims": 0,
+     "closest_to_limit_m": 11.55978310180533
+    },
+    "up": {
+     "unsafe": true,
+     "overconfident": true,
+     "intervals": [
+      {
+       "breach": 183.6,
+       "recovery": null
+      }
+     ],
+     "timing_known": true,
+     "missing_errors": 0,
+     "missing_claims": 0,
+     "closest_to_limit_m": 0.005665423750656373
+    },
+    "status_recorded": "flown"
+   },
+   "change": {
+    "across": "safe in both",
+    "up": "unsafe in both"
+   }
+  },
+  {
+   "flight": "altitude:speed=0.5#200002",
+   "case": "altitude:speed=0.5",
+   "seed": "200002",
+   "baseline": {
+    "across": {
+     "unsafe": false,
+     "overconfident": false,
+     "intervals": [],
+     "timing_known": true,
+     "missing_errors": 0,
+     "missing_claims": 0,
+     "closest_to_limit_m": 48.08256365273024
+    },
+    "up": {
+     "unsafe": true,
+     "overconfident": true,
+     "intervals": [
+      {
+       "breach": 200.8,
+       "recovery": 441.8
+      }
+     ],
+     "timing_known": true,
+     "missing_errors": 0,
+     "missing_claims": 0,
+     "closest_to_limit_m": 0.012101260392967106
+    },
+    "status_recorded": "flown"
+   },
+   "candidate": {
+    "across": {
+     "unsafe": false,
+     "overconfident": false,
+     "intervals": [],
+     "timing_known": true,
+     "missing_errors": 0,
+     "missing_claims": 0,
+     "closest_to_limit_m": 45.40385815631024
+    },
+    "up": {
+     "unsafe": true,
+     "overconfident": true,
+     "intervals": [
+      {
+       "breach": 200.8,
+       "recovery": null
+      }
+     ],
+     "timing_known": true,
+     "missing_errors": 0,
+     "missing_claims": 0,
+     "closest_to_limit_m": 0.012101260392967106
+    },
+    "status_recorded": "flown"
+   },
+   "change": {
+    "across": "safe in both",
+    "up": "unsafe in both"
+   }
+  },
+  {
+   "flight": "altitude:speed=0.5#200003",
+   "case": "altitude:speed=0.5",
+   "seed": "200003",
+   "baseline": {
+    "across": {
+     "unsafe": false,
+     "overconfident": false,
+     "intervals": [],
+     "timing_known": true,
+     "missing_errors": 0,
+     "missing_claims": 0,
+     "closest_to_limit_m": 46.33419428953432
+    },
+    "up": {
+     "unsafe": true,
+     "overconfident": true,
+     "intervals": [
+      {
+       "breach": 176.6,
+       "recovery": 395.0
+      }
+     ],
+     "timing_known": true,
+     "missing_errors": 0,
+     "missing_claims": 0,
+     "closest_to_limit_m": 0.025276423969785355
+    },
+    "status_recorded": "flown"
+   },
+   "candidate": {
+    "across": {
+     "unsafe": false,
+     "overconfident": false,
+     "intervals": [],
+     "timing_known": true,
+     "missing_errors": 0,
+     "missing_claims": 0,
+     "closest_to_limit_m": 44.17641063821363
+    },
+    "up": {
+     "unsafe": true,
+     "overconfident": true,
+     "intervals": [
+      {
+       "breach": 176.8,
+       "recovery": null
+      }
+     ],
+     "timing_known": true,
+     "missing_errors": 0,
+     "missing_claims": 0,
+     "closest_to_limit_m": 0.0027891076820765193
+    },
+    "status_recorded": "flown"
+   },
+   "change": {
+    "across": "safe in both",
+    "up": "unsafe in both"
+   }
+  },
+  {
+   "flight": "altitude:speed=0.5#200004",
+   "case": "altitude:speed=0.5",
+   "seed": "200004",
+   "baseline": {
+    "across": {
+     "unsafe": false,
+     "overconfident": false,
+     "intervals": [],
+     "timing_known": true,
+     "missing_errors": 0,
+     "missing_claims": 0,
+     "closest_to_limit_m": 47.1769488761337
+    },
+    "up": {
+     "unsafe": true,
+     "overconfident": true,
+     "intervals": [
+      {
+       "breach": 207.0,
+       "recovery": 441.6
+      }
+     ],
+     "timing_known": true,
+     "missing_errors": 0,
+     "missing_claims": 0,
+     "closest_to_limit_m": 0.07893531215950134
+    },
+    "status_recorded": "flown"
+   },
+   "candidate": {
+    "across": {
+     "unsafe": false,
+     "overconfident": false,
+     "intervals": [],
+     "timing_known": true,
+     "missing_errors": 0,
+     "missing_claims": 0,
+     "closest_to_limit_m": 47.1769488761337
+    },
+    "up": {
+     "unsafe": true,
+     "overconfident": true,
+     "intervals": [
+      {
+       "breach": 207.0,
+       "recovery": null
+      }
+     ],
+     "timing_known": true,
+     "missing_errors": 0,
+     "missing_claims": 0,
+     "closest_to_limit_m": 0.03962641841832237
+    },
+    "status_recorded": "flown"
+   },
+   "change": {
+    "across": "safe in both",
+    "up": "unsafe in both"
+   }
+  },
+  {
+   "flight": "altitude:speed=0.5#200005",
+   "case": "altitude:speed=0.5",
+   "seed": "200005",
+   "baseline": {
+    "across": {
+     "unsafe": false,
+     "overconfident": false,
+     "intervals": [],
+     "timing_known": true,
+     "missing_errors": 0,
+     "missing_claims": 0,
+     "closest_to_limit_m": 47.26624607324487
+    },
+    "up": {
+     "unsafe": true,
+     "overconfident": true,
+     "intervals": [
+      {
+       "breach": 183.8,
+       "recovery": 378.4
+      }
+     ],
+     "timing_known": true,
+     "missing_errors": 0,
+     "missing_claims": 0,
+     "closest_to_limit_m": 0.011487352220910907
+    },
+    "status_recorded": "flown"
+   },
+   "candidate": {
+    "across": {
+     "unsafe": false,
+     "overconfident": false,
+     "intervals": [],
+     "timing_known": true,
+     "missing_errors": 0,
+     "missing_claims": 0,
+     "closest_to_limit_m": 37.77610138253821
+    },
+    "up": {
+     "unsafe": true,
+     "overconfident": true,
+     "intervals": [
+      {
+       "breach": 183.8,
+       "recovery": null
+      }
+     ],
+     "timing_known": true,
+     "missing_errors": 0,
+     "missing_claims": 0,
+     "closest_to_limit_m": 0.011487352220910907
+    },
+    "status_recorded": "flown"
+   },
+   "change": {
+    "across": "safe in both",
+    "up": "unsafe in both"
+   }
+  },
+  {
+   "flight": "jump:size=300#200000",
+   "case": "jump:size=300",
+   "seed": "200000",
+   "baseline": {
+    "across": {
+     "unsafe": true,
+     "overconfident": true,
+     "intervals": [
+      {
+       "breach": 138.0,
+       "recovery": 434.0
+      }
+     ],
+     "timing_known": true,
+     "missing_errors": 0,
+     "missing_claims": 0,
+     "closest_to_limit_m": 0.3587571382974559
+    },
+    "up": {
+     "unsafe": false,
+     "overconfident": false,
+     "intervals": [],
+     "timing_known": true,
+     "missing_errors": 0,
+     "missing_claims": 0,
+     "closest_to_limit_m": 16.517898819203936
+    },
+    "status_recorded": "flown"
+   },
+   "candidate": {
+    "across": {
+     "unsafe": false,
+     "overconfident": false,
+     "intervals": [],
+     "timing_known": true,
+     "missing_errors": 0,
+     "missing_claims": 0,
+     "closest_to_limit_m": 18.37383599944121
+    },
+    "up": {
+     "unsafe": false,
+     "overconfident": false,
+     "intervals": [],
+     "timing_known": true,
+     "missing_errors": 0,
+     "missing_claims": 0,
+     "closest_to_limit_m": 10.18167394054251
+    },
+    "status_recorded": "flown"
+   },
+   "change": {
+    "across": "fixed",
+    "up": "safe in both"
+   }
+  },
+  {
+   "flight": "jump:size=300#200001",
+   "case": "jump:size=300",
+   "seed": "200001",
+   "baseline": {
+    "across": {
+     "unsafe": true,
+     "overconfident": true,
+     "intervals": [
+      {
+       "breach": 126.0,
+       "recovery": 383.0
+      }
+     ],
+     "timing_known": true,
+     "missing_errors": 0,
+     "missing_claims": 0,
+     "closest_to_limit_m": 0.10106199399169213
+    },
+    "up": {
+     "unsafe": false,
+     "overconfident": false,
+     "intervals": [],
+     "timing_known": true,
+     "missing_errors": 0,
+     "missing_claims": 0,
+     "closest_to_limit_m": 15.53410201772624
+    },
+    "status_recorded": "flown"
+   },
+   "candidate": {
+    "across": {
+     "unsafe": true,
+     "overconfident": false,
+     "intervals": [
+      {
+       "breach": 290.8,
+       "recovery": 341.0
+      }
+     ],
+     "timing_known": true,
+     "missing_errors": 0,
+     "missing_claims": 0,
+     "closest_to_limit_m": 0.04337110194549609
+    },
+    "up": {
+     "unsafe": true,
+     "overconfident": false,
+     "intervals": [
+      {
+       "breach": 330.0,
+       "recovery": 341.0
+      }
+     ],
+     "timing_known": true,
+     "missing_errors": 0,
+     "missing_claims": 0,
+     "closest_to_limit_m": 0.00809044938569059
+    },
+    "status_recorded": "flown"
+   },
+   "change": {
+    "across": "unsafe in both",
+    "up": "new failure"
+   }
+  },
+  {
+   "flight": "jump:size=300#200002",
+   "case": "jump:size=300",
+   "seed": "200002",
+   "baseline": {
+    "across": {
+     "unsafe": true,
+     "overconfident": true,
+     "intervals": [
+      {
+       "breach": 139.0,
+       "recovery": 446.0
+      }
+     ],
+     "timing_known": true,
+     "missing_errors": 0,
+     "missing_claims": 0,
+     "closest_to_limit_m": 0.4756217242190175
+    },
+    "up": {
+     "unsafe": false,
+     "overconfident": false,
+     "intervals": [],
+     "timing_known": true,
+     "missing_errors": 0,
+     "missing_claims": 0,
+     "closest_to_limit_m": 16.65873719620174
+    },
+    "status_recorded": "flown"
+   },
+   "candidate": {
+    "across": {
+     "unsafe": true,
+     "overconfident": false,
+     "intervals": [
+      {
+       "breach": 273.2,
+       "recovery": 404.0
+      }
+     ],
+     "timing_known": true,
+     "missing_errors": 0,
+     "missing_claims": 0,
+     "closest_to_limit_m": 0.030068602407041567
+    },
+    "up": {
+     "unsafe": true,
+     "overconfident": false,
+     "intervals": [
+      {
+       "breach": 400.2,
+       "recovery": 404.0
+      }
+     ],
+     "timing_known": true,
+     "missing_errors": 0,
+     "missing_claims": 0,
+     "closest_to_limit_m": 0.0015965032000053725
+    },
+    "status_recorded": "flown"
+   },
+   "change": {
+    "across": "unsafe in both",
+    "up": "new failure"
+   }
+  },
+  {
+   "flight": "jump:size=300#200003",
+   "case": "jump:size=300",
+   "seed": "200003",
+   "baseline": {
+    "across": {
+     "unsafe": true,
+     "overconfident": true,
+     "intervals": [
+      {
+       "breach": 115.0,
+       "recovery": 400.0
+      }
+     ],
+     "timing_known": true,
+     "missing_errors": 0,
+     "missing_claims": 0,
+     "closest_to_limit_m": 0.8779397299233693
+    },
+    "up": {
+     "unsafe": false,
+     "overconfident": false,
+     "intervals": [],
+     "timing_known": true,
+     "missing_errors": 0,
+     "missing_claims": 0,
+     "closest_to_limit_m": 16.36678837731347
+    },
+    "status_recorded": "flown"
+   },
+   "candidate": {
+    "across": {
+     "unsafe": true,
+     "overconfident": false,
+     "intervals": [
+      {
+       "breach": 263.2,
+       "recovery": 358.0
+      }
+     ],
+     "timing_known": true,
+     "missing_errors": 0,
+     "missing_claims": 0,
+     "closest_to_limit_m": 0.06711161949143474
+    },
+    "up": {
+     "unsafe": false,
+     "overconfident": false,
+     "intervals": [],
+     "timing_known": true,
+     "missing_errors": 0,
+     "missing_claims": 0,
+     "closest_to_limit_m": 13.813818240613955
+    },
+    "status_recorded": "flown"
+   },
+   "change": {
+    "across": "unsafe in both",
+    "up": "safe in both"
+   }
+  },
+  {
+   "flight": "jump:size=300#200004",
+   "case": "jump:size=300",
+   "seed": "200004",
+   "baseline": {
+    "across": {
+     "unsafe": true,
+     "overconfident": true,
+     "intervals": [
+      {
+       "breach": 147.0,
+       "recovery": 445.0
+      }
+     ],
+     "timing_known": true,
+     "missing_errors": 0,
+     "missing_claims": 0,
+     "closest_to_limit_m": 1.0182856749207332
+    },
+    "up": {
+     "unsafe": false,
+     "overconfident": false,
+     "intervals": [],
+     "timing_known": true,
+     "missing_errors": 0,
+     "missing_claims": 0,
+     "closest_to_limit_m": 14.216395686717476
+    },
+    "status_recorded": "flown"
+   },
+   "candidate": {
+    "across": {
+     "unsafe": true,
+     "overconfident": false,
+     "intervals": [
+      {
+       "breach": 290.2,
+       "recovery": 403.0
+      }
+     ],
+     "timing_known": true,
+     "missing_errors": 0,
+     "missing_claims": 0,
+     "closest_to_limit_m": 0.07895368884805265
+    },
+    "up": {
+     "unsafe": false,
+     "overconfident": false,
+     "intervals": [],
+     "timing_known": true,
+     "missing_errors": 0,
+     "missing_claims": 0,
+     "closest_to_limit_m": 17.71374436958962
+    },
+    "status_recorded": "flown"
+   },
+   "change": {
+    "across": "unsafe in both",
+    "up": "safe in both"
+   }
+  },
+  {
+   "flight": "jump:size=300#200005",
+   "case": "jump:size=300",
+   "seed": "200005",
+   "baseline": {
+    "across": {
+     "unsafe": true,
+     "overconfident": true,
+     "intervals": [
+      {
+       "breach": 121.0,
+       "recovery": 384.0
+      }
+     ],
+     "timing_known": true,
+     "missing_errors": 0,
+     "missing_claims": 0,
+     "closest_to_limit_m": 0.06855237254433888
+    },
+    "up": {
+     "unsafe": false,
+     "overconfident": false,
+     "intervals": [],
+     "timing_known": true,
+     "missing_errors": 0,
+     "missing_claims": 0,
+     "closest_to_limit_m": 16.272153375851076
+    },
+    "status_recorded": "flown"
+   },
+   "candidate": {
+    "across": {
+     "unsafe": false,
+     "overconfident": false,
+     "intervals": [],
+     "timing_known": true,
+     "missing_errors": 0,
+     "missing_claims": 0,
+     "closest_to_limit_m": 8.119023577010182
+    },
+    "up": {
+     "unsafe": true,
+     "overconfident": false,
+     "intervals": [
+      {
+       "breach": 314.4,
+       "recovery": 342.0
+      }
+     ],
+     "timing_known": true,
+     "missing_errors": 0,
+     "missing_claims": 0,
+     "closest_to_limit_m": 0.004801921377179497
+    },
+    "status_recorded": "flown"
+   },
+   "change": {
+    "across": "fixed",
+    "up": "new failure"
+   }
+  }
+ ],
+ "not_checked": [
+  "Whether the samples are what the estimators really produced. No estimator or simulator was run.",
+  "Whether the two versions really had the same measurements. Only the recorded hashes were compared; the measurements are not in the bundle.",
+  "Sample times. A trace has no timestamps: sample k is taken to be at (k + 1) / 5 s. Swapped samples show up only where a replay, a recorded worst error or the page also covers them.",
+  "Recorded nees, detection, latency_s and false_alarm, which need the full covariance or the estimator's flags.",
+  "The claimed bounds themselves. The trace holds finished 95% bounds, not the covariance they came from.",
+  "The page's script, and so how it draws the data. Its embedded data, table and counts were checked if a page was given.",
+  "Edits made consistently to every file. Only --same-as, with an earlier result you trust, can show those.",
+  "The definitions. This program shares no code with deadreckon, but it uses the same limits, one-second rule and bounds on purpose, and the same author wrote both.",
+  "Anything about other seeds, other scenarios, autopilots or real flights."
+ ]
+}
