@@ -240,12 +240,12 @@ def test_the_command_line_catches_a_vertical_failure_and_keeps_its_replay(tmp_pa
         assert main(["gate", "record", "--estimator", name, *one, "--out", str(tmp_path / name)]) == 0
     a, b = str(tmp_path / "monitored_ekf"), str(tmp_path / "loose_ekf")
     assert main(["gate", "compare", a, b, "--out", str(tmp_path / "c")]) == gate.NEW_FAILURE
-    o = json.loads((tmp_path / "c" / "comparison.json").read_text())["overall"]
+    o = json.loads((tmp_path / "c" / "comparison.json").read_text(encoding="utf-8"))["overall"]
     assert o["introduced"] == [] and o["introduced_vertical"] == ["altitude:speed=0.5#200001"]
-    kept = json.loads((tmp_path / "c" / "new-failures.json").read_text())
+    kept = json.loads((tmp_path / "c" / "new-failures.json").read_text(encoding="utf-8"))
     assert list(kept) == ["altitude:speed=0.5#200001"] and kept["altitude:speed=0.5#200001"]["t"]
     assert main(["gate", "compare", a, b, "--out", str(tmp_path / "c"), "--allow-new-failures"]) == 0
-    page = (tmp_path / "c" / "report.html").read_text()
+    page = (tmp_path / "c" / "report.html").read_text(encoding="utf-8")
     assert "Up/down" in page and "up or down" in page and "http-equiv" in page
 
 
