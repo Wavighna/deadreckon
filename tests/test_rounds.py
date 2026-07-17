@@ -241,12 +241,18 @@ def test_infrastructure_failure_leaves_no_receipt_and_entries_stay_locked(tmp_pa
     assert (tmp_path / "public" / "receipts" / "example.sha256").exists()
 
 
-def test_no_docker_means_no_round(tmp_path, monkeypatch, capsys):
-    monkeypatch.setenv("PATH", str(tmp_path))
+@pytest.mark.parametrize("installed", [False, True], ids=["missing-client", "offline-daemon"])
+def test_no_docker_means_no_round(tmp_path, monkeypatch, capsys, installed):
+    def unavailable(command, **kwargs):
+        assert command[:2] == ["docker", "info"]
+        if not installed:
+            raise FileNotFoundError("docker")
+        return subprocess.CompletedProcess(command, 1, b"", b"daemon unavailable")
+
+    monkeypatch.setattr(sandbox.subprocess, "run", unavailable)
     assert main(["create", *dirs(tmp_path)]) == 1
-    # Windows also looks for programs outside PATH, and may find a Docker that can't isolate anything. Refusing is what counts.
-    err = capsys.readouterr().err
-    assert "Docker is required" in err or "cannot enforce" in err
+    expected = "docker info failed: daemon unavailable" if installed else "Docker is required"
+    assert expected in capsys.readouterr().err
     assert not (tmp_path / "admin").exists()
 
 
