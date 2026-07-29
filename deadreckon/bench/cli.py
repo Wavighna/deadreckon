@@ -121,7 +121,8 @@ def main(argv=None):
     sb.add_argument("--out", default="scoreboard.html", help="output HTML path (a .json is written beside it)")
     from . import verify
     verify.arguments(sub.add_parser("verify", help="repeat and check published practice reports using trusted built-in filters"))
-    from . import gate, explore
+    from . import gate, explore, recovery
+    recovery.add_arguments(sub.add_parser("recovery", help="compare recovery from matched 5 Hz release traces"))
     explore.add_arguments(sub.add_parser("explore", help="trace and compare paired estimator releases offline"))
     gate.add_arguments(sub.add_parser("gate", help="compare two versions of an estimator, for CI: exits 3 on a new unsafe flight"))
     from . import campaign_report
@@ -188,6 +189,8 @@ def main(argv=None):
             print(f"error: {e}", file=sys.stderr)
             return 1
 
+    if a.cmd == "recovery":
+        return recovery.run(a)
     if a.cmd == "explore":
         return explore.run(a)
 

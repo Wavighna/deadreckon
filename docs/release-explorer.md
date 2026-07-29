@@ -51,4 +51,4 @@ simulations, and a page describes the seeds in it, not a failure rate.
 
 ## Check the verdicts separately
 
-[Run the standalone audit](../tools/standalone-audit/README.md) without installing deadreckon. The [sample audit](explorer-audit.md) checks both releases against the saved 5 Hz traces. It found three new vertical failures and two horizontal fixes. In six other pairs both versions exceeded the altitude limit. Only the baseline returned within the limit for a full second before the recording ended. The current gate treats these as unchanged failures. The sample has just six distinct route seeds.
+[Run the standalone audit](../tools/standalone-audit/README.md) without installing deadreckon. The [sample audit](explorer-audit.md) checks both releases against the saved 5 Hz traces. It found three new vertical failures and two horizontal fixes. In six other pairs both versions exceeded the altitude limit. Only the baseline returned within the limit for a full second before the recording ended. The ordinary gate treats these as unchanged failures. The [recovery check](recovery-gate.md) flags all six. The sample has just six distinct route seeds.
