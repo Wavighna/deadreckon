@@ -1,0 +1,12 @@
+{
+  "runs": 1000000,
+  "unsafe": 597950,
+  "misled": 253876,
+  "controls": 200000,
+  "unsafe_controls": 32922,
+  "vertical_only": 9017,
+  "both": 450650,
+  "eligible_faults": 668232,
+  "paired_vertical_only": 8960,
+  "blocks_sha256": "dcfe2b9e12ac0a9d96123d95dc55f69d93442924f3776fee23e8881b73811279"
+}

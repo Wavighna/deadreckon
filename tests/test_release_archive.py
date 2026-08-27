@@ -31,3 +31,15 @@ def test_damaged_evidence_fails(damage):
         replays.popitem()
     with pytest.raises(ValueError):
         audit["check_record"](rec, replays, "copter")
+
+
+def test_benchmark_matches_recorded_inputs():
+    build = runpy.run_path(str(ROOT / "examples/benchmark.py"))["build"]
+    summary = json.loads((ROOT / "docs/data/million-summary.json").read_text(encoding="utf-8"))
+    assert summary["runs"] == 1_000_000 and summary["blocks"] == 8000
+    assert summary["controls"] == 200_000 and summary["missing_blocks"] == []
+    assert sum(f["all_faults"]["unsafe"]["runs"] for f in summary["filters"].values()) == 800_000
+    assert build(summary) == (ROOT / "docs/benchmark.md").read_text(encoding="utf-8")
+    for bad in (dict(complete=False), dict(kind="autopilot"), dict(missing_blocks=[42]), dict(runs=999999)):
+        with pytest.raises(ValueError):
+            build({**summary, **bad})
