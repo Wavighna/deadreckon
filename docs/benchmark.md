@@ -52,6 +52,12 @@ The result fingerprint excludes timing and orders blocks by ID.
 dcfe2b9e12ac0a9d96123d95dc55f69d93442924f3776fee23e8881b73811279
 ```
 
+### Scalar replay
+
+All 400 [replay receipts](data/million-replayed.json) agreed within tolerance, including 400 exact input hashes. The pinned sampler drew 300 horizontal failures and 100 horizontal passes without replacement. The largest difference in reported peak horizontal error was 0.5 m. Replay took 437.3 seconds. NIS was unavailable through the scalar interface. These repeat runs are excluded from the million.
+
+The scalar path processes one measurement at a time in a separate process. It shares the simulator, judge and operator with the batch run. This checks implementation agreement on the sample. It cannot establish an independent reproduction, estimate a population failure rate or rule out shared errors. The [offline report and 20 example cases](https://github.com/Wavighna/deadreckon/releases/download/practice-deadreckon-1/million-verification.zip) accompany the original ledger.
+
 ### Reproduce
 
 Download [the practice ledger and checksum](https://github.com/Wavighna/deadreckon/releases/tag/practice-deadreckon-1). The archive contains the manifest, 8,000 checksummed blocks and the aggregate summary. Run the following from the checkout to compare the ledger against the published fingerprint without installing the simulator.
@@ -59,10 +65,10 @@ Download [the practice ledger and checksum](https://github.com/Wavighna/deadreck
 ```sh
 shasum -a 256 -c million-records.sha256
 python3 -m zipfile -e million-records.zip .
-python3 -I -S tools/check_campaign.py million --summary docs/data/million-summary.json
+python3 -I -S tools/check_campaign.py million --summary docs/data/million-summary.json --replays docs/data/million-replayed.json
 ```
 
-These checks verify recorded counts and consistency. They do not prove independent execution or authenticate the operator.
+The checker verifies counts, hashes, sample identities, horizontal decisions and saved peak errors against the ledger. It uses the greater of 0.5 m and 0.1% of the recorded peak, allowing for rounding to millimetres. To rerun the scalar checks on the extracted ledger, use revision `7fca21f` and run the verify command below with `--out million`. They do not prove independent execution or authenticate the operator.
 
 Run `python examples/benchmark.py` from an installed checkout to regenerate this page from the archived evidence. Run `python examples/check_sitl_releases.py --check` to check the autopilot comparison arithmetic. To repeat the entire navigation simulation, use a separate checkout of revision `7fca21f` with the pinned environment above.
 

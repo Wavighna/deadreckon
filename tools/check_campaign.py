@@ -10,7 +10,47 @@ def encode(row):
     return json.dumps(row, allow_nan=False, sort_keys=True, separators=(",", ":")).encode()
 
 
-def verify(base, summary):
+def replay_index(path, summary, width):
+    report = json.loads(path.read_bytes())
+    blocks = summary["blocks"]
+    if any(report[k] != summary[k] for k in ("blocks_sha256", "code_sha256")):
+        raise ValueError("replay fingerprint mismatch")
+    runs = report["runs"]
+    if (not runs or report["disagreed"] != [] or report["agreed"] != len(runs)
+            or report["hashes_checked"] != len(runs)
+            or report["tolerance_m"] != 0.5 or report["tolerance_relative"] != 0.001):
+        raise ValueError("incomplete replay or unexpected tolerance")
+    index = {}
+    failures = 0
+    for item in runs:
+        b, r = item["block"], item["run"]
+        if (type(b) is not int or type(r) is not int or not 0 <= b < blocks or not 0 <= r < width
+                or r in index.setdefault(b, {})):
+            raise ValueError("duplicate or invalid replay ID")
+        index[b][r] = item
+        failures += int(item["unsafe"][0])
+    if report["failures_replayed"] != failures or report["safe_runs_replayed"] != len(runs) - failures:
+        raise ValueError("replay outcome counts differ")
+    return index
+
+
+def check_replay(item, row, r, name, n):
+    slot, seed = divmod(r, n)
+    expected = dict(filter=row["filter"], scenario=row["scenarios"][slot],
+                    seed=f"{name}/{row['block']}/{seed}", replay_sha256=row["replay_sha256"][r],
+                    hash_matches=True, agrees=True, mismatches=[])
+    for key in ("unsafe", "misled"):
+        expected[key] = [row[key][r] == "1"] * 2
+    peak = max(row[f"worst_{phase}_m"][r] for phase in ("before", "during", "after"))
+    old, new = item["worst_m"]
+    # The scalar peak is rounded to three decimals in the saved report.
+    if (any(encode(item[k]) != encode(v) for k, v in expected.items())
+            or old != round(peak, 3) or not 0 <= new
+            or abs(peak - new) > max(0.5, 0.001 * abs(peak)) + 0.000501):
+        raise ValueError(f"replay differs at block {row['block']} run {r}")
+
+
+def verify(base, summary, replays=None):
     m = json.loads((base / "campaign.json").read_bytes())
     s = json.loads(summary.read_bytes())
     if (m["format"] != 2 or m["state"] != "complete" or not s["complete"] or s["missing_blocks"]
@@ -20,6 +60,7 @@ def verify(base, summary):
         raise ValueError("campaign not complete or summary mismatch")
     n = m["seeds_per_block"]
     width = n * (1 + m["faults_per_seed"])
+    samples = replay_index(replays, s, width) if replays else {}
     stats = Counter()
     fingerprint = hashlib.sha256()
     with (base / "blocks.jsonl").open("rb") as ledger:
@@ -45,6 +86,9 @@ def verify(base, summary):
             for k in ("wall_s", "cpu_s"):
                 del row[k]
             fingerprint.update(encode(row))
+            for r, item in samples.get(block, {}).items():
+                check_replay(item, row, r, m["name"], n)
+                stats["replays_checked"] += 1
             for k in ("unsafe", "misled", "unsafe_at_s", "vertical_at_s", "replay_sha256"):
                 if len(row[k]) != width:
                     raise ValueError(f"block {block} truncated {k}")
@@ -74,5 +118,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("folder", type=Path)
     parser.add_argument("--summary", type=Path, help="trusted published summary for comparison")
+    parser.add_argument("--replays", type=Path, help="cross-check successful scalar receipts against the ledger")
     args = parser.parse_args()
-    print(json.dumps(verify(args.folder, args.summary or args.folder / "summary.json"), indent=2))
+    print(json.dumps(verify(args.folder, args.summary or args.folder / "summary.json", args.replays), indent=2))

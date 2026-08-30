@@ -36,3 +36,34 @@ def test_streamed_campaign_counts_and_tampering(tmp_path):
         ledger.write_text(bad)
         with pytest.raises(ValueError, match=message):
             tool["verify"](tmp_path, path)
+
+
+def test_scalar_receipts(tmp_path):
+    path = Path(__file__).resolve().parents[1] / "docs/data/million-replayed.json"
+    report = json.loads(path.read_bytes())
+    summary = json.loads(path.with_name("million-summary.json").read_bytes())
+    with pytest.raises(ValueError, match="fingerprint"):
+        tool["replay_index"](path, dict(summary, code_sha256="other"), 125)
+    index = tool["replay_index"](path, summary, 125)
+    assert sum(map(len, index.values())) == 400
+    assert report["failures_replayed"] == 300 and report["safe_runs_replayed"] == 100
+    rows = report["runs"]
+    rows[1] = rows[0]
+    bad = tmp_path / "duplicate.json"
+    bad.write_text(json.dumps(report))
+    with pytest.raises(ValueError, match="duplicate"):
+        tool["replay_index"](bad, summary, 125)
+
+
+def test_replay_must_match_ledger():
+    row = dict(block=2, filter="f", scenarios=["clean"], replay_sha256=["abc"], unsafe="1", misled="0",
+               worst_before_m=[1], worst_during_m=[60], worst_after_m=[30])
+    item = dict(block=2, run=0, filter="f", scenario="clean", seed="test/2/0", replay_sha256="abc",
+                agrees=True, mismatches=[], hash_matches=True, unsafe=[True, True],
+                misled=[False, False], worst_m=[60, 60.5])
+    check = tool["check_replay"]
+    check(item, row, 0, "test", 1)
+    for change in (dict(seed="wrong"), dict(misled=[False, True]), dict(hash_matches=False),
+                   dict(replay_sha256="changed"), dict(worst_m=[60, 61]), dict(mismatches=["nees"])):
+        with pytest.raises(ValueError, match="replay differs"):
+            check(dict(item, **change), row, 0, "test", 1)
