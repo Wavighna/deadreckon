@@ -247,7 +247,7 @@ Introduced 0 new failure(s); fixed 9; net -9.
 Both sides accept your own code as `package.module:Class` or `file.py:Class`. With
 `--fail-on-regression` the command exits non-zero when a flight that used to be safe fails, for CI.
 
-Use the [offline release explorer](docs/release-explorer.md) to step through two versions on the same clock and inspect altitude, horizontal error and confidence bounds. The included sample has 18 paired simulations. Run the [recovery check](docs/recovery-gate.md) to find cases where both versions fail but only one recovers.
+Use the [offline release explorer](docs/release-explorer.md) to step through two versions on the same clock and inspect altitude, horizontal error and confidence bounds. The included sample has 18 paired simulations. Run the [recovery check](docs/recovery-gate.md) to find cases where both versions fail but only one recovers. Use [deadreckon decision](docs/release-decision.md) to combine both checks with an offline audit and get one CI exit code.
 
 To stop a pull request that makes navigation worse, use the [release gate](docs/release-gate.md). It is a GitHub Action, keeps a replay of
 every new failure, and also compares two ArduPilot or PX4 builds.
