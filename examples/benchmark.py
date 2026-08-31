@@ -9,7 +9,7 @@ from statistics import median
 from zipfile import ZipFile
 from pathlib import Path
 
-from deadreckon.bench import gate
+from deadreckon.bench import autopilot, gate
 from deadreckon.score.metrics import rate
 
 DOCS = Path(__file__).resolve().parent.parent / "docs"
@@ -29,8 +29,11 @@ def cell(rows):
     if bad:
         worst = sorted(max(r["worst_m"], r["worst_vertical_m"]) for r in flown if r["unsafe"])
         text += f", {median(worst):.0f} m off"
-    if lost:
-        text += f", position lost on {len(lost)}/{n} after {median(lost):.0f} s"
+    during = [x for x in lost if x <= autopilot.LENGTH]
+    if during:
+        text += f", position lost on {len(during)}/{n} after {median(during):.0f} s"
+    if len(lost) > len(during):
+        text += f", position lost after the window on {len(lost) - len(during)}/{n}"
     split = sum(r["repeats_unsafe"] not in (0, r["repeats"]) for r in flown)
     return text + (f" (repeats disagree on {split})" if split else "")
 

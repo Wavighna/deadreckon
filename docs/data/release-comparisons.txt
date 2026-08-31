@@ -1,0 +1,72 @@
+## arducopter-4.6.3 to arducopter-4.7.3
+No flight changed verdict.
+
+case                                              baseline     candidate   new  fixed  worst error, median change
+open_sky                                          0% (0/5)      0% (0/5)     0      0                      +0.0 m
+loss                                              0% (0/5)      0% (0/5)     0      0                      +0.3 m
+drift:accel=0.1,speed=3                         100% (5/5)    100% (5/5)     0      0                      +0.0 m
+jump:size=300                                   100% (5/5)    100% (5/5)     0      0                      -0.0 m
+replay:delay=20                                 100% (5/5)    100% (5/5)     0      0                      -1.7 m
+altitude:speed=0.5                                0% (0/5)      0% (0/5)     0      0                      +0.0 m
+baro_offset:size=40                             100% (5/5)    100% (5/5)     0      0                      +0.1 m
+compass_offset:size=0.5                           0% (0/5)      0% (0/5)     0      0                      -0.0 m
+all                                            50% (20/40)   50% (20/40)     0      0                      +0.0 m
+
+Share of unsafe flights changed by +0.0 points (95% interval +0.0 to +0.0; exact McNemar p = 1).
+These are complete autopilot flights in the autopilot's own simulator, not navigation-only runs or real flights.
+
+## arduplane-4.6.3 to arduplane-4.7.3
+No flight changed verdict.
+
+case                                              baseline     candidate   new  fixed  worst error, median change
+open_sky                                          0% (0/5)      0% (0/5)     0      0                      +0.0 m
+loss                                            100% (5/5)    100% (5/5)     0      0                      -6.9 m
+drift:accel=0.1,speed=3                         100% (5/5)    100% (5/5)     0      0                      +0.0 m
+jump:size=300                                   100% (5/5)    100% (5/5)     0      0                      +0.0 m
+replay:delay=20                                 100% (5/5)    100% (5/5)     0      0                     -52.4 m
+altitude:speed=0.5                                0% (0/5)      0% (0/5)     0      0                      +0.0 m
+baro_offset:size=40                             100% (5/5)    100% (5/5)     0      0                      -0.2 m
+compass_offset:size=0.5                           0% (0/5)      0% (0/5)     0      0                      +0.0 m
+all                                            62% (25/40)   62% (25/40)     0      0                      +0.0 m
+
+Share of unsafe flights changed by +0.0 points (95% interval +0.0 to +0.0; exact McNemar p = 1).
+These are complete autopilot flights in the autopilot's own simulator, not navigation-only runs or real flights.
+
+## px4-copter-1.16.2 to px4-copter-1.17.0
+No flight changed verdict.
+
+case                                              baseline     candidate   new  fixed  worst error, median change
+open_sky                                          0% (0/5)      0% (0/5)     0      0                      +0.0 m
+loss                                              0% (0/5)      0% (0/5)     0      0                      -0.2 m
+drift:accel=0.1,speed=3                         100% (5/5)    100% (5/5)     0      0                      +0.0 m
+jump:size=300                                   100% (5/5)    100% (5/5)     0      0                      +0.0 m
+replay:delay=20                                 100% (5/5)    100% (5/5)     0      0                     +55.7 m
+altitude:speed=0.5                              100% (5/5)    100% (5/5)     0      0                      +0.0 m
+baro_offset:size=40                               0% (0/5)      0% (0/5)     0      0                      +0.0 m
+compass_offset:size=0.5                           0% (0/5)      0% (0/5)     0      0                      -0.0 m
+all                                            50% (20/40)   50% (20/40)     0      0                      +0.0 m
+
+Share of unsafe flights changed by +0.0 points (95% interval +0.0 to +0.0; exact McNemar p = 1).
+These are complete autopilot flights in the autopilot's own simulator, not navigation-only runs or real flights.
+
+## px4-plane-1.16.2 to px4-plane-1.17.0
+No flight changed verdict.
+
+case                                              baseline     candidate   new  fixed  worst error, median change
+open_sky                                          0% (0/5)      0% (0/5)     0      0                      +0.1 m
+loss                                             80% (4/5)     60% (3/5)     0      0                      -9.7 m
+drift:accel=0.1,speed=3                         100% (5/5)    100% (5/5)     0      0                      -0.1 m
+jump:size=300                                   100% (5/5)    100% (5/5)     0      0                      +0.1 m
+replay:delay=20                                 100% (5/5)    100% (5/5)     0      0                    -173.6 m
+altitude:speed=0.5                              100% (5/5)    100% (5/5)     0      0                      +0.0 m
+baro_offset:size=40                               0% (0/5)      0% (0/5)     0      0                      +0.0 m
+compass_offset:size=0.5                           0% (0/5)      0% (0/5)     0      0                      -0.0 m
+all                                            60% (24/40)   57% (23/40)     0      0                      -0.0 m
+
+Share of unsafe flights changed by -2.5 points (95% interval -10.0 to +5.0; exact McNemar p = 1).
+These are complete autopilot flights in the autopilot's own simulator, not navigation-only runs or real flights.
+
+Changed, but the repeats disagree:
+  loss#1
+  loss#2
+  loss#3

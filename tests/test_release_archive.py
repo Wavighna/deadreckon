@@ -43,3 +43,22 @@ def test_benchmark_matches_recorded_inputs():
     for bad in (dict(complete=False), dict(kind="autopilot"), dict(missing_blocks=[42]), dict(runs=999999)):
         with pytest.raises(ValueError):
             build({**summary, **bad})
+
+
+def test_compact_records_match_full_archive():
+    data = ROOT / "docs/data"
+    compact = json.loads((data / "benchmark-autopilots.json").read_bytes())["recordings"]
+    with ZipFile(data / "sitl-releases.zip") as archive:
+        full = [json.loads(archive.read(name)) for name in archive.namelist() if name.endswith("/recording.json")]
+    assert len(compact) == len(full) == len({r["label"] for r in compact}) == 8
+    keys = set(compact[0])
+    assert {"flights", "seeds", "repeats", "source_sha256"} <= keys
+    assert sorted(compact, key=lambda r: r["label"]) == [
+        {k: r[k] for k in keys} for r in sorted(full, key=lambda r: r["label"])]
+
+
+def test_position_loss_timing():
+    cell = runpy.run_path(str(ROOT / "examples/benchmark.py"))["cell"]
+    rows = [dict(status="flown", unsafe=False, position_lost_after_s=t, repeats=3,
+                 repeats_unsafe=0) for t in (None, 10, 150, 151)]
+    assert cell(rows) == "0/4 unsafe, position lost on 2/4 after 80 s, position lost after the window on 1/4"

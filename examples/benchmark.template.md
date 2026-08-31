@@ -4,13 +4,13 @@ Both experiments used public seeds. They measure simulated behavior under specif
 
 ## Full autopilot simulations · {FLIGHTS} flights
 
-Eight builds each flew five routes three times under eight conditions. A route counts as unsafe if a majority of repeats exceeded 50 m horizontal or 20 m vertical error for a full second during the 150 s test window. Each cell counts routes. Distances are medians of the larger peak axis error among representative unsafe runs. Position loss times are medians among representative runs that lost position.
+Eight builds each flew five routes three times under eight conditions. A route counts as unsafe if a majority of repeats exceeded 50 m horizontal or 20 m vertical error for a full second during the 150 s test window. Each cell counts routes. Distances are medians of the larger peak axis error among representative unsafe runs. Position loss times are medians among representative runs that lost position within the 150 s window. Later losses are counted separately.
 
 {AUTOPILOTS}
 
 Position loss can prevent error measurement. A zero breach count does not guarantee continued navigation. The simulators use different dynamics and sensor models. Compare releases of the same vehicle and stack. Five routes provide limited evidence about performance elsewhere.
 
-[Release changes, split votes and verification](sitl-releases.md) · [Original recordings and representative replays](data/sitl-releases.zip) · [Mission differences](autopilots.md)
+[Compact flight records](data/benchmark-autopilots.json) · [Paired comparison output](data/release-comparisons.txt) · [Release changes, split votes and verification](sitl-releases.md) · [Original recordings and representative replays](data/sitl-releases.zip) · [Mission differences](autopilots.md)
 
 ## Navigation only · {RUNS} runs
 
