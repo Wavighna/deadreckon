@@ -1,0 +1,42 @@
+# Explore one million practice runs
+
+[Download the offline atlas](https://github.com/Wavighna/deadreckon/releases/download/practice-deadreckon-1/atlas.html) and open it locally. The [JSON companion](https://github.com/Wavighna/deadreckon/releases/download/practice-deadreckon-1/atlas.json) includes 210 unfiltered counts and 400 replay receipts with commands. Both describe navigation simulations on public seeds. They exclude autopilot flights.
+
+Choose an estimator and an outcome. Filter by fault, IMU quality or whether the same seed passed without the configured fault. Each row shows its denominator. “Both” allows crossings at different times. Overconfidence uses the horizontal limit. The filters flew disjoint sets of seeds, so comparing their rates cannot establish a ranking.
+
+Intervals use the variation among blocks to estimate an effective sample size for a Wilson interval. A block shares settings across 25 seeds. Fewer than five contributing blocks gives no interval. These are approximate intervals for individual rows. The campaign summary uses a different method.
+
+## Rebuild from the public ledger
+
+Run from the repository root on Python 3.9 or later. No packages are required. Use an empty working directory for the downloaded and extracted files.
+
+```sh
+work=$(mktemp -d)
+url=https://github.com/Wavighna/deadreckon/releases/download/practice-deadreckon-1
+curl -fL "$url/million-records.zip" -o "$work/million-records.zip"
+(cd "$work" && echo '63836a12171ba539017ca12e6daf0b3192ccfbcf1e98806251e3e24d32e9c364  million-records.zip' | shasum -a 256 -c -)
+python3 -m zipfile -e "$work/million-records.zip" "$work"
+export CAMPAIGN="$work/million"
+cp docs/data/million-replayed.json "$CAMPAIGN/replayed.json"
+python3 -I -S tools/atlas/atlas.py "$CAMPAIGN" --out "$work/view" --revision 7fca21f
+DEADRECKON_CAMPAIGN="$CAMPAIGN" python3 tools/atlas/test_atlas.py
+checks="$PWD/tools/atlas/atlas.sha256"
+(cd "$work/view" && shasum -a 256 -c "$checks")
+```
+
+The checksums identify the published files built on Python 3.9.6 on macOS. The JavaScript tests require the macOS JavaScriptCore shell and skip where unavailable. A data validation failure exits 1 and replaces the output with diagnostics. Invalid command usage exits 2. Use a dedicated output folder outside the campaign.
+
+## Repeat one case
+
+With the exported CAMPAIGN variable still set, use the pinned code in a separate checkout. Python 3.9 and NumPy 2.0.2 match the campaign.
+
+```sh
+git worktree add --detach "$work/replay" 7fca21ffd0649860c4fe416b35e978240eb29d68
+cd "$work/replay"
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install . numpy==2.0.2
+python -m deadreckon.bench.cli campaign replay --out "$CAMPAIGN" --block 2559 --slot 2 --index 3 --save replay-2559-2-3
+```
+
+Paste another command from the atlas to inspect another case. Each creates a fresh evidence folder. The atlas checks the four files against each other. It does not run those commands, verify operator identity or rule out shared simulator errors. See the [published methodology](../../docs/benchmark.md) for tolerances, repeated inputs and timing limitations.

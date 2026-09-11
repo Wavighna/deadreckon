@@ -155,7 +155,7 @@ env.truth_log["p"]
 
 ## Results
 
-[Practice benchmark](docs/benchmark.md) · 1,000,000 navigation-only runs across 200,000 seeds, with a separate full autopilot comparison.
+[Practice benchmark](docs/benchmark.md) · [Download the offline atlas](https://github.com/Wavighna/deadreckon/releases/download/practice-deadreckon-1/atlas.html) · 1,000,000 navigation-only runs across 200,000 seeds, with a separate full autopilot comparison.
 
 [Compare eight autopilot builds](docs/sitl-releases.md) across 960 recorded simulator flights. Three changes were inconclusive because repeats disagreed.
 

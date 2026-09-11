@@ -1,0 +1,30 @@
+name: Rebuild practice atlas
+on:
+  workflow_dispatch:
+  push:
+    paths: ['tools/atlas/**', 'docs/data/million-replayed.json', '.github/workflows/atlas.yml']
+  pull_request:
+    paths: ['tools/atlas/**', 'docs/data/million-replayed.json', '.github/workflows/atlas.yml']
+permissions:
+  contents: read
+jobs:
+  ledger:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.9'}
+      - name: Check release archive before extraction
+        run: |
+          curl -fsSL --retry 3 -o million-records.zip https://github.com/Wavighna/deadreckon/releases/download/practice-deadreckon-1/million-records.zip
+          echo '63836a12171ba539017ca12e6daf0b3192ccfbcf1e98806251e3e24d32e9c364  million-records.zip' | sha256sum --check
+          python -m zipfile -e million-records.zip .
+          cp docs/data/million-replayed.json million/replayed.json
+      - name: Test and rebuild all blocks
+        run: |
+          DEADRECKON_CAMPAIGN=million python tools/atlas/test_atlas.py
+          python -I -S tools/atlas/atlas.py million --out view --revision 7fca21f
+          cd view
+          sha256sum --check ../tools/atlas/atlas.sha256

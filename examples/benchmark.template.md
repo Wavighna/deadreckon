@@ -25,11 +25,15 @@ Overconfident breaches require the reported 95% horizontal radius to stay below 
 ### Method and resources
 
 - The campaign ran in {BLOCKS} blocks of 125 on {MACHINES}.
-- Recorded worker CPU time was {CPU} hours. Saved sessions recorded {WALL} active wall hours, excluding the pause between sessions. Failed block attempts recorded by the runner totaled {ERRORS}. These figures exclude the separate scalar verification.
+- Recorded worker CPU time was {CPU} hours. Saved sessions recorded {WALL} active wall hours. This is a lower bound. The session checkpoints cover 7,994 of 8,000 blocks after an interruption. All 8,000 are in the ledger and contribute to CPU time. The pause between sessions is excluded. Failed block attempts recorded by the runner totaled {ERRORS}. These figures exclude the separate scalar verification.
 - The run used local hardware with no metered cloud job. Electricity and hardware costs were not measured.
 - Parentheses show 95% intervals estimated by resampling entire blocks, with Wilson bounds at the extremes. The simulation mix is a test design, not a real-world prevalence estimate.
 
 [Machine-readable campaign summary](data/million-summary.json) · [Campaign methodology](campaign.md) · [Verification status](status.md)
+
+[Open the offline atlas](https://github.com/Wavighna/deadreckon/releases/download/practice-deadreckon-1/atlas.html) · [Rebuild it and repeat a case](../tools/atlas/README.md)
+
+The ledger contains 1,000,000 executions and 995,550 distinct measurement hashes. Within blocks, 178 additional scenario slots repeated another slot's inputs across all 25 seeds. The 4,450 repeats remain in the execution counts. A configured fault can leave the measurements unchanged.
 
 The result fingerprint excludes timing and orders blocks by ID.
 
