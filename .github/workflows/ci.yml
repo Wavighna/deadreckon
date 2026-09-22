@@ -7,7 +7,9 @@ permissions:
   contents: read
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # Keep an in-flight simulator build on branch pushes. Intermediate queued
+  # pushes can be superseded. PR updates still replace the previous run.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   test:
     # The golden replay hash must match on every platform here, or published numbers are not portable.
