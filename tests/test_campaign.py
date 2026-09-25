@@ -207,11 +207,13 @@ def test_report_marks_missing_blocks_and_discards_stale_replays():
         return plan
     rows = [row(0), row(2)]
     s = check.summarise(m, rows)
+    assert s["wall_coverage"]["status"] == "unknown"
     assert s["missing_blocks"] == [1] and s["runs"] == 30
     c = next(iter(s["filters"]["monitored_ekf"]["kinds"].values()))
     assert c["mean_nis_over_6"] == 1 and c["phase"]["start"]["cep90_m"] == 1
     assert c["bound_out_500m"]["count"] == 0
     page = check.page(s, {"blocks_sha256": "old"}, [], m)
+    assert "Timing coverage is unknown" in page
     assert "Partial snapshot" in page and "No matching sample" in page and "--limit 20" in page
     assert "--runs 45" in page and "weird <sample>" not in page
     assert "laptop" not in page
@@ -225,3 +227,14 @@ def test_replay_exception_becomes_disagreement(monkeypatch):
     monkeypatch.setattr(check, "_measure", error)
     r = check._replay(("t", {"filter": "monitored_ekf", "block": 4, "unsafe": "01"}, 1, 50))
     assert not r["agrees"] and r["hash_matches"] is None and "bad covariance" in r["error"]
+
+
+def test_checkpoint_coverage_against_saved_million():
+    from pathlib import Path
+    s = json.loads((Path(__file__).resolve().parents[1] / "docs/data/million-summary.json").read_bytes())
+    assert check.wall_coverage(s["sessions"], s["blocks"]) == {
+        "checkpoint_blocks": 7994, "status": "lower_bound"}
+    assert "7,994" in check.timing_note(s) and "lower bound" in check.timing_note(s)
+    assert check.wall_coverage([dict(blocks=4, state="finished")], 4)["status"] == "complete"
+    assert check.wall_coverage([dict(blocks=4, state="interrupted")], 4)["status"] == "lower_bound"
+    assert check.wall_coverage([dict(blocks=5, state="finished")], 4)["status"] == "inconsistent"

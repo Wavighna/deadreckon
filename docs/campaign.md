@@ -41,3 +41,7 @@ One coordinator distributes blocks to a local process pool. Budget about 1 GiB p
 The fast path accepts only the three built-in vectorised filters. The verification path resimulates individual records and passes measurements to scalar filters in separate processes. They share simulation and judgement code. Replaying an earlier sample after extending the campaign requires running verify again. Reported CPU covers completed blocks. Interrupted wall time can omit time after the last save. Electricity is not inferred from elapsed time.
 
 Local hashes help detect changes against a saved copy. Anyone with write access could replace a local ledger and its hashes. These are practice results. [The recovery test](../tests/test_campaign_resume.py) deliberately kills its own group of worker processes and checks the resumed result against a fresh campaign. Run it on POSIX with `DEADRECKON_RESUME=1 python -m pytest -s tests/test_campaign_resume.py`.
+
+### Timing coverage
+
+During a run the ledger can advance between session checkpoints. After a restart, those blocks still count toward outcomes and CPU time. New summaries include `wall_coverage` with the saved block count and a status. A checkpoint gap or interrupted session makes elapsed time a lower bound. Missing counters give unknown coverage. If counters exceed the ledger count, investigate the inconsistent records before computing throughput.

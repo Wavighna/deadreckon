@@ -131,6 +131,35 @@ def _share(x, use):
             "ci95": _interval(k, n, draws)}
 
 
+def wall_coverage(sessions, blocks):
+    """Compare the saved session counters with the durable ledger, without estimating missing time."""
+    counts = [s.get("blocks") for s in sessions]
+    if not counts or any(type(n) is not int or n < 0 for n in counts):
+        return {"checkpoint_blocks": None, "status": "unknown"}
+    saved = sum(counts)
+    if saved > blocks:
+        status = "inconsistent"
+    elif saved < blocks or any(s.get("state") != "finished" for s in sessions):
+        status = "lower_bound"
+    else:
+        status = "complete"
+    return {"checkpoint_blocks": saved, "status": status}
+
+
+def timing_note(summary):
+    blocks = summary["blocks"]
+    coverage = wall_coverage(summary["sessions"], blocks)
+    saved = coverage["checkpoint_blocks"]
+    if saved is None:
+        return "Session block counts are unavailable. Timing coverage is unknown."
+    detail = f"Session checkpoints record {saved:,} blocks. The ledger contains {blocks:,}."
+    if coverage["status"] == "inconsistent":
+        return detail + " The counters disagree. Do not use these times to calculate throughput."
+    if coverage["status"] == "lower_bound":
+        return detail + " Recorded wall time is a lower bound."
+    return detail
+
+
 def summarise(m, rows):
     if not rows:
         raise ValueError("no completed blocks to report")
@@ -197,6 +226,7 @@ def summarise(m, rows):
             "seeds": len(rows) * campaign.SEEDS, "fault_settings": len(settings), "controls": len(rows) * campaign.SEEDS, "limit_m": m["limit_m"],
             "unsafe": int(unsafe.sum()), "misled": int(misled.sum()), "unsafe_controls": int((unsafe & (alone == "control")).sum()),
             "cpu_hours": round(cpu / 3600, 3), "cpu_s_per_run": round(cpu / (len(rows) * campaign.RUNS), 5),
+            "wall_coverage": wall_coverage(sessions, len(rows)),
             "wall_hours": round(sum(s["wall_s"] for s in sessions) / 3600, 3), "sessions": sessions,
             "simulated_flight_hours": round(len(rows) * campaign.RUNS * 450 / 3600), "code_sha256": m["code_sha256"],
             "sim_version": m["sim_version"], "blocks_sha256": results_hash(rows),
@@ -448,6 +478,7 @@ See replayed.json for all discrepancies.</p>"""
     body += "<h2>Resources</h2>" + table(["Session UTC", "Machine", "Environment", "Workers", "Wall seconds", "State", "Block errors"], [
         [v["started_utc"], f"{v['cpu']}, {v['cores']} cores, {v['memory_gb']} GiB", f"{v['system']}, Python {v['python']}, NumPy {v['numpy']}",
          v["workers"], v["wall_s"], v["state"], len(v.get("errors", []))] for v in s["sessions"]])
+    body += f"<p>{timing_note(s)}</p>"
     body += f"""<p>Recorded wall time {s['wall_hours']:.3f} h. Successful block CPU time {s['cpu_hours']:.3f} h.
 {int(s['errored_attempts'])} block errors. Interrupted sessions stop at the last save. CPU excludes discarded work, coordination,
 verification and report generation. These counters do not measure electricity or billing.</p>"""
