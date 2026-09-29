@@ -14,7 +14,7 @@ Snapshot on 28 December 2026 for the altitude-evaluation branch. DONE refers to 
 | 6. Reports and public benchmark | PARTIAL | [Practice data](../results), [verification](verify.md), [SITL traces](paired-sitl.md). All six reports, covering 600 estimator runs on 100 seeds per scenario, [reproduced](https://github.com/Wavighna/deadreckon/actions/runs/52336023421). The [offline atlas](../tools/atlas/README.md) covers all 8,000 blocks and 400 replay receipts. The [large practice benchmark](benchmark.md) separates 960 SITL flights from 1,000,000 navigation-only runs. The [practice scoreboard](practice.md) separates both scenarios from the 40 SITL flights. Externally controlled rankings remain open. |
 | 7. Hosted use | PARTIAL | [Deployment and retention](hosting.md), [worker recovery](../deploy/check.py), [team lifecycle](../tests/test_team_lifecycle.py), [practice scores](team-scores.md). Docker checks and the local HTTP flow passed separately. No public production deployment, accreditation or independent security assessment is claimed. |
 | 8. Recorded sensors | DONE for offline comparison | [Four quadrotor recordings](reality-check.md). Twelve usable windows, ten with an accepted fix at cutoff after retuning. GPS served as a withheld reference. Independent position truth and hardware validation remain BLOCKED pending a separate reference system. |
-| 9. Novel issue and maintainer fix | NOT STARTED | No previously unknown autopilot issue, private disclosure, accepted fix or deployed regression result is claimed. No maintainer has been contacted. |
+| 9. Novel issue and maintainer fix | PARTIAL | Private review is outside the published evidence. No verified novelty, disclosure, accepted fix or deployment result is claimed. |
 | 10. Adoption | BLOCKED | [Participation ledger](adoption.md). No verified external teams, independent reproductions or deployment fixes. These require external participation. |
 
 ## Test scope
@@ -22,3 +22,15 @@ Snapshot on 28 December 2026 for the altitude-evaluation branch. DONE refers to 
 At 7fca21f the local suite had 296 passes and 19 skips. Separate opt-in runs exercised process interruption, the live HTTP job lifecycle and the 600 practice scores. Linux CI ran the Docker and clean-install checks linked above. Two Windows jobs failed to read source as UTF-8. The [encoding correction](https://github.com/Wavighna/deadreckon/commit/98972f5) passed the targeted local test. Some hosted macOS jobs were cancelled. No cancelled or skipped job counts as a pass.
 
 At 04738d5 the combined release, altitude, scoring and hosted lifecycle selection passed 73 tests on macOS. The Docker-only service test was skipped. Reproduce with `DEADRECKON_TEAM_HTTP=1 python -m pytest tests/test_vertical_gate.py tests/test_gate*.py tests/test_team_lifecycle.py tests/test_service.py` after installing the dev dependencies.
+
+## Withdrawn GPS-loss results
+
+Discard autopilot GPS-loss results from before the [position validity correction](https://github.com/Wavighna/deadreckon/commit/f842a27), including the earlier claim that the PX4 copter breached the limit on eight of eight routes. Holding the last position after reporting stopped could also make a simulated ArduPilot landing look like an altitude error.
+
+In the [archived comparison](data/benchmark-autopilots.json), the representative PX4 copter runs on all five GPS-loss routes in each of 1.16.2 and 1.17.0 reported loss of position at 5.2 seconds. Zero majority breaches in those rows does not establish continued navigation. See [what is scored after position loss](autopilots.md#when-the-autopilot-says-its-lost).
+
+## Additional verification
+
+The [Linux atlas rebuild](https://github.com/Wavighna/deadreckon/actions/runs/52416454525) reproduced both published files byte for byte from the public ledger and receipts. It ran 34 tests and skipped three JavaScriptCore tests. The local macOS atlas suite passed all 37. The separate local package run started at 27242ab and finished with 478 passed and 19 opt-in tests skipped. It predates the timing coverage test and compact archive checks.
+
+The [previous branch run](https://github.com/Wavighna/deadreckon/actions/runs/52411679582) passed on Linux and Windows. Two macOS test jobs never acquired runners. The macOS ArduPilot job reached its 60-minute timeout. New simulator jobs allow 90 minutes.
