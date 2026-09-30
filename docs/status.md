@@ -34,3 +34,5 @@ In the [archived comparison](data/benchmark-autopilots.json), the representative
 The [Linux atlas rebuild](https://github.com/Wavighna/deadreckon/actions/runs/52416454525) reproduced both published files byte for byte from the public ledger and receipts. It ran 34 tests and skipped three JavaScriptCore tests. The local macOS atlas suite passed all 37. The separate local package run started at 27242ab and finished with 478 passed and 19 opt-in tests skipped. It predates the timing coverage test and compact archive checks.
 
 The [previous branch run](https://github.com/Wavighna/deadreckon/actions/runs/52411679582) passed on Linux and Windows. Two macOS test jobs never acquired runners. The macOS ArduPilot job reached its 60-minute timeout. New simulator jobs allow 90 minutes.
+
+All four opt-in HTTP lifecycle tests passed locally with trusted reference estimators, including retention and access checks. The same run passed nine archive tests and one timing check. This does not verify Docker isolation. The [acceptance reader](../tools/atlas/README.md#audit-a-replay-acceptance-run) distinguishes partial command-level evidence from the completed scalar sample.

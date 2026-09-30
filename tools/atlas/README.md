@@ -40,3 +40,18 @@ python -m deadreckon.bench.cli campaign replay --out "$CAMPAIGN" --block 2559 --
 ```
 
 Paste another command from the atlas to inspect another case. Each creates a fresh evidence folder. The atlas checks the four files against each other. It does not run those commands, verify operator identity or rule out shared simulator errors. See the [published methodology](../../docs/benchmark.md) for tolerances, repeated inputs and timing limitations.
+
+## Audit a replay acceptance run
+
+The original 400 scalar checks in the atlas were run through the campaign verifier. A separate command-level test can save an acceptance directory with a journal and one compact receipt per command. The independent reader below checks those files without launching the simulator. It needs the public atlas JSON, the exact atlas JSON used to start the run, the extracted ledger and the acceptance directory.
+
+```sh
+python3 -I -S tools/atlas/check_acceptance.py public/atlas.json source/atlas.json "$CAMPAIGN/blocks.jsonl" acceptance
+python3 tools/atlas/test_acceptance.py
+```
+
+Use the same atlas path twice if the commands came directly from the release. The earlier handoff has different wording in `notes` and `not_checked`. Only those two fields may differ. The checker pins the public JSON by SHA-256 and checks all commands, input digests and the recorded source tree. For each completed case it checks the journal digest, arguments, control, any fault run, and both saved sets of measurements against the ledger. It omits NIS and its epoch count, which the scalar interface cannot supply.
+
+Exit 0 requires all 400 cases to agree. Exit 4 lists pending cases, including interrupted replacements. Exit 1 signals invalid evidence or a disagreement. A test fixture exercises the completed path using synthetic records. It contributes no campaign results. Paired control checks never increase the 400-case denominator.
+
+This checks internal consistency only. The checker does not independently reconstruct the samples, enforce a sandbox or authenticate the person who ran the commands.

@@ -24,6 +24,7 @@ jobs:
           cp docs/data/million-replayed.json million/replayed.json
       - name: Test and rebuild all blocks
         run: |
+          python tools/atlas/test_acceptance.py
           DEADRECKON_CAMPAIGN=million python tools/atlas/test_atlas.py
           python -I -S tools/atlas/atlas.py million --out view --revision 7fca21f
           cd view
