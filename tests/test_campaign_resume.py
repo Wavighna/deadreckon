@@ -9,7 +9,7 @@ import time
 import pytest
 
 from deadreckon.bench.campaign import finished
-from deadreckon.bench.campaign_report import results_hash
+from deadreckon.bench.campaign_report import results_hash, wall_coverage
 
 
 @pytest.mark.skipif(os.name != "posix" or os.getenv("DEADRECKON_RESUME") != "1",
@@ -46,4 +46,9 @@ def test_resume_after_process_death(tmp_path):
     m = json.loads((partial / "campaign.json").read_text(encoding="utf-8"))
     assert m["state"] == "complete"
     assert m["sessions"][0]["state"] == "interrupted"
+    coverage = wall_coverage(m["sessions"], len(resumed))
+    assert coverage["status"] == "lower_bound"
+    assert 10 - len(before) <= coverage["checkpoint_blocks"] <= 10
+    control = json.loads((whole / "campaign.json").read_text(encoding="utf-8"))
+    assert wall_coverage(control["sessions"], 10) == {"checkpoint_blocks": 10, "status": "complete"}
     print(f"Interrupted at {len(before)} blocks, verified {len(resumed)} blocks, SHA-256 {results_hash(resumed)}")
