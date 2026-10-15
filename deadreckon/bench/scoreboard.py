@@ -12,7 +12,7 @@ from datetime import date
 
 LIMITATIONS = [
     "The simulator is open, so anyone with a public seed can work out the truth. A trustworthy ranked "
-    "board needs secret seeds revealed after each round; that is not built yet, so these are practice results.",
+    "board needs secret seeds revealed after each round; the round mechanism has been rehearsed, but these results use public practice seeds.",
     "Nothing transmits. Threats are arithmetic on simulated pseudoranges — no RF, no signal generation, "
     "no receiver-specific attack recipes.",
     "Gravity stops at J2 and there is no aerodynamic model; truth and the reference filters share the same "

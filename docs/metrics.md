@@ -1,6 +1,6 @@
 # Metrics
 
-Every report has the score, its per-phase inputs, and a `diagnostics` object. Diagnostics explain a
+Current scoring reports include the score, its per-phase inputs and a `diagnostics` object. The six archived practice reports predate this field. Diagnostics explain a
 result. They never change the score, so `weights.yaml` keeps its version.
 
 **Conventions**

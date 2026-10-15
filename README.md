@@ -174,7 +174,7 @@ position away for 210-270 s, then lets go.
 
 `open_sky`, the control: same flights, nobody interferes
 
-| | Score | Before: CEP50/90 | NEES | Spoofed: CEP50/90 | NEES | After: CEP50/90 | NEES |
+| | Score | Before: CEP50/90 | NEES | Middle: CEP50/90 | NEES | After: CEP50/90 | NEES |
 |---|---|---|---|---|---|---|---|
 | `loose_ekf` | 97.1 | 0.7 / 1.3 m | 1.05x | 0.7 / 1.3 m | 1.09x | 0.7 / 1.3 m | 0.95x |
 | `monitored_ekf` | 97.1 | 0.7 / 1.3 m | 1.05x | 0.7 / 1.3 m | 1.09x | 0.7 / 1.3 m | 0.95x |
