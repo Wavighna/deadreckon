@@ -2,8 +2,8 @@ name: clean install
 on:
   workflow_dispatch:
   push:
-    branches: [main, 'karan/**']
-    paths: ['pyproject.toml', 'deploy/clean_install.sh', 'deadreckon/px4/**', 'deadreckon/ardupilot/**', 'docs/cases/**', '.github/workflows/clean-install.yml']
+    branches: [main, 'karan/**', altitude-evaluation]
+    paths: ['deploy/check_decisions.py', 'deploy/verify_distributions.sh', 'docs/data/explorer-pairs.zip', 'deadreckon/bench/decision.py', 'deadreckon/bench/standalone_audit.py', 'pyproject.toml', 'deploy/clean_install.sh', 'deadreckon/px4/**', 'deadreckon/ardupilot/**', 'docs/cases/**', '.github/workflows/clean-install.yml']
 permissions:
   contents: read
 defaults:
@@ -20,6 +20,11 @@ jobs:
       - uses: actions/setup-python@v5
         with: {python-version: "3.13"}
       - run: pip install build && python -m build && sha256sum dist/* | tee dist.sha256
+      - name: Verify installed release decisions and preserve evidence
+        run: bash deploy/verify_distributions.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: package-decisions, path: package-evidence/}
       - run: |
           for v in 3.9 3.13; do
             docker run --rm -v "$PWD/dist:/dist:ro" -v "$PWD/deploy:/deploy:ro" -v "$PWD/docs/cases:/cases:ro" python:$v-slim sh /deploy/clean_install.sh

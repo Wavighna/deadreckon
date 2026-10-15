@@ -21,6 +21,11 @@ jobs:
           sed -i -E "s#(!\[[^]]*\])\((docs/)#\1($raw/\2#g; s#\]\((docs/|examples/|deadreckon/|results|CONSTRAINTS)#]($blob/\1#g" README.md
           printf '\n[project.urls]\nSource = "https://github.com/%s"\n' "$GITHUB_REPOSITORY" >> pyproject.toml
       - run: python -m build
+      - name: Verify both archives against the paired recordings before publishing
+        run: bash deploy/verify_distributions.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: release-decisions, path: package-evidence/}
       - uses: actions/upload-artifact@v4
         with: {name: dist, path: dist/}
   publish:
