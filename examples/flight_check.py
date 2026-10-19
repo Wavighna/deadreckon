@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import math
 import tempfile
 import urllib.request
 import uuid
@@ -32,24 +33,36 @@ def acquire(row, root, download=False):
     return dest
 
 
+def compare_summary(actual, expected, path, key=""):
+    """Check the complete summary shape and counts before applying measurement tolerances."""
+    if isinstance(expected, dict):
+        if not isinstance(actual, dict) or actual.keys() != expected.keys():
+            yield f"{path} fields"
+            return
+        for field, value in expected.items():
+            yield from compare_summary(actual[field], value, f"{path} {field}", field)
+    elif type(expected) is float:
+        value = expected
+        tolerance = max(0.05, abs(value) * 1e-3) if key.endswith("_m") else 0.001
+        if type(actual) not in (int, float) or not math.isfinite(actual) or abs(actual - value) > tolerance:
+            yield path
+    elif json.dumps(actual) != json.dumps(expected):
+        yield path
+
+
 def differences(actual, expected):
-    """Compare findings at published precision, without requiring identical JSON on every CPU."""
+    """The published recording order also identifies the per-log counts in the pooled results."""
+    for field in ("kind", "settings", "warm_up_s", "max_offset_s", "simulated_seeds"):
+        if actual.get(field) != expected[field]:
+            yield field
     for group in ("real", "simulated"):
-        for name, wanted in expected[group].items():
-            got = actual[group][name]
-            for key in ("windows_per_log", "fixes", "fixes_refused", "already_coasting"):
-                if got[key] != wanted[key]:
-                    yield f"{group} {name} {key}"
-            for region in ("all", "accepted_at_start"):
-                ref = wanted if region == "all" else wanted[region]
-                fresh = got if region == "all" else got[region]
-                if ref["windows"] != fresh["windows"]:
-                    yield f"{group} {name} {region} count"
-                for second, values in ref["after"].items():
-                    for key, value in values.items():
-                        tolerance = max(0.05, abs(value) * 1e-3) if key.endswith("_m") else 0.001
-                        if abs(fresh["after"][second][key] - value) > tolerance:
-                            yield f"{group} {name} {region} {second}s {key}"
+        yield from compare_summary(actual.get(group), expected[group], group)
+    logs = actual.get("logs", [])
+    if [r.get("sha256") for r in logs] != [r["sha256"] for r in expected["logs"]]:
+        yield "recording IDs or order"
+        return
+    for i, (got, ref) in enumerate(zip(logs, expected["logs"]), start=1):
+        yield from compare_summary(got, ref, f"log {i}")
 
 
 def main():

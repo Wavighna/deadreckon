@@ -17,7 +17,7 @@ python examples/flight_check.py --download --out checked.json
 
 [Reproduction script](../examples/flight_check.py) · [Source IDs, checksums and exclusions](data/flight-sources.json) · [All measurements and per-log results](data/flight-comparison.json) · [Analysis code](../deadreckon/bench/real.py)
 
-The script checks file length and SHA-256 before parsing. Window counts, rejected fix counts and starting state counts must match exactly. For published distances the tolerance is the larger of 5 cm and 0.1%. For fractions and timing it is 0.001. A mismatch exits nonzero. Keep raw logs private because they can contain locations and hardware identifiers.
+The script checks file length and SHA-256 before parsing. The checker compares each recording in both modes, the pooled summaries and the simulated summaries. Recording IDs and order, derived settings, seeds, window counts, rejected fix counts and starting state counts must match exactly. For published distances the tolerance is the larger of 5 cm and 0.1%. For fractions and timing it is 0.001. A mismatch exits nonzero. Keep raw logs private because they can contain locations and hardware identifiers.
 
 ## Data selection
 
@@ -29,7 +29,7 @@ An initial feasibility check on shorter logs found missing GPS topics, large log
 
 1. Start from the first valid receiver position and velocity and nearby logged attitude. Convert [PX4 GPS fields](https://github.com/PX4/PX4-Autopilot/blob/v1.16.0/msg/SensorGps.msg) to local NED coordinates. Use the logged GPS delay. Check fix type, timestamps, velocity, accuracy and finite sensor readings. Bridge short IMU gaps with the next sample. Reject IMU gaps over 200 ms.
 2. Run the reference filter for 90 s. Copy its state. One branch keeps GPS and the other receives only IMU readings for 30 s. At each endpoint compare both predictions to the same receiver fix before the uncut branch consumes it. Restart each window from the continuously updated branch. Require a fix within 0.5 s of **each** endpoint. Land status is a provenance check, not a filter on windows.
-3. Run again with a second noise model using the recorded PX4 parameters, a 10 ms mapping assumption and the receiver's reported speed uncertainty. This is a sensitivity test. It does not reproduce PX4's filter. All four recordings share the same parameters. We refuse to pool different settings.
+3. Run again with a second noise model using the recorded PX4 parameters, a 10 ms mapping assumption and the receiver's reported speed uncertainty. This is a sensitivity test. It does not reproduce PX4's filter. The check found the same six derived noise settings in all four recordings. We refuse to pool different settings.
 4. Repeat the withholding experiment on eight simulated 450 s routes, seeds 1–8, both at the default IMU quality and with tenfold IMU errors. Simulated fixes are estimated from pseudoranges. The simulation has different motion, fix rate, receiver and IMU. Windows from the same log are correlated.
 
 ## Results including every complete window

@@ -254,8 +254,7 @@ every new failure, and also compares two ArduPilot or PX4 builds.
 
 ## Is any of this like a real aircraft?
 
-Partly, and we checked against one real log so far. [What agreed and what didn't](docs/reality-check.md). `deadreckon real your.ulg` does the
-same for a PX4 log of your own.
+We tested a reference filter on four recorded quadrotor flights. The [recorded-sensor comparison](docs/reality-check.md) covers 12 windows and explains where simulation disagreed. An earlier surface-vehicle pilot is separate. Run `deadreckon real your.ulg` to check a PX4 log of your own.
 
 ## Host it for a team
 
