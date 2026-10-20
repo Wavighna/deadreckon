@@ -62,6 +62,12 @@ All 400 [replay receipts](data/million-replayed.json) agreed within tolerance, i
 
 The scalar path processes one measurement at a time in a separate process. It shares the simulator, judge and operator with the batch run. This checks implementation agreement on the sample. It cannot establish an independent reproduction, estimate a population failure rate or rule out shared errors. The [offline report and 20 example cases](https://github.com/Wavighna/deadreckon/releases/download/practice-deadreckon-1/million-verification.zip) accompany the original ledger.
 
+### Command-level acceptance
+
+All 400 commands from the same sample agreed with the ledger. The [acceptance archive](https://github.com/Wavighna/deadreckon/releases/download/practice-deadreckon-1/million-acceptance.zip) includes the offline report, journal, both atlas versions and 400 compact receipts. The 52 control cases and 348 fault cases account for the sample. Each fault case also repeated its clean control. The additional controls do not increase the sample size.
+
+The [standalone checker](../tools/atlas/README.md#audit-a-replay-acceptance-run) compares the recorded and recomputed metrics with the ledger, including the controls. The source atlas differs from the published file only in explanatory notes. The operators and simulator are shared. These results do not constitute an external reproduction.
+
 ### Reproduce
 
 Download [the practice ledger and checksum](https://github.com/Wavighna/deadreckon/releases/tag/practice-deadreckon-1). The archive contains the manifest, 8,000 checksummed blocks and the aggregate summary. Run the following from the checkout to compare the ledger against the published fingerprint without installing the simulator.

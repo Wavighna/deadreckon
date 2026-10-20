@@ -43,10 +43,14 @@ Paste another command from the atlas to inspect another case. Each creates a fre
 
 ## Audit a replay acceptance run
 
-The original 400 scalar checks in the atlas were run through the campaign verifier. A separate command-level test can save an acceptance directory with a journal and one compact receipt per command. The independent reader below checks those files without launching the simulator. It needs the public atlas JSON, the exact atlas JSON used to start the run, the extracted ledger and the acceptance directory.
+The original 400 scalar checks in the atlas were run through the campaign verifier. A separate command-level test can save an acceptance directory with a journal and one compact receipt per command. After the rebuild steps above, the independent reader below checks those files without launching the simulator. It needs the public atlas JSON, the exact atlas JSON used to start the run, the extracted ledger and the acceptance directory.
 
 ```sh
-python3 -I -S tools/atlas/check_acceptance.py public/atlas.json source/atlas.json "$CAMPAIGN/blocks.jsonl" acceptance
+curl -fL "$url/million-acceptance.zip" -o "$work/million-acceptance.zip"
+(cd "$work" && echo '46f979c278adc41c6e836f83edbc94efc6faf2290f130ff2c8a20e47f1568577  million-acceptance.zip' | shasum -a 256 -c -)
+python3 -m zipfile -e "$work/million-acceptance.zip" "$work"
+a="$work/acceptance"
+python3 -I -S tools/atlas/check_acceptance.py "$a/public-atlas.json" "$a/source-atlas.json" "$CAMPAIGN/blocks.jsonl" "$a"
 python3 tools/atlas/test_acceptance.py
 ```
 

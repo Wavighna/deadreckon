@@ -22,6 +22,13 @@ jobs:
           echo '63836a12171ba539017ca12e6daf0b3192ccfbcf1e98806251e3e24d32e9c364  million-records.zip' | sha256sum --check
           python -m zipfile -e million-records.zip .
           cp docs/data/million-replayed.json million/replayed.json
+      - name: Verify all 400 command receipts against the release ledger
+        run: |
+          curl -fsSL --retry 3 -o million-acceptance.zip https://github.com/Wavighna/deadreckon/releases/download/practice-deadreckon-1/million-acceptance.zip
+          echo '46f979c278adc41c6e836f83edbc94efc6faf2290f130ff2c8a20e47f1568577  million-acceptance.zip' | sha256sum --check
+          python -m zipfile -e million-acceptance.zip .
+          python -I -S tools/atlas/check_acceptance.py acceptance/public-atlas.json acceptance/source-atlas.json million/blocks.jsonl acceptance > checked.json
+          cmp checked.json acceptance/verified.json
       - name: Test and rebuild all blocks
         run: |
           python tools/atlas/test_acceptance.py
