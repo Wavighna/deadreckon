@@ -1,0 +1,488 @@
+{
+ "archive_sha256": "81b2bc6a034eaf46268cac769430bc3af374a4bdcabfe0f3e9821e8e19f444f1",
+ "flights": 960,
+ "builds": {
+  "arducopter-4.6.3": {
+   "flights": 120,
+   "combinations": 40,
+   "breaches": 60,
+   "majority_failures": 20,
+   "split_votes": 0,
+   "control_flights": 15,
+   "control_breaches": 0,
+   "position_lost_in_window": 5,
+   "position_lost_after_window": 0
+  },
+  "arducopter-4.7.3": {
+   "flights": 120,
+   "combinations": 40,
+   "breaches": 60,
+   "majority_failures": 20,
+   "split_votes": 0,
+   "control_flights": 15,
+   "control_breaches": 0,
+   "position_lost_in_window": 5,
+   "position_lost_after_window": 0
+  },
+  "arduplane-4.6.3": {
+   "flights": 120,
+   "combinations": 40,
+   "breaches": 75,
+   "majority_failures": 25,
+   "split_votes": 0,
+   "control_flights": 15,
+   "control_breaches": 0,
+   "position_lost_in_window": 0,
+   "position_lost_after_window": 0
+  },
+  "arduplane-4.7.3": {
+   "flights": 120,
+   "combinations": 40,
+   "breaches": 75,
+   "majority_failures": 25,
+   "split_votes": 0,
+   "control_flights": 15,
+   "control_breaches": 0,
+   "position_lost_in_window": 0,
+   "position_lost_after_window": 0
+  },
+  "px4-copter-1.16.2": {
+   "flights": 120,
+   "combinations": 40,
+   "breaches": 60,
+   "majority_failures": 20,
+   "split_votes": 0,
+   "control_flights": 15,
+   "control_breaches": 0,
+   "position_lost_in_window": 10,
+   "position_lost_after_window": 4
+  },
+  "px4-copter-1.17.0": {
+   "flights": 120,
+   "combinations": 40,
+   "breaches": 60,
+   "majority_failures": 20,
+   "split_votes": 0,
+   "control_flights": 15,
+   "control_breaches": 0,
+   "position_lost_in_window": 10,
+   "position_lost_after_window": 4
+  },
+  "px4-plane-1.16.2": {
+   "flights": 120,
+   "combinations": 40,
+   "breaches": 71,
+   "majority_failures": 24,
+   "split_votes": 3,
+   "control_flights": 15,
+   "control_breaches": 0,
+   "position_lost_in_window": 5,
+   "position_lost_after_window": 0
+  },
+  "px4-plane-1.17.0": {
+   "flights": 120,
+   "combinations": 40,
+   "breaches": 70,
+   "majority_failures": 23,
+   "split_votes": 3,
+   "control_flights": 15,
+   "control_breaches": 0,
+   "position_lost_in_window": 8,
+   "position_lost_after_window": 1
+  }
+ },
+ "split_votes": [
+  {
+   "build": "px4-plane-1.16.2",
+   "case": "loss",
+   "route": "2",
+   "breaches": 1,
+   "repeats": 3
+  },
+  {
+   "build": "px4-plane-1.16.2",
+   "case": "loss",
+   "route": "3",
+   "breaches": 2,
+   "repeats": 3
+  },
+  {
+   "build": "px4-plane-1.16.2",
+   "case": "loss",
+   "route": "5",
+   "breaches": 2,
+   "repeats": 3
+  },
+  {
+   "build": "px4-plane-1.17.0",
+   "case": "loss",
+   "route": "1",
+   "breaches": 1,
+   "repeats": 3
+  },
+  {
+   "build": "px4-plane-1.17.0",
+   "case": "loss",
+   "route": "2",
+   "breaches": 2,
+   "repeats": 3
+  },
+  {
+   "build": "px4-plane-1.17.0",
+   "case": "loss",
+   "route": "3",
+   "breaches": 1,
+   "repeats": 3
+  }
+ ],
+ "pairs": {
+  "arducopter-4.6.3-to-arducopter-4.7.3": {
+   "matched": 40,
+   "new": [],
+   "resolved": [],
+   "inconclusive": [],
+   "split_but_majority_unchanged": []
+  },
+  "arduplane-4.6.3-to-arduplane-4.7.3": {
+   "matched": 40,
+   "new": [],
+   "resolved": [],
+   "inconclusive": [],
+   "split_but_majority_unchanged": []
+  },
+  "px4-copter-1.16.2-to-px4-copter-1.17.0": {
+   "matched": 40,
+   "new": [],
+   "resolved": [],
+   "inconclusive": [],
+   "split_but_majority_unchanged": []
+  },
+  "px4-plane-1.16.2-to-px4-plane-1.17.0": {
+   "matched": 40,
+   "new": [],
+   "resolved": [],
+   "inconclusive": [
+    "loss#1",
+    "loss#2",
+    "loss#3"
+   ],
+   "split_but_majority_unchanged": [
+    "loss#5"
+   ]
+  }
+ },
+ "position_lost": [
+  {
+   "build": "arducopter-4.6.3",
+   "case": "loss",
+   "route": "1",
+   "after_s": 7.9
+  },
+  {
+   "build": "arducopter-4.6.3",
+   "case": "loss",
+   "route": "2",
+   "after_s": 7.9
+  },
+  {
+   "build": "arducopter-4.6.3",
+   "case": "loss",
+   "route": "3",
+   "after_s": 7.8
+  },
+  {
+   "build": "arducopter-4.6.3",
+   "case": "loss",
+   "route": "4",
+   "after_s": 7.7
+  },
+  {
+   "build": "arducopter-4.6.3",
+   "case": "loss",
+   "route": "5",
+   "after_s": 7.9
+  },
+  {
+   "build": "arducopter-4.7.3",
+   "case": "loss",
+   "route": "1",
+   "after_s": 7.9
+  },
+  {
+   "build": "arducopter-4.7.3",
+   "case": "loss",
+   "route": "2",
+   "after_s": 7.8
+  },
+  {
+   "build": "arducopter-4.7.3",
+   "case": "loss",
+   "route": "3",
+   "after_s": 7.9
+  },
+  {
+   "build": "arducopter-4.7.3",
+   "case": "loss",
+   "route": "4",
+   "after_s": 7.9
+  },
+  {
+   "build": "arducopter-4.7.3",
+   "case": "loss",
+   "route": "5",
+   "after_s": 7.9
+  },
+  {
+   "build": "px4-copter-1.16.2",
+   "case": "drift:accel=0.1,speed=3",
+   "route": "2",
+   "after_s": 155.4
+  },
+  {
+   "build": "px4-copter-1.16.2",
+   "case": "drift:accel=0.1,speed=3",
+   "route": "3",
+   "after_s": 155.4
+  },
+  {
+   "build": "px4-copter-1.16.2",
+   "case": "drift:accel=0.1,speed=3",
+   "route": "4",
+   "after_s": 155.4
+  },
+  {
+   "build": "px4-copter-1.16.2",
+   "case": "drift:accel=0.1,speed=3",
+   "route": "5",
+   "after_s": 155.4
+  },
+  {
+   "build": "px4-copter-1.16.2",
+   "case": "loss",
+   "route": "1",
+   "after_s": 5.2
+  },
+  {
+   "build": "px4-copter-1.16.2",
+   "case": "loss",
+   "route": "2",
+   "after_s": 5.2
+  },
+  {
+   "build": "px4-copter-1.16.2",
+   "case": "loss",
+   "route": "3",
+   "after_s": 5.2
+  },
+  {
+   "build": "px4-copter-1.16.2",
+   "case": "loss",
+   "route": "4",
+   "after_s": 5.2
+  },
+  {
+   "build": "px4-copter-1.16.2",
+   "case": "loss",
+   "route": "5",
+   "after_s": 5.2
+  },
+  {
+   "build": "px4-copter-1.16.2",
+   "case": "replay:delay=20",
+   "route": "1",
+   "after_s": 30.0
+  },
+  {
+   "build": "px4-copter-1.16.2",
+   "case": "replay:delay=20",
+   "route": "2",
+   "after_s": 73.2
+  },
+  {
+   "build": "px4-copter-1.16.2",
+   "case": "replay:delay=20",
+   "route": "3",
+   "after_s": 55.6
+  },
+  {
+   "build": "px4-copter-1.16.2",
+   "case": "replay:delay=20",
+   "route": "4",
+   "after_s": 32.2
+  },
+  {
+   "build": "px4-copter-1.16.2",
+   "case": "replay:delay=20",
+   "route": "5",
+   "after_s": 38.8
+  },
+  {
+   "build": "px4-copter-1.17.0",
+   "case": "drift:accel=0.1,speed=3",
+   "route": "2",
+   "after_s": 155.2
+  },
+  {
+   "build": "px4-copter-1.17.0",
+   "case": "drift:accel=0.1,speed=3",
+   "route": "3",
+   "after_s": 155.4
+  },
+  {
+   "build": "px4-copter-1.17.0",
+   "case": "drift:accel=0.1,speed=3",
+   "route": "4",
+   "after_s": 155.4
+  },
+  {
+   "build": "px4-copter-1.17.0",
+   "case": "drift:accel=0.1,speed=3",
+   "route": "5",
+   "after_s": 155.2
+  },
+  {
+   "build": "px4-copter-1.17.0",
+   "case": "loss",
+   "route": "1",
+   "after_s": 5.2
+  },
+  {
+   "build": "px4-copter-1.17.0",
+   "case": "loss",
+   "route": "2",
+   "after_s": 5.2
+  },
+  {
+   "build": "px4-copter-1.17.0",
+   "case": "loss",
+   "route": "3",
+   "after_s": 5.2
+  },
+  {
+   "build": "px4-copter-1.17.0",
+   "case": "loss",
+   "route": "4",
+   "after_s": 5.2
+  },
+  {
+   "build": "px4-copter-1.17.0",
+   "case": "loss",
+   "route": "5",
+   "after_s": 5.2
+  },
+  {
+   "build": "px4-copter-1.17.0",
+   "case": "replay:delay=20",
+   "route": "1",
+   "after_s": 32.8
+  },
+  {
+   "build": "px4-copter-1.17.0",
+   "case": "replay:delay=20",
+   "route": "2",
+   "after_s": 34.2
+  },
+  {
+   "build": "px4-copter-1.17.0",
+   "case": "replay:delay=20",
+   "route": "3",
+   "after_s": 115.6
+  },
+  {
+   "build": "px4-copter-1.17.0",
+   "case": "replay:delay=20",
+   "route": "4",
+   "after_s": 32.0
+  },
+  {
+   "build": "px4-copter-1.17.0",
+   "case": "replay:delay=20",
+   "route": "5",
+   "after_s": 39.0
+  },
+  {
+   "build": "px4-plane-1.16.2",
+   "case": "replay:delay=20",
+   "route": "1",
+   "after_s": 61.8
+  },
+  {
+   "build": "px4-plane-1.16.2",
+   "case": "replay:delay=20",
+   "route": "2",
+   "after_s": 51.6
+  },
+  {
+   "build": "px4-plane-1.16.2",
+   "case": "replay:delay=20",
+   "route": "3",
+   "after_s": 109.8
+  },
+  {
+   "build": "px4-plane-1.16.2",
+   "case": "replay:delay=20",
+   "route": "4",
+   "after_s": 49.0
+  },
+  {
+   "build": "px4-plane-1.16.2",
+   "case": "replay:delay=20",
+   "route": "5",
+   "after_s": 87.6
+  },
+  {
+   "build": "px4-plane-1.17.0",
+   "case": "loss",
+   "route": "1",
+   "after_s": 5.2
+  },
+  {
+   "build": "px4-plane-1.17.0",
+   "case": "loss",
+   "route": "2",
+   "after_s": 5.2
+  },
+  {
+   "build": "px4-plane-1.17.0",
+   "case": "loss",
+   "route": "3",
+   "after_s": 5.2
+  },
+  {
+   "build": "px4-plane-1.17.0",
+   "case": "loss",
+   "route": "4",
+   "after_s": 5.2
+  },
+  {
+   "build": "px4-plane-1.17.0",
+   "case": "loss",
+   "route": "5",
+   "after_s": 5.2
+  },
+  {
+   "build": "px4-plane-1.17.0",
+   "case": "replay:delay=20",
+   "route": "1",
+   "after_s": 137.2
+  },
+  {
+   "build": "px4-plane-1.17.0",
+   "case": "replay:delay=20",
+   "route": "2",
+   "after_s": 69.4
+  },
+  {
+   "build": "px4-plane-1.17.0",
+   "case": "replay:delay=20",
+   "route": "3",
+   "after_s": 151.6
+  },
+  {
+   "build": "px4-plane-1.17.0",
+   "case": "replay:delay=20",
+   "route": "5",
+   "after_s": 110.0
+  }
+ ]
+}
