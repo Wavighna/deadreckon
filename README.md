@@ -157,6 +157,10 @@ env.truth_log["p"]
 
 [Practice benchmark](docs/benchmark.md) · [Download the offline atlas](https://github.com/Wavighna/deadreckon/releases/download/practice-deadreckon-1/atlas.html) · 1,000,000 navigation-only runs across 200,000 seeds, with a separate full autopilot comparison.
 
+Recheck the evidence locally with the [practice score audit](tools/score-audit/README.md),
+[recording review](tools/real-log-review/README.md), [paired release viewer](tools/paired-viewer/README.md)
+and [resumable replay runner](tools/acceptance/README.md).
+
 [Compare eight autopilot builds](docs/sitl-releases.md) across 960 recorded simulator flights. Three changes were inconclusive because repeats disagreed.
 
 [Compare both practice scenarios and the separate ArduCopter and PX4 hover trials](docs/practice.md).

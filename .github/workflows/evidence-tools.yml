@@ -1,0 +1,49 @@
+name: Offline evidence tools
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'tools/score-audit/**'
+      - 'tools/real-log-review/**'
+      - 'tools/paired-viewer/**'
+      - 'tools/acceptance/**'
+      - 'docs/data/sitl-releases.zip'
+      - '.github/workflows/evidence-tools.yml'
+  pull_request:
+    paths:
+      - 'tools/score-audit/**'
+      - 'tools/real-log-review/**'
+      - 'tools/paired-viewer/**'
+      - 'tools/acceptance/**'
+      - 'docs/data/sitl-releases.zip'
+      - '.github/workflows/evidence-tools.yml'
+permissions:
+  contents: read
+jobs:
+  evidence:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.9'
+      - name: Recompute historical practice totals
+        run: |
+          python -I -S -B tools/score-audit/score_audit.py --repo .
+          python -I -S -B tools/score-audit/test_score_audit.py --repo .
+      - name: Verify historical recording summaries
+        run: |
+          python -B tools/real-log-review/run.py verify
+          python -B tools/real-log-review/run.py test
+      - name: Rebuild archived simulator comparison
+        run: |
+          python -I -S -B tools/paired-viewer/tests/test_paired_viewer.py
+          python -I -S -B tools/paired-viewer/tests/test_edge_cases.py
+          python -I -S -B tools/paired-viewer/paired_viewer.py --out "$RUNNER_TEMP/paired"
+          python -I -S -B tools/paired-viewer/paired_viewer.py --out "$RUNNER_TEMP/paired" --check
+      - name: Exercise replay resume and receipt handling with synthetic cases
+        run: python -B tools/acceptance/test_accept.py -v
