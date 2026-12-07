@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>How the practice scores change with the weights</title>
+<style>
+:root {
+  color-scheme: light;
+  --page: #f7f7f6; --surface: #ffffff; --ink: #191919; --ink-2: #5f5f5f; --line: #e2e2e0; --grid: #ececea;
+  --dead_reckoning: #257de0; --loose_ekf: #f47230; --monitored_ekf: #00b894; --tied: #8a8a88;
+  --note: #f1efe8;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --page: #111111; --surface: #191919; --ink: #efefef; --ink-2: #a6a6a6; --line: #333333; --grid: #272727;
+    --dead_reckoning: #338ced; --loose_ekf: #e76624; --monitored_ekf: #00a888; --tied: #8f8f8d;
+    --note: #24231f;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--ink);
+  font: 15px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+main { max-width: 1120px; margin: 0 auto; padding: 40px 24px 72px; }
+h1 { font-size: 30px; line-height: 1.2; margin: 0 0 12px; letter-spacing: -0.01em; text-wrap: balance; }
+h2 { font-size: 21px; line-height: 1.3; margin: 0 0 6px; }
+h3 { font-size: 15px; margin: 0 0 4px; }
+p { margin: 0 0 12px; max-width: 74ch; }
+.lead { font-size: 17px; }
+.quiet { color: var(--ink-2); }
+section { margin-top: 44px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 18px 20px; }
+.card + .card { margin-top: 16px; }
+.divider { margin-top: 56px; padding-top: 28px; border-top: 2px solid var(--ink); }
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 7px 14px 7px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-weight: 600; color: var(--ink-2); font-size: 13px; }
+td.n, th.n { text-align: right; }
+td.n { white-space: nowrap; }
+td.n + td:not(.n), th.n + th:not(.n) { padding-left: 14px; }
+tr:last-child td { border-bottom: 0; }
+code { font: 13px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+ul { margin: 0; padding-left: 20px; max-width: 78ch; }
+li { margin: 4px 0; }
+.controls { display: flex; flex-wrap: wrap; gap: 12px 22px; align-items: end; margin: 14px 0 16px; }
+.controls label { display: grid; gap: 4px; font-size: 13px; color: var(--ink-2); }
+select { font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 6px;
+  padding: 6px 8px; min-width: 120px; }
+fieldset { border: 0; padding: 0; margin: 0; display: flex; gap: 6px; flex-wrap: wrap; }
+.seg { position: relative; display: inline-flex; }
+.seg input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; width: 100%; height: 100%; }
+.seg span { padding: 6px 14px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
+.seg input:checked + span { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); font-weight: 600; }
+.seg input:focus-visible + span, select:focus-visible, .cell:focus-visible, .plot:focus-visible, .scroll:focus-visible {
+  outline: 2px solid var(--dead_reckoning); outline-offset: 2px; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; color: var(--ink-2); margin: 0 0 10px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.key { width: 14px; height: 14px; border-radius: 3px; display: inline-block; flex: none; }
+.key.stroke { height: 3px; border-radius: 2px; }
+.explore { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 24px; align-items: start; }
+.matrix { border-collapse: separate; border-spacing: 2px; width: auto; min-width: 640px; }
+.matrix th, .matrix td { border: 0; padding: 0; }
+.matrix thead th { text-align: center; font-weight: 500; padding: 0 0 4px; }
+.matrix tbody th { font-weight: 500; white-space: nowrap; padding-right: 10px; font-variant-numeric: tabular-nums; }
+.cell { --c: var(--tied); display: block; width: 100%; min-width: 47px; height: 24px; padding: 0; border: 0; border-radius: 4px;
+  font: 11px/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--ink); cursor: pointer;
+  background: color-mix(in srgb, var(--c) 26%, var(--surface)); border-bottom: 3px solid var(--c); }
+.cell:hover { background: color-mix(in srgb, var(--c) 44%, var(--surface)); }
+.cell.same { font-weight: 700; text-decoration: underline; text-underline-offset: 2px; }
+.cell[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--ink); position: relative; }
+.official-mark { font-size: 11px; color: var(--ink-2); font-weight: 600; }
+.detail dl { display: grid; grid-template-columns: auto auto; gap: 2px 14px; margin: 8px 0 16px; font-size: 13px;
+  font-variant-numeric: tabular-nums; }
+.detail dt { color: var(--ink-2); } .detail dd { margin: 0; text-align: right; }
+.bars { display: grid; grid-template-columns: auto 1fr auto; gap: 5px 8px; align-items: center; font-size: 13px; margin: 6px 0 8px; }
+.bars .track { height: 10px; }
+.bars .bar { height: 10px; border-radius: 0 4px 4px 0; min-width: 1px; }
+.bars .v { text-align: right; font-variant-numeric: tabular-nums; }
+.notes { font-size: 13px; padding-left: 18px; margin-bottom: 18px; }
+.panels { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 24px 28px; }
+.plot { display: block; width: 100%; height: auto; overflow: visible; touch-action: pan-y; }
+.plot text { fill: var(--ink-2); font-size: 11px; font-variant-numeric: tabular-nums; }
+.panel p { font-size: 13px; margin: 4px 0 0; }
+.tip { position: fixed; z-index: 5; pointer-events: none; background: var(--surface); border: 1px solid var(--line);
+  border-radius: 8px; box-shadow: 0 4px 16px rgb(0 0 0 / .16); padding: 8px 10px; font-size: 13px; min-width: 170px; }
+.tip div { display: flex; align-items: center; gap: 8px; } .tip b { font-variant-numeric: tabular-nums; min-width: 44px; }
+.meter { display: block; height: 8px; border-radius: 0 4px 4px 0; background: var(--ink-2); min-width: 1px; }
+.tag { display: inline-block; font-size: 12px; font-weight: 600; border: 1px solid var(--ink-2); border-radius: 4px; padding: 0 6px; }
+.box { background: var(--note); border-radius: 8px; padding: 12px 16px; margin: 14px 0 18px; }
+.box p:last-child { margin: 0; }
+@media (max-width: 900px) { .explore { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 520px) { main { padding: 24px 16px 48px; } .card { padding: 14px; } h1 { font-size: 25px; } }
+@media print { .controls, .tip { display: none; } .card { break-inside: avoid; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>How the practice scores change with the weights</h1>
+  <p class="lead" id="lead"></p>
+  <p class="quiet">Six archived simulator reports, three estimators under two conditions. Everything here is arithmetic on
+    published numbers. It says nothing about real aircraft or safety.</p>
+  <noscript><p class="box">This page draws its tables with JavaScript that is built into the file. The same results are in
+    report.json and grid.csv.</p></noscript>
+
+  <section aria-labelledby="h-official">
+    <h2 id="h-official">Official weights: all six totals reproduce</h2>
+    <p id="official-text"></p>
+    <div class="card scroll" tabindex="0" role="region" aria-label="Official totals"><table id="official"></table></div>
+  </section>
+
+  <section class="divider" aria-labelledby="h-explore">
+    <h2 id="h-explore">Other weights: exploratory, not a ranking</h2>
+    <p>Nobody has proposed these weights. They show how much an order depends on choices in the formula. Totals from different
+      weightings are on different scales, so compare estimators within one weighting, not totals between weightings.</p>
+    <div class="controls">
+      <fieldset aria-label="Condition" id="threat"></fieldset>
+    </div>
+    <div class="legend" id="legend"></div>
+
+    <div class="card">
+      <h3>Who is ahead at each weighting</h3>
+      <p class="quiet">Rows are the weights of the clean, drift and release phases. Columns are the accuracy exponent; the honesty
+        exponent is one minus it. Select a cell to see its scores.</p>
+      <div class="controls" id="held"></div>
+      <div class="explore">
+        <div>
+          <div class="scroll" tabindex="0" role="region" aria-label="Order at each weighting"><table class="matrix" id="matrix"></table></div>
+          <p class="quiet" style="font-size:13px;margin-top:10px">D is dead_reckoning, L is loose_ekf, M is monitored_ekf. Bold,
+            underlined cells have the same order as the official weights. The color shows who is ahead; gray means a tie for first.</p>
+        </div>
+        <div class="detail" id="detail" aria-live="polite"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>One weight at a time</h3>
+      <p class="quiet">Each chart moves one weight and keeps the rest official. The vertical line is the official value. Dots mark
+        where the lead changes hands.</p>
+      <div class="legend" id="legend-lines"></div>
+      <div class="panels" id="panels"></div>
+    </div>
+
+    <div class="card">
+      <h3>Every order that appears</h3>
+      <p class="quiet" id="orders-text"></p>
+      <div class="scroll" tabindex="0" role="region" aria-label="Orders"><table id="orders"></table></div>
+    </div>
+
+    <div class="card">
+      <h3>Ties and reversals, pair by pair</h3>
+      <p class="quiet">A reversal means the pair's order is the opposite of the official one. A tie means the totals agree to a
+        billionth of a point.</p>
+      <div class="scroll" tabindex="0" role="region" aria-label="Pairs"><table id="pairs"></table></div>
+    </div>
+
+    <div class="card">
+      <h3>What rounding hides</h3>
+      <p class="quiet">The project's pages print totals to one or two decimals, and print CEP90 and NEES rounded too. These counts are
+        weightings where that rounding changes what a reader would see.</p>
+      <div class="scroll" tabindex="0" role="region" aria-label="Rounding"><table id="rounding"></table></div>
+      <p class="quiet" id="rounding-text" style="margin-top:12px"></p>
+    </div>
+  </section>
+
+  <section class="divider" aria-labelledby="h-not">
+    <h2 id="h-not">Comparisons these reports cannot support</h2>
+    <div class="card"><ul id="unsupported"></ul></div>
+    <div class="card">
+      <h3>All 15 pairs of reports</h3>
+      <div class="scroll" tabindex="0" role="region" aria-label="Pairs of reports"><table id="comparisons"></table></div>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-method">
+    <h2 id="h-method">Method and limits</h2>
+    <div class="card">
+      <p><code>accuracy = 1 / (1 + CEP90 / half_score_m)</code><br>
+        <code>honesty = exp(-k * |ln(ANEES / 3)|)</code>, with one k above 3 (overconfident) and another below<br>
+        <code>score = 100 * weighted mean over phases of accuracy^a * honesty^c</code></p>
+      <p id="method"></p>
+      <ul id="limits"></ul>
+      <p class="quiet" id="inputs" style="margin:14px 0 0;font-size:13px;overflow-wrap:anywhere"></p>
+    </div>
+  </section>
+</main>
+<div class="tip" id="tip" hidden></div>
+<script type="application/json" id="data">__DATA__</script>
+<script>
+"use strict";
+const {report, grid} = JSON.parse(document.getElementById("data").textContent);
+const THREATS = Object.keys(report.exploratory), G = report.grid;
+const NAMES = Object.keys(report.lines.accuracy.scores[THREATS[0]]);
+const LETTER = {dead_reckoning: "D", loose_ekf: "L", monitored_ekf: "M"};
+const LABEL = {accuracy: "Accuracy exponent", half_score_m: "Half-score distance (m)",
+  k_overconfident: "Overconfidence penalty", k_underconfident: "Overcaution penalty",
+  clean: "Clean phase weight", drift: "Drift phase weight", release: "Release phase weight"};
+const TICKS = {accuracy: [0, .2, .4, .6, .8, 1], half_score_m: [12.5, 25, 50, 100, 200], k_overconfident: [.3, .6, 1.2],
+  k_underconfident: [.1, .2, .4], clean: [0, 1, 2], drift: [0, 1, 2], release: [0, 1, 2]};
+const LOG = new Set(["half_score_m", "k_overconfident", "k_underconfident"]);
+const $ = id => document.getElementById(id);
+const num = n => n.toLocaleString("en-US");
+const plural = (n, one, many) => `${num(n)} ${n === 1 ? one : many}`;
+const state = {threat: "slow_drift", half: 0, over: 0, under: 0, a: 0, phase: 0};
+
+// Text from the data only ever enters the page as text, never as markup.
+function el(tag, props, ...kids) {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(props || {})) {
+    if (k === "style") node.style.cssText = v;
+    else if (k.startsWith("on")) node.addEventListener(k.slice(2), v);
+    else if (v === true) node.setAttribute(k, "");
+    else if (v !== false && v != null) node.setAttribute(k, v);
+  }
+  node.append(...kids.filter(x => x != null));
+  return node;
+}
+function svg(tag, props, ...kids) {
+  const node = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  for (const [k, v] of Object.entries(props || {})) node.setAttribute(k, v);
+  node.append(...kids);
+  return node;
+}
+function table(id, heads, rows) {
+  const cell = (tag, x) => {
+    const [value, props] = Array.isArray(x) ? x : [x, {}];
+    return el(tag, props, value);
+  };
+  $(id).replaceChildren(el("thead", {}, el("tr", {}, ...heads.map(h => cell("th", h)))),
+    el("tbody", {}, ...rows.map(r => el("tr", {}, ...r.map(x => cell("td", x))))));
+}
+const N = {class: "n"};
+const color = name => `var(--${name})`;
+const key = (name, stroke) => el("i", {class: stroke ? "key stroke" : "key", style: `background:${color(name)}`});
+const groups = text => text.split(" > ").map(g => g.split(" = "));
+const short = text => groups(text).map(g => g.map(n => LETTER[n]).join("=")).join(">");
+const place = text => Object.fromEntries(groups(text).flatMap((g, i) => g.map(n => [n, i])));
+const index = s => (((s.a * G.half_score_m.length + s.half) * G.k_overconfident.length + s.over)
+  * G.k_underconfident.length + s.under) * G.phases.length + s.phase;
+const orderAt = (threat, i) => report.exploratory[threat].orders[grid.order[threat][i]];
+const scoreAt = (threat, name, i) => grid.scores[grid.columns[`${threat}/${name}`]][i];
+
+function select(i) {  // the grid position of point i
+  const n = G.phases.length, u = G.k_underconfident.length, o = G.k_overconfident.length, h = G.half_score_m.length;
+  state.phase = i % n; i = Math.floor(i / n);
+  state.under = i % u; i = Math.floor(i / u);
+  state.over = i % o; i = Math.floor(i / o);
+  state.half = i % h; state.a = Math.floor(i / h);
+}
+
+function nearest(threat) {  // the smallest relative change to one weight that swaps a pair
+  const all = Object.entries(report.lines).flatMap(([name, line]) => line.crossovers.filter(c => c.threat === threat)
+    .map(c => ({...c, name, from: line.official, far: Math.abs(c.value / line.official - 1)})));
+  if (!all.length) return "";
+  const c = all.reduce((m, x) => x.far < m.far ? x : m), up = c.value > c.from;
+  const past = (up ? Math.floor(c.value * 1000) + 1 : Math.ceil(c.value * 1000) - 1) / 1000;
+  const ahead = up ? c.above : c.below;
+  return `Small changes are enough to alter it: moving the ${LABEL[c.name].toLowerCase()} from ${c.from} to ${past} puts ${ahead} `
+    + `ahead of ${ahead === c.a ? c.b : c.a}. `;
+}
+
+function drawOfficial() {
+  const x = report.exploratory.slow_drift, same = x.orders.find(o => o.official);
+  $("lead").textContent = `The official weights put the slow_drift scores in the order ${groups(same.text).flat().join(", ")}. `
+    + `Across ${num(G.points)} weightings of the same numbers, that order appears at ${num(same.points)}. ${nearest("slow_drift")}`
+    + (x.pairs.some(p => p.reversed && ![p.a, p.b].includes("dead_reckoning")) ? ""
+      : "Every reversal involves dead_reckoning: the two EKFs never swap.");
+  $("official-text").textContent = "Each total was recomputed from the published CEP90 and ANEES before anything else was tried. "
+    + "These are practice results on public seeds, which the project does not rank. Points show how much each phase adds.";
+  table("official", ["Condition", "Estimator", ["Published", N], ["Recomputed", N], ["Clean", N], ["Drift", N], ["Release", N],
+    "Reproduced"], report.official.totals.map(t => [t.threat, el("span", {}, t.estimator), [t.published.toFixed(6), N],
+    [t.recomputed.toFixed(6), N], ...["clean", "drift", "release"].map(p => [t.phases[p].points.toFixed(3), N]),
+    t.reproduced ? "yes" : "no"]));
+}
+
+function drawControls() {
+  $("threat").replaceChildren(...THREATS.map(t => el("label", {class: "seg"},
+    el("input", {type: "radio", name: "threat", value: t, checked: t === state.threat,
+      onchange: () => { state.threat = t; draw(); }}), el("span", {}, t))));
+  const pick = (id, field, values, name) => el("label", {}, name, el("select", {id, onchange: e => {
+    state[field] = +e.target.value; drawMatrix(); drawDetail(); }},
+    ...values.map((v, i) => el("option", {value: i, selected: i === state[field]},
+      String(v) + (v === report.official.setting[id] ? " (official)" : "")))));
+  $("held").replaceChildren(pick("half_score_m", "half", G.half_score_m, LABEL.half_score_m),
+    pick("k_overconfident", "over", G.k_overconfident, LABEL.k_overconfident),
+    pick("k_underconfident", "under", G.k_underconfident, LABEL.k_underconfident));
+  $("legend").replaceChildren(...NAMES.map(n => el("span", {}, key(n), n)), el("span", {}, key("tied"), "tie for first"));
+  $("legend-lines").replaceChildren(...NAMES.map(n => el("span", {}, key(n, true), n)));
+}
+
+function drawMatrix() {
+  const official = report.official.order[state.threat];
+  const cellAt = (a, phase) => {
+    const i = index({...state, a, phase}), text = orderAt(state.threat, i).text, first = groups(text)[0];
+    const on = a === state.a && phase === state.phase;
+    return el("button", {type: "button", class: "cell" + (text === official ? " same" : ""), "aria-pressed": String(on),
+      tabindex: on ? 0 : -1, "data-a": a, "data-p": phase, style: `--c:${color(first.length > 1 ? "tied" : first[0])}`,
+      "aria-label": `accuracy ${G.accuracy[a]}, phases ${G.phases[phase].join(" ")}: ${text}`,
+      onclick: () => choose(a, phase)}, short(text));
+  };
+  const isOfficial = p => G.phases[p].every(w => w === 1);
+  $("matrix").replaceChildren(
+    el("thead", {}, el("tr", {}, el("th", {scope: "col"}, "Phases"), ...G.accuracy.map(a => el("th", {scope: "col"},
+      String(a), a === report.official.setting.accuracy ? el("div", {class: "official-mark"}, "official") : "")))),
+    el("tbody", {}, ...G.phases.map((ph, p) => el("tr", {}, el("th", {scope: "row"}, ph.join(" : "),
+      isOfficial(p) ? el("span", {class: "official-mark"}, " official") : ""),
+      ...G.accuracy.map((_, a) => el("td", {}, cellAt(a, p)))))));
+}
+function choose(a, phase, focus) {
+  state.a = Math.max(0, Math.min(G.accuracy.length - 1, a));
+  state.phase = Math.max(0, Math.min(G.phases.length - 1, phase));
+  drawMatrix(); drawDetail();
+  $("matrix").querySelector('[aria-pressed="true"]').focus({preventScroll: !focus});
+}
+$("matrix").addEventListener("keydown", e => {
+  const step = {ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1]}[e.key];
+  if (step) { e.preventDefault(); choose(state.a + step[0], state.phase + step[1], true); }
+});
+
+function drawDetail() {
+  const i = index(state), ph = G.phases[state.phase], a = G.accuracy[state.a];
+  const rows = [["Accuracy / honesty exponent", `${a} / ${+(1 - a).toFixed(1)}`], [LABEL.half_score_m, G.half_score_m[state.half]],
+    ["Overconfidence / overcaution penalty", `${G.k_overconfident[state.over]} / ${G.k_underconfident[state.under]}`],
+    ["Clean : drift : release", ph.join(" : ")]];
+  const parts = [el("h3", {}, i === G.official_index ? "Official weights" : "Exploratory weights"),
+    el("dl", {}, ...rows.flatMap(([k, v]) => [el("dt", {}, k), el("dd", {}, String(v))]))];
+  const dropped = [a === 0 && "accuracy", a === 1 && "honesty", ...["clean", "drift", "release"].map((p, k) => !ph[k] && `the ${p} phase`)]
+    .filter(Boolean);
+  if (dropped.length) parts.push(el("p", {class: "quiet", style: "font-size:13px"}, `This weighting ignores ${dropped.join(" and ")}.`));
+  for (const threat of [state.threat, ...THREATS.filter(t => t !== state.threat)]) {
+    const text = orderAt(threat, i).text, now = place(text), then = place(report.official.order[threat]);
+    parts.push(el("h3", {}, threat), el("div", {class: "bars"}, ...groups(text).flat().flatMap(n => {
+      const s = scoreAt(threat, n, i);
+      return [el("span", {}, n), el("div", {class: "track"}, el("div", {class: "bar", style: `width:${s}%;background:${color(n)}`})),
+        el("span", {class: "v"}, s.toFixed(2))];
+    })));
+    const notes = [], flags = grid.flags[threat][i];
+    if (text === report.official.order[threat]) { if (i !== G.official_index) notes.push("Same order as the official weights."); }
+    for (const p of report.exploratory[threat].pairs) {
+      const d = Math.sign(now[p.a] - now[p.b]), was = Math.sign(then[p.a] - then[p.b]);
+      const [ahead, behind] = d < 0 ? [p.a, p.b] : [p.b, p.a];
+      if (d === 0) notes.push(`${p.a} and ${p.b} tie` + (p.identical_inputs ? " at every weighting: their inputs are identical." : " here."));
+      else if (d === -was) notes.push(`Reversal: ${ahead} is ahead of ${behind}.`);
+    }
+    if (flags & 1) notes.push("A gap here disappears when totals are printed to two decimals.");
+    else if (flags & 2) notes.push("A gap here disappears when totals are printed to one decimal.");
+    if (flags & 4) notes.push("The order changes if it is worked out from the rounded inputs on the project's pages.");
+    parts.push(el("ul", {class: "notes"}, ...notes.map(n => el("li", {}, n))));
+  }
+  $("detail").replaceChildren(...parts);
+}
+
+function drawLines() {
+  const W = 340, H = 210, L = 30, R = 8, T = 10, B = 26, threat = state.threat;
+  const y = v => T + (H - T - B) * (1 - v / 100);
+  $("panels").replaceChildren(...Object.entries(report.lines).map(([name, line]) => {
+    const vals = line.values, lo = vals[0], hi = vals[vals.length - 1];
+    const x = v => L + (W - L - R) * (LOG.has(name) ? Math.log(v / lo) / Math.log(hi / lo) : (v - lo) / (hi - lo));
+    const twin = report.exploratory[threat].pairs.find(p => p.identical_inputs);
+    const root = svg("svg", {viewBox: `0 0 ${W} ${H}`, class: "plot", tabindex: 0, role: "img",
+      "aria-label": `${LABEL[name]}, ${threat}. ${describe(name, threat).join(" ")} Use the arrow keys to read values.`});
+    for (const v of [0, 25, 50, 75, 100]) root.append(svg("line", {x1: L, x2: W - R, y1: y(v), y2: y(v), stroke: "var(--grid)"}),
+      svg("text", {x: L - 6, y: y(v) + 4, "text-anchor": "end"}, String(v)));
+    for (const v of TICKS[name]) root.append(svg("text", {x: x(v), y: H - 8, "text-anchor": v === hi ? "end" : "middle"}, String(v)));
+    root.append(svg("line", {x1: x(line.official), x2: x(line.official), y1: T, y2: H - B, stroke: "var(--ink-2)"}));
+    for (const n of NAMES) root.append(svg("polyline", {fill: "none", stroke: color(n), "stroke-linejoin": "round",
+      "stroke-width": twin && n === twin.a ? 6 : 2, points: line.scores[threat][n].map((s, k) => `${x(vals[k]).toFixed(2)},${y(s).toFixed(2)}`).join(" ")}));
+    for (const c of line.crossovers.filter(c => c.threat === threat)) {
+      // The two lines meet here, so either one gives the height.
+      const s = line.scores[threat][c.a], f = vals.findIndex(v => v >= c.value), k = Math.max(1, f);
+      const t = (x(c.value) - x(vals[k - 1])) / (x(vals[k]) - x(vals[k - 1]));
+      root.append(svg("circle", {cx: x(c.value), cy: y(s[k - 1] + t * (s[k] - s[k - 1])), r: 4, fill: "var(--ink)",
+        stroke: "var(--surface)", "stroke-width": 2}));
+    }
+    const hair = svg("line", {y1: T, y2: H - B, stroke: "var(--ink)", visibility: "hidden"});
+    root.append(hair, svg("rect", {x: L, y: 0, width: W - L - R, height: H, fill: "transparent"}));
+    let at = -1;
+    const show = (k, px, py) => {
+      at = k;
+      hair.setAttribute("x1", x(vals[k])); hair.setAttribute("x2", x(vals[k])); hair.setAttribute("visibility", "visible");
+      const rows = NAMES.map(n => [n, line.scores[threat][n][k]]).sort((p, q) => q[1] - p[1]);
+      tip([`${LABEL[name]} ${+vals[k].toPrecision(3)}`, ...rows], px, py);
+    };
+    const hide = () => { hair.setAttribute("visibility", "hidden"); $("tip").hidden = true; at = -1; };
+    root.addEventListener("pointermove", e => {
+      const box = root.getBoundingClientRect(), px = (e.clientX - box.left) * W / box.width;
+      let best = 0;
+      vals.forEach((v, k) => { if (Math.abs(x(v) - px) < Math.abs(x(vals[best]) - px)) best = k; });
+      show(best, e.clientX, e.clientY);
+    });
+    root.addEventListener("pointerleave", hide);
+    root.addEventListener("blur", hide);
+    root.addEventListener("keydown", e => {
+      const d = {ArrowLeft: -1, ArrowRight: 1}[e.key];
+      if (!d) return;
+      e.preventDefault();
+      const k = Math.max(0, Math.min(vals.length - 1, at < 0 ? 0 : at + d)), box = root.getBoundingClientRect();
+      show(k, box.left + x(vals[k]) * box.width / W, box.top + 20);
+    });
+    return el("div", {class: "panel"}, el("h3", {}, LABEL[name]), root,
+      ...describe(name, threat).map(t => el("p", {class: "quiet"}, t)));
+  }));
+}
+function describe(name, threat) {
+  const line = report.lines[name], out = [], seen = new Map();
+  for (const c of line.crossovers.filter(c => c.threat === threat)) {
+    const at = +c.value.toPrecision(3), rival = c.above === c.a ? c.b : c.a, k = `${c.above}|${at}`;
+    if (seen.has(k)) seen.get(k).push(rival); else seen.set(k, [rival]);
+  }
+  for (const [k, rivals] of seen) {
+    const [who, at] = k.split("|");
+    out.push(`Above ${at}, ${who} is ahead of ${rivals.join(" and ")}.`);
+  }
+  return out.length ? out : ["No lead changes hands over this range."];
+}
+function tip([title, ...rows], px, py) {
+  const t = $("tip");
+  t.replaceChildren(el("div", {class: "quiet"}, title), ...rows.map(([n, s]) => el("div", {}, key(n, true), el("b", {}, s.toFixed(2)), n)));
+  t.hidden = false;
+  const box = t.getBoundingClientRect();
+  t.style.left = Math.max(8, Math.min(px + 14, innerWidth - box.width - 8)) + "px";
+  t.style.top = Math.max(8, Math.min(py + 14, innerHeight - box.height - 8)) + "px";
+}
+
+function drawTables() {
+  const x = report.exploratory[state.threat], share = o => `${(100 * o.share).toFixed(1)}%`;
+  $("orders-text").textContent = `Counts of the ${num(G.points)} weightings for ${state.threat}. A share of this grid is not a probability `
+    + `and not support for an order: it depends on which weights were put in the grid. The last column keeps only the `
+    + `${num(G.keep_all_points)} weightings that use accuracy, honesty and all three phases.`;
+  const most = Math.max(...x.orders.map(o => o.points));
+  table("orders", ["Order", ["Weightings", N], ["Share", N], "", ["Using every component", N]], x.orders.map(o => [
+    el("span", {}, o.text + " ", o.official ? el("span", {class: "tag"}, "official order") : ""), [num(o.points), N], [share(o), N],
+    [el("span", {class: "meter", style: `width:${100 * o.points / most}%`}), {style: "width:24%;vertical-align:middle"}], [num(o.keep_all_points), N]]));
+  const can = p => p.identical_inputs ? "Never: identical inputs" : p.dominance === null ? "Yes"
+    : `No: ${p[p.dominance]} is at least as good on both inputs in every phase`;
+  const lead = p => p.official === "tie" ? "tie" : p[p.official];
+  table("pairs", ["Pair", "Ahead officially", ["First ahead", N], ["Second ahead", N], ["Tied", N], ["Reversals", N],
+    ["Reversals using every component", N], "Can weights reverse it?"], x.pairs.map(p => [`${p.a}, ${p.b}`, lead(p), [num(p.a_ahead), N],
+    [num(p.b_ahead), N], [num(p.tied), N], [num(p.reversed), N], [num(p.keep_all_reversed), N], can(p)]));
+  table("rounding", ["Pair", ["Gap hidden at 1 decimal", N], ["Gap hidden at 2 decimals", N], ["Order changed by rounded inputs", N]],
+    x.pairs.map(p => [`${p.a}, ${p.b}`, ...["hidden_1dp", "hidden_2dp", "printed_inputs"].map(k => [num(p.rounding[k]), N])]));
+  const worst = report.official.totals.reduce((m, t) => Math.max(m, Math.abs(t.from_printed_inputs - t.recomputed)), 0);
+  const kept = THREATS.every(t => report.official.order[t] === report.official.order_from_printed_inputs[t]);
+  $("rounding-text").textContent = `At the official weights, starting from the rounded inputs moves a total by at most ${worst.toFixed(3)} points and `
+    + (kept ? "leaves both orders unchanged." : "changes an order.");
+}
+
+function drawStatic() {
+  $("unsupported").replaceChildren(...report.unsupported.map(t => el("li", {}, t)));
+  $("limits").replaceChildren(...report.limits.map(t => el("li", {}, t)));
+  table("comparisons", ["Reports", "What can be said", "Why"], report.comparisons.map(c => [
+    el("span", {}, c.a, el("br"), c.b), el("span", {class: "tag"}, c.label), c.reason]));
+  $("method").textContent = `The grid combines ${G.accuracy.length} accuracy exponents, ${G.half_score_m.length} half-score distances, `
+    + `${G.k_overconfident.length} overconfidence penalties, ${G.k_underconfident.length} overcaution penalties and ${G.phases.length} sets of `
+    + `phase weights: ${num(G.points)} weightings. The official one is among them. Changeover values come from a finer search than the grid.`;
+  $("inputs").textContent = `Inputs from commit ${report.commit}: ` + Object.entries(report.inputs).map(([p, h]) => `${p} ${h}`).join("; ");
+}
+function draw() { $("tip").hidden = true; drawMatrix(); drawDetail(); drawLines(); drawTables(); }
+select(G.official_index);
+drawOfficial(); drawControls(); drawStatic(); draw();
+</script>
+</body>
+</html>
