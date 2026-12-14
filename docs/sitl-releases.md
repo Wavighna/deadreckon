@@ -2,6 +2,8 @@
 
 The [benchmark job](https://github.com/Wavighna/deadreckon/actions/runs/52399628036) recorded 960 software-in-the-loop flights on eight builds. These public practice runs are separate from the estimator campaign and the [hover trials](paired-sitl.md).
 
+**Read the counts as recorded outcomes.** Matching a route and scenario identifies the planned mission. The [comparability audit](../tools/paired-evidence/README.md) blocks all 40 PX4 plane comparisons because the aircraft started the test window about 417–811 m apart horizontally and 117–118 m apart vertically. Both builds had a recorded starting position for 22 combinations. The other 18 use at least one estimate from other tracks on the same route. The three inconclusive changes below describe split votes, a separate issue from the starting positions.
+
 | Release comparison | Matched routes × scenarios | New | Resolved | Inconclusive changes |
 |---|---:|---:|---:|---:|
 | ArduCopter 4.6.3 → 4.7.3 | 40 | 0 | 0 | 0 |
@@ -9,7 +11,7 @@ The [benchmark job](https://github.com/Wavighna/deadreckon/actions/runs/52399628
 | PX4 copter 1.16.2 → 1.17.0 | 40 | 0 | 0 | 0 |
 | PX4 plane 1.16.2 → 1.17.0 | 40 | 0 | 0 | 3 |
 
-A changed majority counts as a regression or resolution only when all repeats agree on both builds. A split vote can also leave the majority unchanged. Zero confirmed changes does not establish equivalence.
+A changed majority counts as a regression or resolution only when all repeats agree on both builds. A split vote can also leave the majority unchanged. Zero confirmed changes does not establish equivalence. None of the four pairs isolates the effect of the flight code. Simulator versions and default settings were not archived.
 
 | Build | Flights | Breaches | Majority failures | Split votes | Control breaches |
 |---|---:|---:|---:|---:|---:|

@@ -1,15 +1,20 @@
 # Paired release viewer
 
-An offline page that compares two releases of each autopilot, flight for flight, using only deadreckon's archived
-simulator recordings. Build the page below, then open `paired-releases.html` in a browser. It needs no server, network or install.
+This offline page shows breach counts and representative tracks for two releases of each autopilot. Build the page below, then open `paired-releases.html` in a browser. It needs no server, network or install.
 
 The evidence is `docs/data/sitl-releases.zip` as committed at `6586c0a`: 8 releases in 4 pairs, 8 scenarios, 5 routes
 and 3 repeats, so 960 flights. No new flights were made.
 
 ## What the recordings show
 
-**No matched route clearly changed between releases.** Of 160 matched routes, 0 newly breached a limit, 0 were resolved
-and 3 are inconclusive. All 3 are PX4 plane with GPS lost, on routes 1, 2 and 3, where the three repeats disagree.
+The viewer pairs recordings by planned route and scenario. **All 40 PX4 plane combinations fail the
+[starting-position check](../paired-evidence/README.md).** Starting positions differ by about 417–811 m
+horizontally and 117–118 m vertically. Both releases have recorded positions for 22 combinations. The other
+18 use at least one estimate from other tracks on the same route.
+
+Across the 160 route and scenario combinations, the repeat-vote rule found no confirmed new or resolved breaches.
+In three PX4 plane GPS loss cases (routes 1, 2 and 3), the majority changed and at least one build had a split vote.
+The counts below describe the recordings. None of the four pairs isolates the effect of flight code changes.
 
 | Release | Flights that breached | Routes where most repeats breached | Split votes | Position lost in the fault window | Lost after it |
 |---|---|---|---|---|---|
@@ -22,13 +27,13 @@ and 3 are inconclusive. All 3 are PX4 plane with GPS lost, on routes 1, 2 and 3,
 | PX4 plane 1.16.2 | 71/120 | 24/40 | 3 | 5/40 | 0 |
 | PX4 plane 1.17.0 | 70/120 | 23/40 | 3 | 8/40 | 1 |
 
-- **The control flights are clean:** 0 of 120 breached.
-- **PX4 plane did change in one way the breach counts hide.** With GPS lost, 1.17.0 reported its position lost after
-  5.2 s on all five routes. 1.16.2 did not on any of them. In "GPS from 20 s ago", only 1.16.2 lost it, on routes 3
-  and 4. This is from one archived flight per route, not all three.
-- **PX4 plane's share of breaching routes fell 2.5 points,** with a 95% interval from −10.0 to +5.0. That is no
-  evidence of a change.
-- **Five routes is a small sample.** A result of 0 out of 5 is still compatible with a true rate of up to 43%.
+- None of the 120 control flights recorded a breach.
+- In the representative PX4 plane recordings with GPS lost, 1.17.0 reported position loss after 5.2 s on
+  all five routes. Version 1.16.2 recorded no position loss on those routes. With 20-second-old GPS data,
+  only 1.16.2 reported position loss **within the window** on routes 3 and 4. Version 1.17.0 recorded
+  a loss on route 3 at 151.6 s, after the window ended.
+- The share of PX4 plane combinations with a majority breach was 24/40 and 23/40. The viewer's interval
+  for the difference resamples five routes. Resampling cannot correct for the different starting positions.
 
 ## Reading it correctly
 

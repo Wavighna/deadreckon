@@ -19,7 +19,7 @@ Eight builds each flew five routes three times under eight conditions. A route c
 | Showed doubt while GPS was lying | 10 of 20 | 10 of 20 | 10 of 20 | 10 of 20 | 10 of 20 | 10 of 20 | 10 of 20 | 10 of 20 |
 | Flights | 120 | 120 | 120 | 120 | 120 | 120 | 120 | 120 |
 
-Position loss can prevent error measurement. A zero breach count does not guarantee continued navigation. The simulators use different dynamics and sensor models. Compare releases of the same vehicle and stack. Five routes provide limited evidence about performance elsewhere.
+Position loss can prevent error measurement. A zero breach count does not guarantee continued navigation. The simulators use different dynamics and sensor models. Even within one stack, starting positions can differ. The [archived evidence review](../tools/paired-evidence/README.md) flags all 40 PX4 plane pairs under its position criteria. Treat those counts as descriptive. Five routes provide limited evidence about performance elsewhere.
 
 [Compact flight records](data/benchmark-autopilots.json) · [Paired comparison output](data/release-comparisons.txt) · [Release changes, split votes and verification](sitl-releases.md) · [Original recordings and representative replays](data/sitl-releases.zip) · [Mission differences](autopilots.md)
 
