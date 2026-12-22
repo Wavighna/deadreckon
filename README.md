@@ -161,7 +161,9 @@ Recheck the evidence locally with the [practice score audit](tools/score-audit/R
 [recording review](tools/real-log-review/README.md), [paired release viewer](tools/paired-viewer/README.md)
 and [resumable replay runner](tools/acceptance/README.md).
 
-[Compare eight autopilot builds](docs/sitl-releases.md) across 960 recorded simulator flights. Three changes were inconclusive because repeats disagreed.
+The [coverage review](tools/coverage-gap/README.md) found that the 400 replays left 56 groups containing 39,499 runs unchecked. Explore [how weights affect the practice scores](tools/score-sensitivity/README.md) and [how much individual recordings affect the GPS comparison](tools/log-robustness/README.md).
+
+[Compare eight autopilot builds](docs/sitl-releases.md) across 960 recorded simulator flights. Repeats disagreed on three routes. The [comparability review](tools/paired-evidence/README.md) also flags all 40 PX4 plane pairs because their starting positions differ.
 
 [Compare both practice scenarios and the separate ArduCopter and PX4 hover trials](docs/practice.md).
 
