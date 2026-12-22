@@ -4,6 +4,8 @@ A campaign counts **navigation-only runs**. Each run is one reference estimator,
 
 [Audit both axes in the first 650,000 runs](axis-audit.md) or repeat a vertical-only failure using 125 runs.
 
+[Compare the historical replay sample](campaign/README.md) with the current ledger. The campaigns share a design and seeds. Count the million runs once.
+
 ## A small reproducible exercise
 
 From a checkout, install the project with `python -m pip install .`. Choose a fresh output folder. A two-worker pilot exercises all three filters.

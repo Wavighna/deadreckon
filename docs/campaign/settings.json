@@ -1,0 +1,228 @@
+{
+ "format": 1,
+ "kind": "navigation-only",
+ "name": "deadreckon-1",
+ "limit_m": 50.0,
+ "seeds_per_block": 25,
+ "faults_per_seed": 4,
+ "filters": [
+  "monitored_ekf",
+  "monitored_ekf",
+  "monitored_ekf",
+  "monitored_ekf",
+  "monitored_ekf",
+  "loose_ekf",
+  "loose_ekf",
+  "loose_ekf",
+  "loose_ekf",
+  "dead_reckoning"
+ ],
+ "mix": {
+  "drift": [
+   4,
+   {
+    "accel": [
+     0.005,
+     0.5,
+     "log"
+    ],
+    "speed": [
+     0.5,
+     15,
+     "log"
+    ],
+    "cap": [
+     [
+      0,
+      0,
+      30,
+      100,
+      300,
+      1000
+     ],
+     null,
+     "choice"
+    ],
+    "heading": [
+     0,
+     360,
+     "even"
+    ]
+   }
+  ],
+  "jump": [
+   3,
+   {
+    "size": [
+     5,
+     1000,
+     "log"
+    ],
+    "heading": [
+     0,
+     360,
+     "even"
+    ]
+   }
+  ],
+  "replay": [
+   3,
+   {
+    "delay": [
+     1,
+     85,
+     "log"
+    ]
+   }
+  ],
+  "loss": [
+   3,
+   {
+    "every": [
+     [
+      0,
+      0,
+      15,
+      30,
+      60,
+      120
+     ],
+     null,
+     "choice"
+    ],
+    "lost": [
+     1,
+     60,
+     "log"
+    ]
+   }
+  ],
+  "altitude": [
+   2,
+   {
+    "accel": [
+     0.002,
+     0.2,
+     "log"
+    ],
+    "speed": [
+     -5,
+     5,
+     "even"
+    ],
+    "cap": [
+     [
+      0,
+      0,
+      50,
+      200
+     ],
+     null,
+     "choice"
+    ]
+   }
+  ],
+  "gyro_bias": [
+   2,
+   {
+    "size": [
+     1,
+     500,
+     "log"
+    ],
+    "axis": [
+     [
+      0,
+      1,
+      2
+     ],
+     null,
+     "choice"
+    ]
+   }
+  ],
+  "accel_bias": [
+   2,
+   {
+    "size": [
+     0.5,
+     100,
+     "log"
+    ],
+    "axis": [
+     [
+      0,
+      1,
+      2
+     ],
+     null,
+     "choice"
+    ]
+   }
+  ],
+  "gyro_scale": [
+   1,
+   {
+    "size": [
+     100,
+     20000,
+     "log"
+    ]
+   }
+  ],
+  "gyro_stuck": [
+   1,
+   {
+    "lasts": [
+     0.02,
+     10,
+     "log"
+    ]
+   }
+  ],
+  "imu_noise": [
+   1,
+   {
+    "times": [
+     2,
+     50,
+     "log"
+    ]
+   }
+  ]
+ },
+ "how_many_faults": [
+  0.6,
+  0.3,
+  0.1
+ ],
+ "deadreckon": "0.1.0",
+ "sim_version": "0.1.0",
+ "code_sha256": "8d63e6ac2ef85b392344cc63fc0341e2b3979731161779ad2d4978021ea404c1",
+ "sessions": [
+  {
+   "started_utc": "2026-12-28T08:20:06Z",
+   "workers": 8,
+   "cpu": "Apple M5",
+   "cores": 10,
+   "memory_gb": 16,
+   "system": "Darwin 25.4.0",
+   "python": "3.13.16",
+   "numpy": "2.5.5",
+   "blocks": 4416,
+   "wall_s": 5253.4
+  },
+  {
+   "started_utc": "2026-12-29T01:14:57Z",
+   "workers": 8,
+   "cpu": "Apple M5",
+   "cores": 10,
+   "memory_gb": 16,
+   "system": "Darwin 25.4.0",
+   "python": "3.13.16",
+   "numpy": "2.5.5",
+   "blocks": 3570,
+   "wall_s": 3790.6
+  }
+ ]
+}
