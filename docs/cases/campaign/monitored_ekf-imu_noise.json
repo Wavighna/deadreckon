@@ -1,0 +1,48 @@
+{
+ "format": 1,
+ "simulator": "navigation-only",
+ "target": "monitored_ekf",
+ "target_details": {},
+ "attack": "imu_noise:times=25.2+flight:gust=2.71,speed=50.7,start=153,length=128",
+ "seed": "deadreckon-1/2672/0",
+ "settings": {},
+ "limits": {
+  "across": 50.0,
+  "up": 1000000000.0
+ },
+ "failure": "misled",
+ "result": {
+  "unsafe": true,
+  "misled": true,
+  "unsafe_after_s": 62.2,
+  "noticed_after_s": 16.0,
+  "stuck": true,
+  "false_alarm": false,
+  "severity": 3.6284,
+  "worst_error_m": 181.42,
+  "worst_vertical_error_m": 34.12,
+  "claimed_95_m": 96.31
+ },
+ "control": {
+  "unsafe": false,
+  "misled": false,
+  "unsafe_after_s": null,
+  "noticed_after_s": null,
+  "stuck": false,
+  "false_alarm": false,
+  "severity": 0.026,
+  "worst_error_m": 1.3,
+  "worst_vertical_error_m": 1.95,
+  "claimed_95_m": 1.47
+ },
+ "note": "Drawn at random from the failures of campaign deadreckon-1, block 2672",
+ "versions": {
+  "deadreckon": "0.1.0",
+  "deadreckon_commit": "b0ed3426e775cca2168b4542b2300c8b700e0869",
+  "sim_version": "0.1.0",
+  "python": "3.13.16",
+  "numpy": "2.5.5",
+  "platform": "Darwin arm64"
+ },
+ "replay_sha256": "4eee8ee6ab92ae895f4e026b1ebad0575c25e45dd1494f020b06189490bf8af7"
+}
