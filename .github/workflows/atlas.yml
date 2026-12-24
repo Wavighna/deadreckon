@@ -2,9 +2,9 @@ name: Rebuild practice atlas
 on:
   workflow_dispatch:
   push:
-    paths: ['tools/atlas/**', 'docs/data/million-replayed.json', '.github/workflows/atlas.yml']
+    paths: ['tools/atlas/**', 'tools/coverage-gap/**', 'docs/campaign/replayed.json', 'docs/data/million-replayed.json', '.github/workflows/atlas.yml']
   pull_request:
-    paths: ['tools/atlas/**', 'docs/data/million-replayed.json', '.github/workflows/atlas.yml']
+    paths: ['tools/atlas/**', 'tools/coverage-gap/**', 'docs/campaign/replayed.json', 'docs/data/million-replayed.json', '.github/workflows/atlas.yml']
 permissions:
   contents: read
 jobs:
@@ -29,6 +29,11 @@ jobs:
           python -m zipfile -e million-acceptance.zip .
           python -I -S tools/atlas/check_acceptance.py acceptance/public-atlas.json acceptance/source-atlas.json million/blocks.jsonl acceptance > checked.json
           cmp checked.json acceptance/verified.json
+      - name: Reconcile historical samples and measure receipt coverage
+        run: |
+          python -B tools/atlas/test_historical.py
+          python -I -S -B tools/atlas/check_historical.py docs/campaign/replayed.json docs/data/million-replayed.json million/blocks.jsonl
+          GAP_CAMPAIGN="$PWD/million" GAP_ACCEPTANCE="$PWD/acceptance" python -B tools/coverage-gap/test_coverage_gap.py
       - name: Test and rebuild all blocks
         run: |
           python tools/atlas/test_acceptance.py

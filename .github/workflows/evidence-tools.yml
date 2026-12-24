@@ -3,6 +3,11 @@ on:
   workflow_dispatch:
   push:
     paths:
+      - 'tools/score-sensitivity/**'
+      - 'tools/paired-evidence/**'
+      - 'tools/log-robustness/**'
+      - 'docs/data/flight-comparison.json'
+      - 'docs/data/flight-sources.json'
       - 'tools/score-audit/**'
       - 'tools/real-log-review/**'
       - 'tools/paired-viewer/**'
@@ -11,6 +16,11 @@ on:
       - '.github/workflows/evidence-tools.yml'
   pull_request:
     paths:
+      - 'tools/score-sensitivity/**'
+      - 'tools/paired-evidence/**'
+      - 'tools/log-robustness/**'
+      - 'docs/data/flight-comparison.json'
+      - 'docs/data/flight-sources.json'
       - 'tools/score-audit/**'
       - 'tools/real-log-review/**'
       - 'tools/paired-viewer/**'
@@ -47,3 +57,12 @@ jobs:
           python -I -S -B tools/paired-viewer/paired_viewer.py --out "$RUNNER_TEMP/paired" --check
       - name: Exercise replay resume and receipt handling with synthetic cases
         run: python -B tools/acceptance/test_accept.py -v
+      - name: Check score sensitivity against an independent numerical implementation
+        run: python -I -S -B tools/score-sensitivity/test_sensitivity.py --repo .
+      - name: Check recording sensitivity with the four archived summaries
+        run: python -B tools/log-robustness/run_tests.py
+      - name: Verify release comparability and refusal cases
+        run: |
+          python -I -S -B tools/paired-evidence/paired_evidence.py --out "$RUNNER_TEMP/comparability"
+          python -I -S -B tools/paired-evidence/paired_evidence.py --out "$RUNNER_TEMP/comparability" --check
+          python -I -S -B tools/paired-evidence/tests/test_paired_evidence.py
