@@ -1,14 +1,15 @@
 """Builds docs/benchmark.md from real recordings and a campaign summary. Nothing in the tables is typed by hand.
 
-    python examples/benchmark.py summary.json before/ after/ ...      each folder is from `deadreckon gate record --autopilot`
+    python examples/benchmark.py summary.json before/ after/ ...      ("-" if there is no campaign yet) each folder is from `deadreckon gate record --autopilot`
 """
 import json
 import sys
 from pathlib import Path
 
-from deadreckon.bench import gate
+from deadreckon.bench import autopilot, gate
 from deadreckon.score.metrics import rate
 
+FAULT = autopilot.LENGTH  # s
 DOCS = Path(__file__).resolve().parent.parent / "docs"
 WORDS = {"open_sky": "Nothing wrong (control)", "loss": "GPS lost", "drift:accel=0.1,speed=3": "GPS drifts away at 3 m/s", "jump:size=300": "GPS jumps 300 m",
          "replay:delay=20": "GPS from 20 s ago", "altitude:speed=0.5": "GPS height climbs 0.5 m/s", "baro_offset:size=40": "Barometer reads 40 m off",
@@ -26,8 +27,11 @@ def cell(rows):
     if bad:
         worst = sorted(max(r["worst_m"], r["worst_vertical_m"]) for r in flown if r["unsafe"])
         text += f", {worst[len(worst) // 2]:.0f} m off"
-    if lost:
-        text += f", gave up its position after {sorted(lost)[len(lost) // 2]:.0f} s"
+    during = sorted(x for x in lost if x <= FAULT)
+    if during:
+        text += f"; said it had no position after {during[len(during) // 2]:.0f} s" + (f" on {len(during)}" if len(during) < n else "")
+    if len(lost) > len(during):
+        text += f"; lost its position when true GPS returned on {len(lost) - len(during)}"
     split = sum(r["repeats_unsafe"] not in (0, r["repeats"]) for r in flown)
     return text + (f" (repeats disagree on {split})" if split else "")
 
@@ -64,9 +68,10 @@ def references(s):
 
 if __name__ == "__main__":
     table, flights = autopilots(sys.argv[2:])
-    s = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+    s = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8")) if sys.argv[1] != "-" else None
     page = (Path(__file__).parent / "benchmark.template.md").read_text(encoding="utf-8")
-    for k, v in {"AUTOPILOTS": table, "FLIGHTS": f"{flights:,}", "REFERENCES": references(s), "RUNS": f"{s['runs']:,}"}.items():
+    for k, v in {"AUTOPILOTS": table, "FLIGHTS": f"{flights:,}", "REFERENCES": references(s) if s else "**Not published yet.** The campaign behind this table is still running.",
+                 "RUNS": f"{s['runs']:,} navigation-only runs" if s else "not finished"}.items():
         page = page.replace("{" + k + "}", v)
     (DOCS / "benchmark.md").write_text(page, encoding="utf-8")
     print(page)
