@@ -273,12 +273,12 @@ def render(c, old, new, replays_old, replays_new) -> str:
             ("Still unsafe", o["still_unsafe"], ""), ("Flights compared", o["flights"], ""))) + "</div>"
     body += f"""<p>The share of unsafe flights changed by <strong>{100 * u['mean']:+.1f} points</strong>, 95% interval
 {esc(_range(u['ci95'], 100))}, exact McNemar p = {u['p_mcnemar']:.3g}. The interval covers variation between these seeds,
-not between the simulator and a real aircraft.</p>"""
-    head = ["Scenario", f"Unsafe, {A}", f"Unsafe, {B}", "New", "Fixed", "Worst error, median change (m)", "95% interval"]
+not between the simulator and a real aircraft. Error changes are medians with 95% intervals.</p>"""
+    head = ["Scenario", f"Unsafe, {A}", f"Unsafe, {B}", "New", "Fixed", "Change in worst error (m)"]
     body += "<h2>By scenario</h2>" + table(head, [
         [n, _pct(p["baseline"]["unsafe"]), _pct(p["candidate"]["unsafe"]), len(p["introduced"]), len(p["fixed"]),
-         "n/a" if p["worst_error_change_m"]["median"] is None else f"{p['worst_error_change_m']['median']:+.1f}",
-         _range(p["worst_error_change_m"]["ci95"])] for n, p in c["cases"].items()])
+         "n/a" if p["worst_error_change_m"]["median"] is None else
+         f"{p['worst_error_change_m']['median']:+.1f} ({_range(p['worst_error_change_m']['ci95'])})"] for n, p in c["cases"].items()])
     body += "<h2>Does it notice?</h2>" + table(
         ["", "Lies detected", "Median delay of those (s)", "False alarms", "Crashed"],
         [[n, _pct(s["detected"]), s["median_latency_of_detected_s"] if s["median_latency_of_detected_s"] is not None else "n/a",

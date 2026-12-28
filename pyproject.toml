@@ -15,7 +15,7 @@ dependencies = ["numpy>=1.24", "pyyaml>=6"]
 gif = ["pillow>=9"]
 sitl = ["pyulog==1.4.0"]
 examples = ["filterpy==1.4.5"]
-dev = ["pytest>=7", "pillow>=9"]
+dev = ["pytest>=7", "pillow>=9", "filterpy==1.4.5"]
 
 [project.scripts]
 deadreckon = "deadreckon.bench.cli:main"

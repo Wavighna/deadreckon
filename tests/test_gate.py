@@ -94,3 +94,17 @@ def test_command_line_fails_on_a_new_unsafe_flight(tmp_path, capsys):
     assert main(["gate", "compare", b, a, "--out", str(tmp_path / "d")]) == 0
     assert list(json.loads((tmp_path / "c" / "new-failures.json").read_text())) == ["altitude:speed=0.5#200001"]
     assert main(["gate", "compare", a, str(tmp_path / "nothing"), "--out", str(tmp_path / "e")]) == 1
+
+
+def test_third_party_filter_navigates_and_the_gate_explains_the_trade(tmp_path):
+    """The example in docs/release-gate.md: one seed where adding a gate fixes a jump and breaks on an IMU fault."""
+    pytest.importorskip("filterpy")
+    from pathlib import Path
+    example = str(Path(__file__).parent.parent / "examples" / "filterpy_ekf.py")
+    cases = [x for c in ("open_sky", "jump:size=300", "gyro_bias:size=200+accel_bias:size=20") for x in ("--suite", c)]
+    for name in ("Ungated", "FilterpyEKF"):
+        assert main(["gate", "record", "--estimator", f"{example}:{name}", *cases, "--runs", "1", "--out", str(tmp_path / name)]) == 0
+    old, new = (gate.load(tmp_path / n)[0] for n in ("Ungated", "FilterpyEKF"))
+    c = gate.compare(old, new)
+    assert c["cases"]["open_sky"]["candidate"]["median_worst_m"] < 10
+    assert c["overall"]["introduced"] == [cases[-1] + "#200000"] and c["overall"]["fixed"] == ["jump:size=300#200000"]
