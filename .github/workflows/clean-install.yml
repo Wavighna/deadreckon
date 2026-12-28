@@ -1,0 +1,53 @@
+name: clean install
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, 'karan/**']
+    paths: ['pyproject.toml', 'deploy/clean_install.sh', 'deadreckon/px4/**', 'deadreckon/ardupilot/**', 'docs/cases/**', '.github/workflows/clean-install.yml']
+permissions:
+  contents: read
+defaults:
+  run:
+    shell: bash
+jobs:
+  package:
+    # Builds what would be uploaded to PyPI, and tests it where nothing else is installed.
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.13"}
+      - run: pip install build && python -m build && sha256sum dist/* | tee dist.sha256
+      - run: |
+          for v in 3.9 3.13; do
+            docker run --rm -v "$PWD/dist:/dist:ro" -v "$PWD/deploy:/deploy:ro" -v "$PWD/docs/cases:/cases:ro" python:$v-slim sh /deploy/clean_install.sh
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: deadreckon-package
+          path: |
+            dist/
+            dist.sha256
+  autopilots:
+    # Both real autopilots from nothing, through the same scenario.
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install '.[sitl]' && cd / && deadreckon --version
+      - name: PX4, built from source
+        run: deadreckon px4 --scenario slow_drift --out "$RUNNER_TEMP/px4" --no-open
+      - name: ArduPilot
+        run: deadreckon ardupilot --vehicle copter --scenario slow_drift --out "$RUNNER_TEMP/ardupilot" --no-open
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: autopilot-reports
+          path: |
+            ${{ runner.temp }}/px4/report.html
+            ${{ runner.temp }}/ardupilot/report.html
