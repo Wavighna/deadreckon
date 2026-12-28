@@ -112,6 +112,8 @@ def main(argv=None):
     gate.add_arguments(sub.add_parser("gate", help="compare two versions of an estimator, for CI: exits 3 on a new unsafe flight"))
     from . import campaign_report
     campaign_report.add_arguments(sub.add_parser("campaign", help="up to millions of seeded navigation-only runs, resumable"))
+    from . import hunt
+    hunt.add_arguments(sub.add_parser("hunt", help="search for a failure, cut it down and save it"))
     s = sub.add_parser("serve", help="run the scorer for --backend http")
     s.add_argument("--port", type=int, default=8420)
     ap_cmd = sub.add_parser("ardupilot", help="fly a real ArduPilot simulation through GPS spoofing and get a report")
@@ -143,9 +145,9 @@ def main(argv=None):
             print(f"error: {e}", file=sys.stderr)
             return 1
 
-    if a.cmd in ("gate", "campaign"):
+    if a.cmd in ("gate", "campaign", "hunt"):
         try:
-            return (gate if a.cmd == "gate" else campaign_report).main(a)
+            return {"gate": gate, "campaign": campaign_report, "hunt": hunt}[a.cmd].main(a)
         except (ValueError, OSError, KeyError, ImportError, AttributeError, EstimatorFailed) as e:
             print(f"error: {e}", file=sys.stderr)
             return 1

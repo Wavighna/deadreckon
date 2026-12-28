@@ -44,16 +44,16 @@ UNITS = {("jump", "size"): "m", ("drift", "accel"): "m/s2", ("drift", "speed"): 
          ("flight", "start"): "s (0: 90-150, by seed)", ("flight", "length"): "s (0: 210-270, by seed)"}
 
 
-def parse(text: str) -> dict:
+def parse(text: str, families=FAMILIES) -> dict:
     """{family: {setting: value}} with every default filled in. Raises ValueError on anything unknown."""
     out = {}
     for part in text.split("+"):
         family, _, rest = part.strip().partition(":")
-        if family not in FAMILIES:
-            raise ValueError(f"unknown attack {family!r}; choose from {', '.join(FAMILIES)}")
+        if family not in families:
+            raise ValueError(f"unknown attack {family!r}; choose from {', '.join(families)}")
         if family in out:
             raise ValueError(f"{family} appears twice")
-        known = FAMILIES[family]
+        known = families[family]
         out[family] = {k: v[0] for k, v in known.items()}
         for item in filter(None, (x.strip() for x in rest.split(","))):
             m = re.fullmatch(r"(\w+)=([-+0-9.eE]+)", item)
@@ -66,12 +66,12 @@ def parse(text: str) -> dict:
     return out
 
 
-def write(parts: dict) -> str:
+def write(parts: dict, families=FAMILIES) -> str:
     """The one canonical text for some settings: fixed order, defaults left out."""
     out = []
-    for family, known in FAMILIES.items():
+    for family, known in families.items():
         if family in parts:
-            given = [f"{k}={parts[family][k]:.6g}" for k in known if k in parts[family] and parts[family][k] != known[k][0]]
+            given = [f"{k}={parts[family][k]:.6g}".replace("e+", "e") for k in known if k in parts[family] and parts[family][k] != known[k][0]]
             out.append(family + (":" + ",".join(given) if given else ""))
     return "+".join(out)
 
