@@ -1,17 +1,11 @@
 # Releasing
 
-Once, by the owner of the accounts:
+**`pip install deadreckon` doesn't work yet.** The project isn't on PyPI (checked 28 December 2026). The package itself is ready: the
+`clean install` workflow builds it, installs it in empty Python 3.9 and 3.13 containers, runs it, and keeps the files with their hashes.
+It also builds and flies both autopilots on a blank machine. What's missing is one step that only the account owner can do:
 
-1. Create an empty public GitHub repository called `deadreckon`, then from this folder:
-
-   ```
-   git init -b main && git add . && git commit -m "deadreckon 0.1.0"
-   git remote add origin https://github.com/YOUR_NAME/deadreckon.git
-   git push -u origin main
-   ```
-
-2. On PyPI, open Your account > Publishing and add a pending publisher: project `deadreckon`, your GitHub
-   user name, repository `deadreckon`, workflow `release.yml`, environment `pypi`.
+On PyPI, open Your account > Publishing and add a pending publisher: project `deadreckon`, owner `Wavighna`, repository `deadreckon`,
+workflow `release.yml`, environment `pypi`. No password or token goes in the repository.
 
 For each release:
 
