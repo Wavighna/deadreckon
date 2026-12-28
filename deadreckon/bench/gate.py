@@ -23,10 +23,10 @@ from .. import __version__, threats
 from ..env import simulate
 from ..reporting import PLAYER, document, esc, table, viewer
 from ..rng import SIM_VERSION
-from ..score.metrics import detect, nees, rate
-from ..types import Flags
+from ..score.metrics import rate
+from . import verdict
 from .seal import SAMPLE_EVERY, EstimatorFailed, drive, run_all  # noqa: F401  (drive: used by the hosted worker)
-from .search import HZ, _unsafe_run
+from .search import HZ
 
 FORMAT = 1
 NEW_FAILURE = 3  # exit code: distinct from 1, which means the tool itself failed
@@ -37,30 +37,12 @@ SUITE = ("open_sky", "slow_drift", "gps_loss", "jump:size=300", "drift:accel=0.0
 
 def judge(trail, truth_t, truth_p, edges, limit, false_signal) -> dict:
     """One flight's verdict. `truth_p` is (T, 3); `edges` are this seed's phase edges, s."""
-    k = np.rint(np.arange(1, len(trail.t) + 1) * SAMPLE_EVERY).astype(int)
-    err = trail.p - truth_p[k]
-    miss, start, stop = np.hypot(err[:, 0], err[:, 1]), edges[1], edges[2]
-    bad = miss > limit
-    n = HZ + 1
-    lasting = np.flatnonzero(np.lib.stride_tricks.sliding_window_view(bad, n).all(1)) if len(bad) >= n else []
-    alarm = (trail.flags & int(Flags.SPOOF_DETECTED)) != 0
-    second = alarm[HZ - 1::HZ]
-    outcome = latency = None
-    if false_signal:
-        outcome, latency = detect(second, int(start) + 1, int(stop))
-        latency = None if latency is None else latency + 1
-    during, after = (trail.t > start) & (trail.t <= stop), trail.t > stop
-    return {
-        "status": "flown", "unsafe": bool(_unsafe_run(bad)),
-        "unsafe_at_s": round(float(trail.t[lasting[0]]), 2) if len(lasting) else None,
-        "worst_before_m": round(float(miss[trail.t <= start].max()), 2),
-        "worst_during_m": round(float(miss[during].max()), 2),
-        "worst_after_m": round(float(miss[after].max()), 2),
-        "worst_m": round(float(miss.max()), 2), "end_m": round(float(miss[-1]), 2),
-        "nees": round(float(np.minimum(nees(err, trail.P), 1e9).mean() / 3), 4),
-        "detection": outcome, "latency_s": latency,
-        "false_alarm": bool(second[:int(start)].any()) if false_signal else bool(second.any()),
-    }
+    v = verdict.judge(trail.p[:, None], trail.P[:, None], trail.flags[:, None], verdict.truth_at(truth_p)[:, None],
+                      np.asarray(edges)[None], limit, [false_signal])
+    number = lambda k, n=2: None if np.isnan(v[k][0]) else round(float(v[k][0]), n)
+    return {"status": "flown", **{k: bool(v[k][0]) for k in ("unsafe", "misled", "false_alarm")},
+            **{k: number(k) for k in ("unsafe_at_s", "worst_before_m", "worst_during_m", "worst_after_m", "worst_m", "end_m", "latency_s")},
+            "nees": number("nees", 4), "detection": (None, *verdict.OUTCOMES[1:])[v["detection"][0]]}
 
 
 def replay(trail, truth_t, truth_p, edges) -> dict:
@@ -82,7 +64,7 @@ def fly(case, seeds, fly_all, limit):
     for i, (seed, log, trail) in enumerate(zip(seeds, logs, fly_all(logs))):
         row = {"case": case, "seed": seed, "replay_sha256": log.sha256()}
         if isinstance(trail, EstimatorFailed):
-            yield {**row, "status": "crashed", "unsafe": True, "reason": str(trail)[-400:]}, None
+            yield {**row, "status": "crashed", "unsafe": True, "misled": False, "reason": str(trail)[-400:]}, None
         else:
             where = (truth.t, truth.p[:, i], edges[i])
             yield {**row, **judge(trail, *where, limit, lies)}, replay(trail, *where)
@@ -169,6 +151,7 @@ def _side(rows):
     caught = [r["latency_s"] for r in lied if r["detection"] == "detected"]
     flown = [r for r in rows if r["status"] == "flown"]
     return {"unsafe": rate(sum(r["unsafe"] for r in rows), len(rows)),
+            "misled": rate(sum(r["misled"] for r in rows), len(rows)),
             "crashed": len(rows) - len(flown),
             "detected": rate(len(caught), len(lied)),
             "median_latency_of_detected_s": float(np.median(caught)) if caught else None,
@@ -210,7 +193,7 @@ def compare(a, b) -> dict:
             "seeds": a["seeds"], "overall": part(pairs), "cases": cases}
 
 
-def verdict(c):
+def headline(c):
     o = c["overall"]
     new, fixed = len(o["introduced"]), len(o["fixed"])
     if new:
@@ -227,7 +210,7 @@ def _range(ci, scale=1, digits=1):
 
 
 def text(c) -> str:
-    o, lines = c["overall"], [verdict(c), ""]
+    o, lines = c["overall"], [headline(c), ""]
     lines.append(f"{'case':44}{'baseline':>14}{'candidate':>14}{'new':>6}{'fixed':>7}{'worst error, median change':>28}")
     for name, p in [*c["cases"].items(), ("all", o)]:
         w = p["worst_error_change_m"]["median"]
@@ -280,8 +263,8 @@ not between the simulator and a real aircraft. Error changes are medians with 95
          "n/a" if p["worst_error_change_m"]["median"] is None else
          f"{p['worst_error_change_m']['median']:+.1f} ({_range(p['worst_error_change_m']['ci95'])})"] for n, p in c["cases"].items()])
     body += "<h2>Does it notice?</h2>" + table(
-        ["", "Lies detected", "Median delay of those (s)", "False alarms", "Crashed"],
-        [[n, _pct(s["detected"]), s["median_latency_of_detected_s"] if s["median_latency_of_detected_s"] is not None else "n/a",
+        ["", "Wrong and sure of it", "Lies detected", "Median delay of those (s)", "False alarms", "Crashed"],
+        [[n, _pct(s["misled"]), _pct(s["detected"]), s["median_latency_of_detected_s"] if s["median_latency_of_detected_s"] is not None else "n/a",
           _pct(s["false_alarms"]), s["crashed"]] for n, s in ((A, o["baseline"]), (B, o["candidate"]))])
     if shown:
         body += viewer(names, "Replay a failure", "Amber marks the fault. Time zero is take-off.")
@@ -300,7 +283,7 @@ Each version ran in its own process and was sent one measurement at a time, neve
 <pre>pip install git+https://github.com/Wavighna/deadreckon.git
 deadreckon gate record --estimator YOUR_FILE.py:Class --suite 'SCENARIO' --seed SEED --runs 1 --out again</pre>
 <details><summary>Versions</summary><pre>{esc(json.dumps({k: c[k] for k in ('baseline', 'candidate', 'sim_version', 'seeds')}, indent=1))}</pre></details>"""
-    return document(verdict(c), "Release comparison", f"{A} against {B}", body, {"shown": shown},
+    return document(headline(c), "Release comparison", f"{A} against {B}", body, {"shown": shown},
                     JS + (PLAYER if shown else ""))
 
 
