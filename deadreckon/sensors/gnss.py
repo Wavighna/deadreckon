@@ -42,36 +42,46 @@ class Constellation:
         return np.rint(pos / LSB_SAT_POS).astype(np.int64), np.rint(vel / LSB_SAT_VEL).astype(np.int64)
 
 
-def gnss(seeds, t, p, v, home, spoof=None):
-    """Counts for epochs t given true NED p, v of shape (E, N, 3).
+class Sky:
+    """What every receiver would hear along a true flight. `heard` adds a spoofer to it.
 
-    `spoof` is an optional (dp, dv) pair of the same shape: the false motion that a coherent
-    spoofer adds. Every satellite is shifted consistently, so residual checks see nothing.
+    Times t, and true NED p, v of shape (E, N, 3).
     """
-    lat, lon = np.array([g.lat for g in home]), np.array([g.lon for g in home])
-    R, origin = geo.ned_to_ecef(lat, lon), geo.ecef(lat, lon, np.array([g.alt for g in home]))
-    con = Constellation(seeds)
-    ps, vs = con.state(t)
-    sat_p, sat_v = ps * LSB_SAT_POS, vs * LSB_SAT_VEL
 
-    def ranges(pn, vn):
-        los = sat_p - (origin + geo.mv(R, pn))[:, :, None]
+    def __init__(self, seeds, t, p, v, home):
+        lat, lon = np.array([g.lat for g in home]), np.array([g.lon for g in home])
+        self.R, self.origin = geo.ned_to_ecef(lat, lon), geo.ecef(lat, lon, np.array([g.alt for g in home]))
+        self.p, self.v = p, v
+        con = Constellation(seeds)
+        self.ps, self.vs = con.state(t)
+        self.sat_p, self.sat_v = self.ps * LSB_SAT_POS, self.vs * LSB_SAT_VEL
+        los, self.rng, self.rate = self._ranges(p, v)
+        up = -self.R[:, :, 2]
+        self.visible = (los * up[None, :, None]).sum(-1) / self.rng > np.sin(np.radians(MASK_DEG))
+
+        e, s = len(t), con.n
+        dt = t[1] - t[0]
+        drift = normals(seeds, "clock-drift", (1,)) + 0.02 * np.cumsum(normals(seeds, "clock-walk", (e,)), 0)
+        bias = 100 * normals(seeds, "clock-bias", (1,)) + np.cumsum(drift, 0) * dt
+        slow = gauss_markov(normals(seeds, "gnss-slow", (e, s)), dt, TAU_SLOW, SIGMA_SLOW)
+        self.bias, self.slow, self.drift = bias[..., None], slow, drift[..., None]
+        self.code = SIGMA_CODE * normals(seeds, "gnss-code", (e, s))
+        self.doppler = SIGMA_RATE * normals(seeds, "gnss-rate", (e, s))
+
+    def _ranges(self, pn, vn):
+        los = self.sat_p - (self.origin + geo.mv(self.R, pn))[:, :, None]
         rng = np.sqrt((los * los).sum(-1))
-        rate = (los * (sat_v - geo.mv(R, vn)[:, :, None])).sum(-1) / rng
+        rate = (los * (self.sat_v - geo.mv(self.R, vn)[:, :, None])).sum(-1) / rng
         return los, rng, rate
 
-    los, rng, rate = ranges(p, v)
-    up = -R[:, :, 2]
-    visible = (los * up[None, :, None]).sum(-1) / rng > np.sin(np.radians(MASK_DEG))
-    if spoof is not None:
-        _, rng, rate = ranges(p + spoof[0], v + spoof[1])
+    def heard(self, spoof=None):
+        """Counts. `spoof` is an optional (dp, dv) pair, (E, N, 3): the false motion that a coherent
+        spoofer adds. Every satellite is shifted consistently, so residual checks see nothing."""
+        rng, rate = self.rng, self.rate
+        if spoof is not None:
+            _, rng, rate = self._ranges(self.p + spoof[0], self.v + spoof[1])
+        pr = rng + self.bias + self.slow + self.code
+        prr = rate + self.drift + self.doppler
+        return {"visible": self.visible.copy(), "pr": np.rint(pr / LSB_RANGE).astype(np.int64),
+                "prr": np.rint(prr / LSB_RATE).astype(np.int64), "sat_pos": self.ps, "sat_vel": self.vs}
 
-    e, s = len(t), con.n
-    dt = t[1] - t[0]
-    drift = normals(seeds, "clock-drift", (1,)) + 0.02 * np.cumsum(normals(seeds, "clock-walk", (e,)), 0)
-    bias = 100 * normals(seeds, "clock-bias", (1,)) + np.cumsum(drift, 0) * dt
-    slow = gauss_markov(normals(seeds, "gnss-slow", (e, s)), dt, TAU_SLOW, SIGMA_SLOW)
-    pr = rng + bias[..., None] + slow + SIGMA_CODE * normals(seeds, "gnss-code", (e, s))
-    prr = rate + drift[..., None] + SIGMA_RATE * normals(seeds, "gnss-rate", (e, s))
-    return {"visible": visible, "pr": np.rint(pr / LSB_RANGE).astype(np.int64),
-            "prr": np.rint(prr / LSB_RATE).astype(np.int64), "sat_pos": ps, "sat_vel": vs}

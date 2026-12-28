@@ -31,11 +31,30 @@ local function round(x) return math.floor(x + 0.5) end
 local function lie(t)
   local tau = t - CFG.start
   if tau < 0 or tau > CFG.duration then return 0, 0, false end
-  if CFG.accel <= 0 then return CFG.jump, 0, true end
-  local ramp = CFG.speed / CFG.accel
-  if tau < ramp then return CFG.jump + 0.5 * CFG.accel * tau * tau, CFG.accel * tau, true end
-  return CFG.jump + CFG.speed * (tau - 0.5 * ramp), CFG.speed, true
+  local dist, rate = CFG.jump, 0
+  if CFG.accel > 0 then
+    local ramp = CFG.speed / CFG.accel
+    if tau < ramp then
+      dist, rate = dist + 0.5 * CFG.accel * tau * tau, CFG.accel * tau
+    else
+      dist, rate = dist + CFG.speed * (tau - 0.5 * ramp), CFG.speed
+    end
+  end
+  if CFG.cap > 0 and dist > CFG.cap then dist, rate = CFG.cap, 0 end
+  return dist, rate, true
 end
+
+-- Other sensors' faults are simulator parameters, changed only while the attack is on.
+local healthy = {}
+local function set_faults(on)
+  for _, f in ipairs(CFG.faults) do
+    if on then healthy[f[1]] = assert(param:get(f[1]), "no parameter " .. f[1]) end
+    assert(param:set(f[1], on and f[2] or healthy[f[1]]), "could not set " .. f[1])
+  end
+end
+
+-- Past fixes, for replaying them.
+local tape, taped, TAPE = {}, 0, 900
 
 -- Time between the last two fixes on the receiver the autopilot uses.
 local last_used, used_gap = 0, 0
@@ -60,9 +79,21 @@ local function relay(t)
   if on ~= spoofing then
     spoofing = on
     say(on and "spoof on" or "spoof off")
+    set_faults(on)
   end
   local d = CFG.dir
   local loc, vel = gps:location(HONEST):copy(), gps:velocity(HONEST)
+  if CFG.delay > 0 then
+    tape[taped % TAPE] = {loc:copy(), vel:copy()}
+    local back = round(CFG.delay * 5)  -- the receiver reports 5 times a second
+    if on and back <= taped and back < TAPE then
+      local old = tape[(taped - back) % TAPE]
+      loc, vel = old[1]:copy(), old[2]
+    end
+    taped = taped + 1
+  end
+  local lost = on and CFG.loss
+  local fixed, flags = lost and 0 or 3, lost and 0 or 1
   loc:offset(dist * d[1], dist * d[2])
   local alt_mm = round(loc:alt() * 10 + dist * d[3] * 1000)
   local vn, ve, vd = vel:x() + rate * d[1], vel:y() + rate * d[2], vel:z() - rate * d[3]
@@ -74,7 +105,7 @@ local function relay(t)
   port:writestring(ubx(0x01, 0x20, string.pack("<I4i4i2i1BI4", tow, 0, week, 18, 7, 20)))
   port:writestring(ubx(0x01, 0x07, string.pack("<I4I2BBBBBBI4i4BBBBi4i4i4i4I4I4i4i4i4i4i4I4I4I2BI4Bi4i2I2",
     tow, 2026, 1, 1, 0, 0, 0, 7, 20, 0,
-    3, 1, 0, gps:num_sats(HONEST),
+    fixed, flags, 0, lost and 0 or gps:num_sats(HONEST),
     loc:lng(), loc:lat(), alt_mm, alt_mm, round(hacc * 1000), round(vacc * 1000),
     round(vn * 1000), round(ve * 1000), round(vd * 1000), round(math.sqrt(vn * vn + ve * ve) * 1000),
     round(course * 1e5), round(sacc * 1000), 500000, 120, 0, 0, 0, 0, 0, 0)))
@@ -157,7 +188,8 @@ local function step()
     if now - t_flying > CFG.start + CFG.duration + CFG.after then
       say("test complete")
       finish("complete")
-    elseif not arming:is_armed() then
+    elseif not arming:is_armed() then  -- it landed itself, or crashed: that is an outcome, not an error
+      say("test complete")
       finish("disarmed in flight")
     end
   end

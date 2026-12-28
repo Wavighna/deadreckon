@@ -31,10 +31,13 @@ class InstallFailed(RuntimeError):
     pass
 
 
+def cache_root() -> Path:
+    return Path(os.environ.get("DEADRECKON_CACHE") or os.path.join(
+        os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache"), "deadreckon"))
+
+
 def cache() -> Path:
-    root = os.environ.get("DEADRECKON_CACHE") or os.path.join(
-        os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache"), "deadreckon")
-    return Path(root) / f"ardupilot-{VERSION}"
+    return cache_root() / f"ardupilot-{VERSION}"
 
 
 def sha256(path) -> str:
@@ -45,8 +48,10 @@ def sha256(path) -> str:
     return h.hexdigest()
 
 
-def binary(vehicle: str, say=print) -> Path:
+def binary(vehicle: str, say=print, source=None) -> Path:
     """The simulator for a vehicle, fetched or built the first time."""
+    if source:
+        raise InstallFailed("for your own ArduPilot, build its SITL binary and pass it with --binary")
     name = {"plane": "arduplane", "copter": "arducopter"}[vehicle]
     path = cache() / name
     if path.exists():

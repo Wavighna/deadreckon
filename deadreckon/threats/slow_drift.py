@@ -25,6 +25,18 @@ class OpenSky:
         """(E, N) boolean of epochs where the fix is lost; None means the signal is always present."""
         return None
 
+    # What the parametrised attacks in spec.py can also change. Nothing, here.
+    conditions = {"gust": 1.0, "speed": 0.0, "imu": 1.0}
+
+    def rewind(self, seeds, t):
+        return None
+
+    def extra_noise(self, seeds, t):
+        return None
+
+    def imu_fault(self, seeds, t, dt, dtheta, dv):
+        pass
+
 
 class SlowDrift(OpenSky):
     """A coherent spoofer walks the position away gently enough to pass every innovation gate.

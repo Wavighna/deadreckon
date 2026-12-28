@@ -10,10 +10,10 @@ import numpy as np
 
 from .. import threats
 from ..rng import SIM_VERSION
-from ..sensors import align, gnss, imu
+from ..sensors import Sky, align, counts, erred
 from ..sensors.align import LSB as LSB_ALIGN, SIGMA as ALIGN_SIGMA
 from ..sensors.gnss import LSB_RANGE, LSB_RATE, LSB_SAT_POS, LSB_SAT_VEL
-from ..sensors.imu import LSB_THETA, LSB_V
+from ..sensors.imu import LSB_THETA, LSB_V, TACTICAL
 from ..truth import DT, fly
 from ..types import Align, GeoPoint, Gnss, Imu
 
@@ -54,26 +54,57 @@ class MeasurementLog:
                 yield Gnss(t, prn, pr * LSB_RANGE, prr * LSB_RATE, sp * LSB_SAT_POS, sv * LSB_SAT_VEL)
 
 
+class Flights:
+    """Some seeds flown once under given conditions. Any number of attacks can then be tried on them, which
+    is what makes large campaigns affordable: the flights are the slow part to simulate."""
+
+    def __init__(self, seeds, duration=450.0, conditions=None):
+        how = conditions or threats.OpenSky.conditions
+        self.seeds, self.spec = seeds, TACTICAL.worse(how["imu"])
+        self.truth = truth = fly(seeds, duration, how["gust"], how["speed"])
+        self.epochs = np.arange(GNSS_EVERY, len(truth.t), GNSS_EVERY)
+        self.t = truth.t[self.epochs]
+        self.sky = Sky(seeds, self.t, truth.p[self.epochs], truth.v[self.epochs], truth.home)
+        self.align = align(seeds, truth)
+        self._imu = None
+
+    def imu(self, th):
+        """IMU counts, (T, N, 6), as upset by a threat."""
+        t, dt = self.truth.t[1:], self.truth.t[1] - self.truth.t[0]
+        noise = th.extra_noise(self.seeds, t)
+        if noise is None and self._imu is None:
+            self._imu = erred(self.seeds, self.truth, self.spec)
+        dtheta, dv = (x.copy() for x in (self._imu if noise is None else erred(self.seeds, self.truth, self.spec, noise)))
+        th.imu_fault(self.seeds, t, dt, dtheta, dv)
+        return counts(dtheta, dv)
+
+    def gnss(self, th):
+        """Everything the receiver hears under a threat, as counts: {visible, pr, prr, sat_pos, sat_vel}."""
+        heard = self.sky.heard(th.spoof(self.seeds, self.t))
+        black = th.blackout(self.seeds, self.t)
+        if black is not None:  # a GPS outage: every satellite drops at those epochs
+            heard["visible"][black] = False
+        back = th.rewind(self.seeds, self.t)
+        if back is not None:  # a replay: the receiver hears a genuine recording from earlier
+            e = np.arange(len(self.t))[:, None] - np.rint(back / (self.t[1] - self.t[0])).astype(int)
+            heard = {k: v[e.clip(0), np.arange(len(self.seeds))] for k, v in heard.items()}
+        return heard
+
+    def log(self, i, imu, heard) -> MeasurementLog:
+        epochs = []
+        for e in range(len(self.t)):
+            s = np.flatnonzero(heard["visible"][e, i])
+            epochs.append((s, *(heard[key][e, i, s] for key in ("pr", "prr", "sat_pos", "sat_vel"))))
+        return MeasurementLog(self.truth.home[i], self.align[i], imu[:, i], tuple(epochs))
+
+
 @lru_cache(maxsize=4)
 def simulate(threat: str, seeds: tuple):
     """Returns (logs, truth) for a tuple of seeds, simulated as one batch."""
     th = threats.get(threat)
-    truth = fly(seeds, th.duration)
-    k = np.arange(GNSS_EVERY, len(truth.t), GNSS_EVERY)
-    t = truth.t[k]
-    sky = gnss(seeds, t, truth.p[k], truth.v[k], truth.home, th.spoof(seeds, t))
-    black = th.blackout(seeds, t)
-    if black is not None:  # a GPS outage: every satellite drops at those epochs
-        sky["visible"][black] = False
-    al, im = align(seeds, truth), imu(seeds, truth)
-    logs = []
-    for i in range(len(seeds)):
-        epochs = []
-        for e in range(len(t)):
-            s = np.flatnonzero(sky["visible"][e, i])
-            epochs.append((s, *(sky[key][e, i, s] for key in ("pr", "prr", "sat_pos", "sat_vel"))))
-        logs.append(MeasurementLog(truth.home[i], al[i], im[:, i], tuple(epochs)))
-    return tuple(logs), truth
+    f = Flights(seeds, th.duration, th.conditions)
+    imu, heard = f.imu(th), f.gnss(th)
+    return tuple(f.log(i, imu, heard) for i in range(len(seeds))), f.truth
 
 
 class Env:

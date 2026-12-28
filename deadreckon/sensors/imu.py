@@ -1,7 +1,7 @@
 """IMU errors parameterised the way datasheets do: Allan-variance coefficients."""
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import numpy as np
 
@@ -23,29 +23,42 @@ class ImuSpec:
     tau: float           # correlation time of the in-run bias, s
     scale: float         # scale-factor error, 1 sigma
 
+    def worse(self, times):
+        """The same sensor with every error this many times larger."""
+        if times == 1:
+            return self
+        return replace(self, **{k: getattr(self, k) * times for k in vars(self) if k != "tau"})
+
 
 TACTICAL = ImuSpec(arw=0.1 * DEG / 60, vrw=0.05 / 60, gyro_turn_on=3 * DEG / 3600,
                    accel_turn_on=1e-3 * 9.80665, gyro_inrun=0.7 * DEG / 3600,
                    accel_inrun=5e-5 * 9.80665, tau=300.0, scale=2e-4)
 
 
-def imu_errors(seeds, steps, dt, spec: ImuSpec):
-    """Additive increment errors, each (steps, N, 3)."""
+def imu_errors(seeds, steps, dt, spec: ImuSpec, noise=None):
+    """Additive increment errors, each (steps, N, 3). `noise` optionally multiplies the white part, (steps, N)."""
     out = []
     for name, walk, turn_on, inrun in (("gyro", spec.arw, spec.gyro_turn_on, spec.gyro_inrun),
                                        ("accel", spec.vrw, spec.accel_turn_on, spec.accel_inrun)):
         white = walk * np.sqrt(dt) * normals(seeds, f"{name}-white", (steps, 3))
+        if noise is not None:
+            white = white * noise[..., None]
         const = turn_on * normals(seeds, f"{name}-turn-on", (1, 3))
         wander = gauss_markov(normals(seeds, f"{name}-inrun", (steps, 3)), dt, spec.tau, inrun)
         out.append(white + (const + wander) * dt)
     return out
 
 
-def imu(seeds, truth, spec: ImuSpec = TACTICAL):
-    """Integer counts, (T, N, 6): delta-angle then delta-velocity."""
+def erred(seeds, truth, spec: ImuSpec = TACTICAL, noise=None):
+    """Increments with the sensor's normal errors, before rounding: dtheta and dv, each (T, N, 3)."""
     dt = truth.t[1] - truth.t[0]
-    eg, ea = imu_errors(seeds, len(truth.dv), dt, spec)
+    eg, ea = imu_errors(seeds, len(truth.dv), dt, spec, noise)
     kg = 1 + spec.scale * normals(seeds, "gyro-scale", (1, 3))
     ka = 1 + spec.scale * normals(seeds, "accel-scale", (1, 3))
-    return np.concatenate([np.rint((truth.dtheta * kg + eg) / LSB_THETA),
-                           np.rint((truth.dv * ka + ea) / LSB_V)], -1).astype(np.int64)
+    return truth.dtheta * kg + eg, truth.dv * ka + ea
+
+
+def counts(dtheta, dv):
+    """What the sensor sends: integers, (T, N, 6), delta-angle then delta-velocity."""
+    return np.concatenate([np.rint(dtheta / LSB_THETA), np.rint(dv / LSB_V)], -1).astype(np.int64)
+

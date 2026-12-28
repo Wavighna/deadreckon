@@ -1,4 +1,4 @@
-"""`deadreckon ardupilot`: spoofed flight, control flight, verdict, report."""
+"""`deadreckon ardupilot` and `deadreckon px4`: attacked flight, control flight, verdict, report."""
 from __future__ import annotations
 
 import json
@@ -12,12 +12,34 @@ from dataclasses import asdict
 from pathlib import Path
 
 from .. import __version__
+from ..px4 import analysis as px4_analysis
+from ..px4 import install as px4_install
+from ..px4 import sitl as px4_sitl
 from . import edge, install, report, sitl
 from .analysis import Flight, Stuttered, findings
 
+# Each autopilot supplies: sitl (prepare, fly, VEHICLES, FAULTS, split_params) and install (binary, VERSION).
+STACKS = {"ardupilot": (sitl, install), "px4": (px4_sitl, px4_install)}
 
-def add_arguments(p):
-    p.add_argument("--scenario", default="slow_drift", choices=sorted(sitl.SCENARIOS))
+
+def stack(test):
+    return STACKS[test.get("autopilot", "ardupilot")]
+
+
+def load(test, log):
+    """The flight in a log, as truth, belief and claimed accuracy."""
+    return (px4_analysis.Flight if test.get("autopilot") == "px4" else Flight)(log, test["home"])
+
+
+def supported(autopilot):
+    """The scenarios this autopilot's simulator can produce."""
+    faults = STACKS[autopilot][0].FAULTS
+    return sorted(k for k, v in sitl.SCENARIOS.items() if all(name in faults for name, _ in v.faults))
+
+
+def add_arguments(p, autopilot="ardupilot"):
+    p.set_defaults(autopilot=autopilot)
+    p.add_argument("--scenario", default="slow_drift", choices=supported(autopilot))
     p.add_argument("--vehicle", default="plane", choices=sorted(sitl.VEHICLES))
     p.add_argument("--params", metavar="FILE", help="your aircraft's parameter file; navigation settings are applied")
     p.add_argument("--mission", metavar="FILE", help="your mission, as a QGC WPL 110 waypoint file")
@@ -26,7 +48,10 @@ def add_arguments(p):
     p.add_argument("--find-edge", action="store_true",
                    help="search for the smallest spoof of this scenario that turns navigation unsafe")
     p.add_argument("--repeat", metavar="REPORT", help="fly the test inside a report again and compare")
-    p.add_argument("--binary", metavar="PATH", help="use your own ArduPilot SITL binary")
+    if autopilot == "px4":
+        p.add_argument("--source", metavar="DIR", help="build and test your own PX4-Autopilot source tree")
+    else:
+        p.add_argument("--binary", metavar="PATH", help="use your own ArduPilot SITL binary")
     p.add_argument("--out", default="deadreckon-report", metavar="DIR", help="where to write (default deadreckon-report)")
     p.add_argument("--speedup", type=float, default=os.environ.get("DEADRECKON_SPEEDUP", "20"),
                    help="simulation speed (default 20, or DEADRECKON_SPEEDUP)")
@@ -36,13 +61,13 @@ def add_arguments(p):
 
 def _fly(binary, work, test, scenario):
     """One flight. Repeats it more slowly if the computer could not keep up."""
-    speed = test["speedup"]
+    speed, ap = test["speedup"], stack(test)[0]
     while True:
         shutil.rmtree(work, ignore_errors=True)
-        fingerprint = sitl.prepare(work, test["vehicle"], scenario, test["mission"], test["params"])
-        log = sitl.fly(binary, work, test["vehicle"], test["home"], speed, timeout=600 + 1200 / speed)
+        fingerprint = ap.prepare(work, test["vehicle"], scenario, test["mission"], test["params"])
+        log = ap.fly(binary, work, test["vehicle"], test["home"], speed, timeout=600 + 1200 / speed)
         try:
-            return fingerprint, log, Flight(log, test["home"])
+            return fingerprint, log, load(test, log)
         except Stuttered as why:
             if speed <= 1:
                 raise sitl.SimulationFailed(f"this computer is too busy to fly the test fairly: {why}") from None
@@ -52,8 +77,8 @@ def _fly(binary, work, test, scenario):
 
 def execute(test, binary, out: Path):
     """Flies a test and its control. Returns (spoofed flight, control flight, findings)."""
-    scenario = sitl.Scenario(**{k: tuple(v) if isinstance(v, list) else v for k, v in test["scenario"].items()})
-    quiet = sitl.Scenario(dir=(0.0, 1.0, 0.0), start=scenario.start, duration=scenario.duration, after=scenario.after)
+    scenario = sitl.Scenario.load(test["scenario"])
+    quiet = scenario.quiet()
     work = Path(tempfile.mkdtemp(prefix="deadreckon-"))
     try:
         with ThreadPoolExecutor(2) as pool:
@@ -61,8 +86,8 @@ def execute(test, binary, out: Path):
             b = pool.submit(_fly, binary, work / "control", test, quiet)
             (fingerprint, log, spoofed), (_, _, control) = a.result(), b.result()
         out.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(log, out / "flight.BIN")
-        shutil.copy2(b.result()[1], out / "control.BIN")
+        shutil.copy2(log, out / f"flight{log.suffix}")
+        shutil.copy2(b.result()[1], out / f"control{log.suffix}")
     except sitl.SimulationFailed:
         print(f"Files from the failed flight are in {work}")
         raise
@@ -86,8 +111,7 @@ def find_edge(test, binary, out: Path) -> dict:
         return fingerprint, flight
 
     def fly_control():
-        quiet = sitl.Scenario(dir=(0.0, 1.0, 0.0), start=base.start, duration=base.duration, after=base.after)
-        return _fly(binary, work / "control", test, quiet)[2]
+        return _fly(binary, work / "control", test, base.quiet())[2]
 
     try:
         result = edge.find(test, fly_spoofed, fly_control)
@@ -122,6 +146,8 @@ def compare(old, new):
 
 def main(a) -> int:
     before = None
+    ap, get = STACKS[a.autopilot]
+    own = getattr(a, "binary", None) or getattr(a, "source", None)
     if a.repeat and a.find_edge:
         print("--find-edge and --repeat cannot be used together")
         return 1
@@ -130,28 +156,32 @@ def main(a) -> int:
         test, before = saved["test"], saved["result"]
         # Speed changes wall time only. Timing quality is checked on each replay.
         test["speedup"] = a.speedup
-        if test["ardupilot"] != install.VERSION and not a.binary:
-            print(f"This report used ArduPilot {test['ardupilot']}; this deadreckon installs {install.VERSION}.")
+        theirs = test.get("autopilot", "ardupilot")
+        if theirs != a.autopilot:
+            print(f"This report is about {theirs}; repeat it with: deadreckon {theirs} --repeat {a.repeat}")
+            return 1
+        if report.version(test) != get.VERSION and not own:
+            print(f"This report used version {report.version(test)}; this deadreckon installs {get.VERSION}.")
             return 1
     else:
         params, ignored = {}, {}
         if a.params:
             found = sitl.read_params(Path(a.params).read_text(encoding="utf-8"))
-            params, ignored = sitl.split_params(found)
+            params, ignored = ap.split_params(found)
             if not found:
                 print(f"No parameters found in {a.params}")
                 return 1
             print(f"Applying {len(params)} navigation parameters; leaving out {len(ignored)} about your hardware and tuning"
                   + (": " + ", ".join(sorted(ignored)) if ignored else "") + ".")
         mission = Path(a.mission).read_text(encoding="utf-8") if a.mission else sitl.default_mission(a.vehicle)
-        test = {"vehicle": a.vehicle, "ardupilot": "(own build)" if a.binary else install.VERSION,
+        test = {"vehicle": a.vehicle, "autopilot": a.autopilot, "version": "(own build)" if own else get.VERSION,
                 "scenario_name": a.scenario, "scenario": asdict(sitl.SCENARIOS[a.scenario]), "params": params,
                 "mission": mission, "home": sitl.mission_home(mission) if a.mission else sitl.HOME,
                 "limit": a.limit, "limit_vertical": a.limit_vertical, "speedup": a.speedup,
                 "custom_params": bool(a.params), "custom_mission": bool(a.mission)}
     if not all(math.isfinite(test[k]) and test[k] > 0 for k in ("speedup", "limit", "limit_vertical")):
         raise ValueError("speedup and error limits must be finite and positive")
-    binary = Path(a.binary) if a.binary else install.binary(test["vehicle"])
+    binary = Path(a.binary) if getattr(a, "binary", None) else get.binary(test["vehicle"], source=getattr(a, "source", None))
     if not binary.exists():
         print(f"No simulator at {binary}")
         return 1
@@ -162,7 +192,7 @@ def main(a) -> int:
         if a.scenario not in edge.KNOB:
             print(f"--find-edge does not support the {a.scenario} scenario")
             return 1
-        print(f"Searching for the smallest {a.scenario} that makes {report.NAMES[test['vehicle']]} unsafe...", flush=True)
+        print(f"Searching for the smallest {a.scenario} that makes {report.name(test)} unsafe...", flush=True)
         result = find_edge(test, binary, out)
         print("\n" + edge.describe(result))
         if result["found"]:
@@ -171,7 +201,7 @@ def main(a) -> int:
                 webbrowser.open((out / "report.html").resolve().as_uri())
         return 0
 
-    print(f"Flying {report.NAMES[test['vehicle']]} twice, with and without {test['scenario_name']}...", flush=True)
+    print(f"Flying {report.name(test)} twice, with and without {test['scenario_name']}...", flush=True)
     spoofed, control, result = execute(test, binary, out)
     page = out / "report.html"
     report.write(page, spoofed, control, result, test)
@@ -179,7 +209,7 @@ def main(a) -> int:
 
     head, text = report.verdict(report.title(test), result)
     print(f"\n{head}.\n{text}\n\nReport: {page}")
-    print(f"Raw logs in {out} include the computer name. Share the report instead.")
+    print(f"Raw logs in {out} can include the computer's name. Share the report instead.")
     code = 0
     if before:
         rows = compare(before, result)

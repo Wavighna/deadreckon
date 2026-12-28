@@ -104,7 +104,7 @@ def _swallowed(believed: dict) -> bool:
 
 def _scenario(test):
     from .sitl import Scenario
-    return Scenario(**{k: tuple(v) if isinstance(v, list) else v for k, v in test["scenario"].items()})
+    return Scenario.load(test["scenario"])
 
 
 def describe(edge) -> str:
