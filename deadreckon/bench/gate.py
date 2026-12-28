@@ -287,6 +287,35 @@ deadreckon gate record --estimator YOUR_FILE.py:Class --suite 'SCENARIO' --seed 
                     JS + (PLAYER if shown else ""))
 
 
+def render_one(rec, replays) -> str:
+    """The page for one version on its own."""
+    rows, shown, names = rec["flights"], [], []
+    for r in rows:
+        k = key(r)
+        if k in replays and len(shown) < 20 and sum(n.startswith(r["case"] + "#") for n in names) < 3:
+            names.append(k)
+            shown.append({**replays[k], "unsafe_at": r["unsafe_at_s"], "about": f"worst error {r['worst_m']} m, replay {r['replay_sha256'][:16]}"})
+    a = _side(rows)
+    body = "<div class='cards'>" + "".join(f"<div class='card'><div class='label'>{esc(x)}</div><b>{esc(y)}</b></div>" for x, y in (
+        ("Unsafe", _pct(a["unsafe"])), ("Wrong and sure of it", _pct(a["misled"])), ("Lies detected", _pct(a["detected"])),
+        ("False alarms", _pct(a["false_alarms"])))) + "</div><h2>By scenario</h2>"
+    body += table(["Scenario", "Unsafe", "95% interval", "Wrong and sure of it", "Lies detected", "False alarms", "Median worst error (m)", "Crashed"], [
+        [n, _pct(s["unsafe"]), " to ".join(f"{100 * x:.0f}%" for x in s["unsafe"]["ci95"]), _pct(s["misled"]), _pct(s["detected"]), _pct(s["false_alarms"]),
+         "n/a" if s["median_worst_m"] is None else f"{s['median_worst_m']:.1f}", s["crashed"]]
+        for n, s in ((c, _side([r for r in rows if r["case"] == c])) for c in rec["cases"])])
+    if shown:
+        body += viewer(names, "Replay a failure", "Amber marks the fault. Time zero is take-off.")
+    crashed = [r for r in rows if r["status"] == "crashed"]
+    if crashed:
+        body += "<h2>Crashes</h2>" + table(["Flight", "What it said"], [[key(r), r["reason"][-200:]] for r in crashed[:20]])
+    body += f"""<h2>How it was measured</h2><p>{len(rec['seeds'])} seeds through each scenario. A flight is unsafe when the true horizontal
+error passes {rec['limit_m']:g} m for one second. The estimator ran in its own process and was sent one measurement at a time, never the
+truth, seed or scenario. <strong>These are fast navigation-only simulations, not autopilot flights.</strong></p>
+<details><summary>Versions</summary><pre>{esc(json.dumps({k: v for k, v in rec.items() if k != 'flights'}, indent=1))}</pre></details>"""
+    n = sum(r["unsafe"] for r in rows)
+    return document(f"{n} of {len(rows)} flights became unsafe", "Test", rec["label"], body, {"shown": shown}, JS + (PLAYER if shown else ""))
+
+
 # --- command line
 
 def source_hash(spec):
@@ -324,6 +353,7 @@ def main(a) -> int:
                                  source_hash(a.estimator), cases, seeds, a.limit, _sealed(a.estimator, a.workers),
                                  lambda s: print(s, flush=True))
         save(a.out, rec, replays)
+        (Path(a.out) / "report.html").write_text(render_one(rec, replays), encoding="utf-8")
         print(f"Wrote {a.out}/recording.json ({len(rec['flights'])} navigation-only flights, {rec['wall_s']} s)")
         return 0
     (old, old_replays), (new, new_replays) = load(a.baseline), load(a.candidate)
