@@ -1,0 +1,96 @@
+import copy
+import json
+
+import numpy as np
+import pytest
+
+from deadreckon.bench import gate
+from deadreckon.bench.cli import main
+from deadreckon.bench.seal import EstimatorFailed, Trail
+from deadreckon.env import simulate
+
+SEEDS = ("1", "2", "3")
+
+
+def pretend(offset=0.0, alarm_at=None, crash=()):
+    """An estimator that knows the truth, plus `offset` metres north while the fault is on."""
+    def fly_all(logs):
+        _, truth = simulate(CASE[0], SEEDS)
+        for i in range(len(logs)):
+            if i in crash:
+                yield EstimatorFailed("boom")
+                continue
+            t = (np.arange(2250) + 1) * 0.2
+            p = truth.p[10::10, i].copy()
+            p[(t > 200) & (t < 210), 0] += offset
+            flags = np.where(t >= alarm_at, 3, 0) if alarm_at else np.zeros(2250, int)
+            yield Trail(t, p, np.tile([1.0, 0, 0, 0], (2250, 1)), np.tile(np.eye(3) * 25, (2250, 1, 1)), flags)
+    return fly_all
+
+
+CASE = ["slow_drift"]
+
+
+def record(label="x", **kw):
+    return gate.recording(label, label, None, CASE, SEEDS, 50.0, pretend(**kw))
+
+
+def test_judge_measures_the_true_error():
+    rec, replays = record(offset=80.0)
+    r = rec["flights"][0]
+    assert r["unsafe"] and r["unsafe_at_s"] == pytest.approx(200.2) and r["worst_m"] == pytest.approx(80, abs=0.01)
+    assert r["worst_before_m"] < 0.01 and r["end_m"] < 0.01 and len(replays) == 3
+    assert not record(offset=49.0)[0]["flights"][0]["unsafe"] and not record(offset=49.0)[1]
+
+
+def test_detection_and_false_alarms():
+    late, early = record(alarm_at=180)[0]["flights"][0], record(alarm_at=20)[0]["flights"][0]
+    assert late["detection"] == "detected" and late["latency_s"] > 0 and not late["false_alarm"]
+    assert early["detection"] == "alarmed_before_onset" and early["false_alarm"]
+
+
+def test_new_and_fixed_failures_are_named():
+    good, bad = record("good")[0], record("bad", offset=80)[0]
+    worse, better = gate.compare(good, bad), gate.compare(bad, good)
+    assert worse["overall"]["introduced"] == [f"slow_drift#{s}" for s in SEEDS] and not worse["overall"]["fixed"]
+    assert better["overall"]["fixed"] == worse["overall"]["introduced"] and not better["overall"]["introduced"]
+    assert worse["overall"]["unsafe_change"]["mean"] == 1 and worse["overall"]["unsafe_change"]["p_mcnemar"] == 0.25
+
+
+def test_a_crash_is_a_failure():
+    c = gate.compare(record()[0], record(crash={1})[0])
+    assert c["overall"]["introduced"] == ["slow_drift#2"] and c["overall"]["candidate"]["crashed"] == 1
+
+
+def test_only_like_is_compared_with_like():
+    a = record()[0]
+    for change in ({"sim_version": "0"}, {"limit_m": 10.0}, {"kind": "autopilot"}, {"flights": a["flights"][:2]}):
+        with pytest.raises(ValueError):
+            gate.compare(a, {**a, **change})
+    b = copy.deepcopy(a)
+    b["flights"][0]["replay_sha256"] = "0" * 64
+    with pytest.raises(ValueError, match="different measurements"):
+        gate.compare(a, b)
+
+
+def test_mcnemar_exact():
+    assert gate.mcnemar(0, 0) == 1 and gate.mcnemar(3, 3) == 1
+    assert gate.mcnemar(0, 6) == pytest.approx(2 / 64) and gate.mcnemar(10, 1) == pytest.approx(2 * 12 / 2048)
+
+
+def test_report_is_offline_and_escapes_names():
+    old, new = record("<b>old")[0], record("new", offset=80)
+    page = gate.render(gate.compare(old, new[0]), old, new[0], {}, new[1])
+    assert "<b>old" not in page and "http-equiv" in page and "3 flights that used to be safe now fail" in page
+
+
+def test_command_line_fails_on_a_new_unsafe_flight(tmp_path, capsys):
+    one = ["--suite", "altitude:speed=0.5", "--seed", "200001", "--runs", "1"]
+    for name in ("loose_ekf", "monitored_ekf"):
+        assert main(["gate", "record", "--estimator", name, *one, "--out", str(tmp_path / name)]) == 0
+    a, b = str(tmp_path / "loose_ekf"), str(tmp_path / "monitored_ekf")
+    assert main(["gate", "compare", a, b, "--out", str(tmp_path / "c")]) == gate.NEW_FAILURE
+    assert main(["gate", "compare", a, b, "--out", str(tmp_path / "c"), "--allow-new-failures"]) == 0
+    assert main(["gate", "compare", b, a, "--out", str(tmp_path / "d")]) == 0
+    assert list(json.loads((tmp_path / "c" / "new-failures.json").read_text())) == ["altitude:speed=0.5#200001"]
+    assert main(["gate", "compare", a, str(tmp_path / "nothing"), "--out", str(tmp_path / "e")]) == 1
