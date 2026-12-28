@@ -22,7 +22,7 @@ def fake_flight(drift=0.0, messages=(), t_end=390, spoof=(90.0, 330.0), ratio=0.
     lie = drift * np.where(on, t - spoof[0], 0)
     return SimpleNamespace(t=t, truth=truth, belief=truth + np.stack([0 * t, lie, 0 * t], -1), miss=np.abs(lie),
                            miss_up=0 * t, claim=0 * t + claim, ratio=0 * t + ratio, var=np.ones((len(t), 3)) * 0.04,
-                           spoof=spoof, messages=list(messages), q_truth=np.tile([1.0, 0, 0, 0], (len(t), 1)))
+                           spoof=spoof, lost=None, messages=list(messages), q_truth=np.tile([1.0, 0, 0, 0], (len(t), 1)))
 
 
 def test_dataflash_reader(tmp_path):
@@ -114,6 +114,16 @@ def test_missing_flight_marker_requires_a_retry(monkeypatch):
     monkeypatch.setattr(analysis, "read", lambda *args: data)
     with pytest.raises(analysis.Stuttered, match="flying"):
         analysis.Flight("incomplete", sitl.HOME)
+
+
+def test_a_position_the_autopilot_disowns_is_not_scored_as_wrong():
+    f = fake_flight(drift=1.0)
+    f.lost = f.t >= 100  # 10 s in, when it is 10 m off
+    r = analysis.findings(f, fake_flight(), 50, 20)
+    assert r["unsafe_at"] is None and r["position_lost_at"] == pytest.approx(100, abs=.3) and r["worst_error_m"] < 11
+    assert report.verdict("It", r)[0] == "The autopilot gave up its position"
+    f.miss_up = np.where(f.t > 150, 30.0, 0)  # its altitude is still its own claim
+    assert analysis.findings(f, fake_flight(), 50, 20)["unsafe_at"] == pytest.approx(150, abs=.5)
 
 
 def test_computer_name_never_reaches_a_report():

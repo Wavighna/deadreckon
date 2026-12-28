@@ -74,7 +74,7 @@ def record(name, label, cases, seeds, limit=50.0, repeats=3, workers=2, params=N
             pick = side[len(side) // 2]
             r, f = results[pick], got[pick]
             on = f.spoof[0]
-            after = f.t > f.spoof[1]
+            after = (f.t > f.spoof[1]) & ~f.lost
             lied, noticed = bool(LIES & set(case.replace(":", "+").split("+"))), r["noticed_after_s"]
             row.update(status="flown", unsafe=2 * bad > len(got), misled=r["misled"], repeats_unsafe=bad,
                        unsafe_at_s=None if r["unsafe_after_s"] is None else round(on + r["unsafe_after_s"], 1),
@@ -82,7 +82,7 @@ def record(name, label, cases, seeds, limit=50.0, repeats=3, workers=2, params=N
                        worst_after_m=round(float(f.miss[after].max()), 2) if after.any() else None, end_m=round(float(f.miss[-1]), 2),
                        worst_m_of_each=[x["worst_error_m"] for x in results], came_down_at_s=r["came_down_at"],
                        detection=("detected" if noticed is not None else "missed") if lied else None, latency_s=noticed if lied else None,
-                       noticed_after_s=noticed, false_alarm=case == "open_sky" and noticed is not None)
+                       noticed_after_s=noticed, position_lost_after_s=r["position_lost_after_s"], false_alarm=case == "open_sky" and noticed is not None)
             mine.append(row)
             if row["unsafe"]:
                 replays[key(row)] = _shown(f)

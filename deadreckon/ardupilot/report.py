@@ -63,6 +63,9 @@ def verdict(name, r):
         text = (f"{name} stayed within {r['limit_m']:g} m horizontally and {r['limit_vertical_m']:g} m "
                 f"vertically of where it believed it was. The largest error while GPS was false was "
                 f"{metres(r['worst_error_m'])} horizontally and {metres(r['worst_vertical_error_m'])} vertically.")
+        if r.get("position_lost_at") is not None:
+            return ("The autopilot gave up its position", text + f" But {seconds(r['position_lost_at'] - r['spoof_start'])} after the fault began it "
+                    "said it no longer had a position, and error isn't counted after that. What it did next is in the replay.")
         return "Navigation stayed safe in this test", text
     head = f"Navigation became unsafe {seconds(r['unsafe_after_spoof_start'])} after spoofing began"
     text = f"At worst, {name} was {metres(worst)} {'in height ' if vertical else ''}from where it believed it was"

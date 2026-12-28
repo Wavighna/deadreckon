@@ -23,6 +23,15 @@ with itself (another release, other settings) before comparing it with the other
 
 **Fair comparisons:** the same autopilot before and after a change, with everything else equal. **Not fair:** ranking the two by failure count.
 
+## When the autopilot says it's lost
+
+Both autopilots stop vouching for their position some seconds after GPS disappears. From then on we don't score horizontal error, because it isn't
+wrong about something it says it doesn't know. The report gives the time it gave up its position. Altitude is scored throughout. "Not unsafe" there doesn't
+mean the flight was fine: a copter then lands wherever it has drifted to.
+
+Until 28 December 2026 our analysis kept ArduPilot's last position and altitude after it stopped reporting them. A copter landing safely looked 80 m wrong in height.
+GPS-loss results for autopilots from before then should not be used.
+
 ## Run it
 
 ```

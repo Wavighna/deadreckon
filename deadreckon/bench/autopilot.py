@@ -133,12 +133,16 @@ def outcome(f, control, s, limits=Limits()):
     n = len(f.t)
     P = np.zeros((n, 1, 3, 3))
     P[:, 0, [0, 1, 2], [0, 1, 2]] = f.var
+    lost = np.zeros(n, bool) if f.lost is None else f.lost
+    belief = f.belief.copy()
+    belief[lost, :2] = f.truth[lost, :2]  # it can't be wrong about a position it says it doesn't have
     # Off means the attack's planned end, even if the aircraft came down before it.
     on, off = f.spoof
     edges = np.array([[0.0, on, off, f.t[-1]]])
-    r = judge(f.t, f.belief[:, None], P, np.zeros((n, 1), int), f.truth[:, None], edges, limits)[0]
+    r = judge(f.t, belief[:, None], P, np.zeros((n, 1), int), f.truth[:, None], edges, limits)[0]
     more = findings(f, control, limits.across, limits.up, s)
     r.pop("false_alarm")
+    r["position_lost_after_s"] = None if more["position_lost_at"] is None else round(more["position_lost_at"] - on, 1)
     r["noticed_after_s"] = round(more["noticed_at"] - on, 1) if more["noticed_during_spoof"] else None
     r.update(came_down_at=more["came_down_at"], believed_fraction=more["believed_fraction"],
              off_route_m=round(more["furthest_off_route_m"], 1), fingerprint=f.fingerprint)

@@ -8,7 +8,7 @@ import numpy as np
 from .. import geo
 from .dflog import read
 
-WANTED = {"SIM", "POS", "XKF4", "XKV1", "MSG", "DRSP", "DSF"}
+WANTED = {"SIM", "POS", "XKF1", "XKF4", "XKV1", "MSG", "DRSP", "DSF"}
 HZ = 5
 HOLD = 1.0       # s an error must last to count
 CHI2_95 = 5.991  # chi-square, 2 degrees of freedom
@@ -41,7 +41,11 @@ def check_timing(d, start, end):
 
 
 class Flight:
-    """Truth, belief and claimed accuracy on one 5 Hz clock that starts when the aircraft is flying."""
+    """Truth, belief and claimed accuracy on one 5 Hz clock that starts when the aircraft is flying.
+
+    `lost` is True where the autopilot says it has no position. It can't be wrong about a position it disowns, so
+    horizontal error isn't scored there; `belief` keeps the last one it gave. Altitude is known and scored throughout."""
+    lost = None
 
     def __init__(self, log, home):
         d = read(log, WANTED)
@@ -88,12 +92,40 @@ class Flight:
         n = np.searchsorted(clock("XKF4", main), t, side="right").clip(1, main.sum()) - 1
         self.ratio = np.maximum(x["SP"][main][n], x["SV"][main][n]).astype(float)
 
+        self._fill_gaps(d, clock, x, main)
         m = clock("MSG")
         self.messages = [(float(a), str(b)) for a, b in zip(m, text) if a >= 0 and (WORTH.search(b) or is_doubt(b))]
+        if self.lost.any():
+            self.messages.append((float(t[np.argmax(self.lost)]), "Autopilot stopped reporting a position: position lost"))
+            self.messages.sort()
         s = clock("DRSP")
         on = d["DRSP"]["On"].astype(bool)
         self.spoof = (float(s[on][0]), float(s[on][-1])) if on.any() else None
         self._errors()
+
+    def _fill_gaps(self, d, clock, x, main):
+        """ArduPilot stops logging POS once it has no position. Holding the last one would invent an error."""
+        t, sent = self.t, clock("POS")
+        last = np.searchsorted(sent, t, side="right") - 1
+        self.lost = t - sent[last.clip(0)] > 1.0
+        if not self.lost.any():
+            return
+        e = d["XKF1"]
+        chosen = x["PI"][main][np.searchsorted(clock("XKF4", main), t, side="right").clip(1, main.sum()) - 1]
+        for core in np.unique(chosen[self.lost]):
+            rows, now = e["C"] == core, self.lost & (chosen == core)
+            if not rows.any():
+                raise Stuttered(f"the log has no estimate from filter {core}")
+            down = lambda when: np.interp(when, clock("XKF1", rows), e["PD"][rows].astype(float))
+            began = sent[last[now]]
+            self.belief[now, 2] = np.interp(began, t, self.belief[:, 2]) + down(t[now]) - down(began)
+        self._freeze()
+
+    def _freeze(self):
+        """Keeps the last position the autopilot vouched for."""
+        for k in np.flatnonzero(self.lost):
+            if k:
+                self.belief[k, :2] = self.belief[k - 1, :2]
 
     def _errors(self):
         err = self.belief - self.truth
@@ -130,15 +162,18 @@ def findings(f: Flight, control: Flight, limit: float, limit_up: float, scenario
         raise Stuttered("the flight ended before the attack began")
     t, (on, off) = f.t, f.spoof
     during, after = (t >= on) & (t <= off), t > off
-    unsafe = first_lasting(t, (t >= on) & ((f.miss > limit) | (f.miss_up > limit_up)))
+    lost = np.zeros(len(t), bool) if f.lost is None else f.lost
+    miss = np.where(lost, 0, f.miss)
+    unsafe = first_lasting(t, (t >= on) & ((miss > limit) | (f.miss_up > limit_up)))
     doubts = sorted([a for a, m in f.messages if a >= on and is_doubt(m)]
                     + [x for x in [first_lasting(t, (t >= on) & (f.ratio >= 1))] if x is not None])
     noticed = doubts[0] if doubts else None
-    bad_after = after & ((f.miss > limit) | (f.miss_up > limit_up))
+    bad_after = after & ((miss > limit) | (f.miss_up > limit_up))
     safe_again = None
     if unsafe is not None and not bad_after[-HZ:].any():
         safe_again = float(t[np.flatnonzero(bad_after)[-1] + 1]) if bad_after.any() else off
-    worst = int(np.argmax(np.where(during, np.maximum(f.miss / limit, f.miss_up / limit_up), -1)))
+    worst = int(np.argmax(np.where(during, np.maximum(miss / limit, f.miss_up / limit_up), -1)))
+    gone = lost & (t >= on)
     off_route = distance_to_path(f.truth, control.truth)
     believed = None
     if scenario is not None:  # over the last quarter of the spoof, once any transient has settled
@@ -155,8 +190,9 @@ def findings(f: Flight, control: Flight, limit: float, limit_up: float, scenario
         "noticed_during_spoof": noticed is not None and noticed <= off,
         "spoof_start": on, "spoof_end": off, "safe_again_at": safe_again,
         "worst_at": float(t[worst]),
-        "worst_error_m": float(f.miss[worst]), "worst_vertical_error_m": float(f.miss_up[worst]),
+        "worst_error_m": float(miss[worst]), "worst_vertical_error_m": float(f.miss_up[worst]),
         "claimed_95_at_worst_m": float(f.claim[worst]),
+        "position_lost_at": float(t[np.argmax(gone)]) if gone.any() else None,
         "highest_test_ratio_during_spoof": float(f.ratio[during].max()),
         "furthest_off_route_m": float(off_route[during].max()),
         "control_worst_error_m": float(control.miss.max()),
