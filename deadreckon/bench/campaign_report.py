@@ -12,8 +12,11 @@ from pathlib import Path
 import numpy as np
 
 from .. import threats
+from ..reporting import PLAYER, document, esc, table, viewer
 from ..rng import Stream
 from . import campaign, mix, verdict
+from .gate import JS
+from .hunt import wilson
 from .campaign import FAULTS, FILTERS, FLAGS, NUMBERS, code_hash, finished, lies
 
 # --- replaying a sample the slow way
@@ -85,6 +88,12 @@ def _bits(rows, k):
     return np.array([[c == "1" for c in r[k]] for r in rows])  # (blocks, runs)
 
 
+def _interval(k, n, draws):
+    if k.sum() in (0, n.sum()):  # resampling says "0 to 0" here; treat each block as one trial instead
+        return list(wilson(0 if k.sum() == 0 else len(n), len(n)))
+    return [float(q) for q in np.percentile(draws, [2.5, 97.5])] if draws is not None else None
+
+
 def _share(x, use):
     """A rate over the runs in `use`, with an interval that resamples blocks. Both are (blocks, runs)."""
     n, k = use.sum(1), (x & use).sum(1)
@@ -95,7 +104,7 @@ def _share(x, use):
     rng = np.random.default_rng(0)
     draws = [(lambda i: k[i].sum() / n[i].sum())(rng.integers(0, len(n), len(n))) for _ in range(400)] if len(n) > 1 else None
     return {"count": int(k.sum()), "runs": int(n.sum()), "blocks": int(len(n)), "rate": float(k.sum() / n.sum()),
-            "ci95": [float(q) for q in np.percentile(draws, [2.5, 97.5])] if draws else None}
+            "ci95": _interval(k, n, draws)}
 
 
 def summarise(m, rows):
@@ -138,7 +147,185 @@ def summarise(m, rows):
             "simulated_flight_hours": round(len(rows) * campaign.RUNS * 450 / 3600), "code_sha256": m["code_sha256"],
             "sim_version": m["sim_version"], "blocks_sha256": hashlib.sha256("".join(
                 json.dumps({k: v for k, v in r.items() if k not in ("cpu_s", "wall_s")}, separators=(",", ":"), sort_keys=True)
-                for r in rows).encode()).hexdigest(), "filters": out}
+                for r in rows).encode()).hexdigest(), "filters": out, "by_strength": by_strength(rows)}
+
+
+def by_strength(rows, points=8):
+    """Unsafe share against one fault's strength, for flights whose clean control stayed safe. Single faults only."""
+    unsafe, out = _bits(rows, "unsafe"), {}
+    for family, (setting, _) in STRENGTH.items():
+        got = {}
+        for b, r in enumerate(rows):
+            for s, text in enumerate(r["scenarios"][1:], 1):
+                parts = threats.get(text).parts
+                if set(parts) - {"flight"} != {family}:
+                    continue
+                n = campaign.SEEDS
+                use = ~unsafe[b, :n]
+                if use.any():
+                    got.setdefault(r["filter"], []).append((abs(parts[family][setting]), int((unsafe[b, s * n:(s + 1) * n] & use).sum()), int(use.sum())))
+        lines = {}
+        for f, x in got.items():
+            x = np.array(sorted(x), float)
+            if len(x) < 5 * points:
+                continue
+            lines[f] = []
+            for part in np.array_split(x, points):
+                rate = _share_of(part[:, 1], part[:, 2])
+                lines[f].append({"from": float(part[0, 0]), "to": float(part[-1, 0]), "middle": float(np.median(part[:, 0])), **rate})
+        if lines:
+            out[family] = lines
+    return out
+
+
+def _share_of(k, n):
+    rng = np.random.default_rng(0)
+    i = rng.integers(0, len(n), (400, len(n)))
+    draws = k[i].sum(1) / n[i].sum(1)
+    return {"count": int(k.sum()), "runs": int(n.sum()), "scenarios": len(n), "rate": float(k.sum() / n.sum()),
+            "ci95": _interval(k, n, draws)}
+
+
+# --- examples anyone can fly again
+
+def examples(m, rows, out, say=print):
+    """One failing run per filter and single fault, drawn at random, flown again and saved for `deadreckon reproduce`."""
+    from ..env import simulate
+    from . import cases
+    from .gate import replay
+    from .judge import Limits
+    from .seal import drive
+    limits = Limits(m["limit_m"], 1e9)  # the campaign judges horizontal error only
+    order, seen, shown = Stream(m["name"], "examples").uniform((len(rows),)), set(), []
+    folder = Path(out) / "cases"
+    folder.mkdir(exist_ok=True)
+    for i in np.argsort(order):
+        r = rows[i]
+        if r["filter"] == "dead_reckoning":
+            continue
+        for s, text in enumerate(r["scenarios"][1:], 1):
+            fault = set(threats.get(text).parts) - {"flight"}
+            k = (r["filter"], *fault)
+            if len(fault) > 1 or k in seen:
+                continue
+            n = campaign.SEEDS
+            bad = [j for j in range(n) if r["unsafe"][s * n + j] == "1" and r["unsafe"][j] == "0"]
+            if not bad:
+                continue
+            seed = f"{m['name']}/{r['block']}/{bad[0]}"
+            result, digest = cases.sealed(r["filter"], text, seed, limits)
+            if not result["unsafe"]:  # it became unsafe only after the fault had ended, which a case file can't say
+                continue
+            control, _ = cases.sealed(r["filter"], r["scenarios"][0], seed, limits)
+            seen.add(k)
+            file = cases.make(r["filter"], text, seed, {}, result, control, limits, "misled" if result["misled"] else "unsafe",
+                              note=f"Drawn at random from the failures of campaign {m['name']}, block {r['block']}")
+            file["replay_sha256"], name = digest, f"{r['filter']}-{'-'.join(fault)}.json"
+            (folder / name).write_text(json.dumps(file, indent=1) + "\n", encoding="utf-8")
+            (log,), truth = simulate(text, (seed,))
+            edges = threats.get(text).phases((seed,))[0]
+            shown.append({"name": f"{LABEL[r['filter']]}: {NAMES[next(iter(fault))]}", "case": name, "text": text, "seed": seed,
+                          "unsafe_at": float(edges[1]) + result["unsafe_after_s"], "worst_m": result["worst_error_m"],
+                          **replay(drive(r["filter"], log), truth.t, truth.p[:, 0], edges)})
+            say(f"  {name}: {result['worst_error_m']:g} m")
+    return sorted(shown, key=lambda x: x["name"])
+
+
+# --- the page
+
+STRENGTH = {"jump": ("size", "Jump size (m)"), "drift": ("speed", "Top drift speed (m/s)"), "replay": ("delay", "Replay delay (s)"),
+            "loss": ("lost", "Seconds lost at a time"), "altitude": ("speed", "Climb or sink (m/s)"), "gyro_bias": ("size", "Gyro bias (deg/h)"),
+            "accel_bias": ("size", "Accelerometer bias (mg)"), "gyro_scale": ("size", "Gyro scale error (ppm)"),
+            "imu_noise": ("times", "IMU noise (times normal)")}
+NAMES = {"drift": "gradual spoof", "jump": "sudden jump", "replay": "replayed signal", "loss": "GPS loss", "altitude": "altitude spoof",
+         "gyro_bias": "gyro bias", "accel_bias": "accelerometer bias", "gyro_scale": "gyro scale error", "gyro_stuck": "gyro stuck",
+         "imu_noise": "IMU vibration", "combined": "two or three at once", "control": "nothing wrong",
+         "control, IMU worse than its datasheet": "nothing wrong, but a poor IMU"}
+LABEL = {"monitored_ekf": "monitored EKF", "loose_ekf": "standard EKF", "dead_reckoning": "no GPS at all"}
+COLOR = {"monitored_ekf": "#2a78d6", "loose_ekf": "#eb6834"}
+
+
+_cap = lambda text: text[0].upper() + text[1:]
+
+
+def _plain(v):
+    return f"{float(f'{v:.2g}'):,g}"
+
+
+def _chart(family, lines):
+    """Unsafe share against strength, log scale across, one line per filter with its interval as a band."""
+    lines = {f: x for f, x in lines.items() if f in COLOR}
+    if not lines:
+        return ""
+    w, h, left, right, top, base = 340, 210, 40, 330, 14, 166
+    lo, hi = (g(p["middle"] for x in lines.values() for p in x) for g in (min, max))
+    lo = max(lo, hi / 1e4)
+    X = lambda v: left + (right - left) * np.log(max(v, lo) / lo) / np.log(hi / lo)
+    Y = lambda r: base - (base - top) * r
+    out = [f"<line x1='{left}' x2='{right}' y1='{Y(r):.1f}' y2='{Y(r):.1f}' stroke='#dfe6e3'/><text x='{left - 6}' y='{Y(r) + 4:.1f}' text-anchor='end'>{r:.0%}</text>" for r in (0, 0.5, 1)]
+    for v in (lo, float(np.sqrt(lo * hi)), hi):
+        out.append(f"<text x='{X(v):.1f}' y='{base + 17}' text-anchor='{'start' if v == lo else 'end' if v == hi else 'middle'}'>{_plain(v)}</text>")
+    for f, x in lines.items():
+        band = " ".join(f"{X(p['middle']):.1f},{Y(p['ci95'][1]):.1f}" for p in x) + " " + " ".join(f"{X(p['middle']):.1f},{Y(p['ci95'][0]):.1f}" for p in reversed(x))
+        out.append(f"<polygon points='{band}' fill='{COLOR[f]}' opacity='.16'/>")
+        line = " ".join(f"{X(p['middle']):.1f},{Y(p['rate']):.1f}" for p in x)
+        out.append(f"<polyline points='{line}' fill='none' stroke='{COLOR[f]}' stroke-width='2'/>")
+        for p in x:
+            out.append(f"<circle cx='{X(p['middle']):.1f}' cy='{Y(p['rate']):.1f}' r='4' fill='{COLOR[f]}' stroke='#fff' stroke-width='1.5'>"
+                       f"<title>{LABEL[f]}, {p['from']:.3g} to {p['to']:.3g}: {p['rate']:.1%} unsafe ({p['ci95'][0]:.0%} to {p['ci95'][1]:.0%}), {p['runs']:,} runs</title></circle>")
+    return (f"<figure class='plot' style='margin:0'><h3>{esc(_cap(NAMES[family]))}</h3><svg viewBox='0 0 {w} {h}' role='img' aria-label='Share unsafe against {esc(STRENGTH[family][1])}' "
+            f"style='font-size:12px;fill:#46615f'>{''.join(out)}<text x='{(left + right) / 2}' y='{h - 8}' text-anchor='middle'>{esc(STRENGTH[family][1])}</text></svg></figure>")
+
+
+def page(s, x, shown, m) -> str:
+    """The whole campaign on one page. `x` is replayed.json, or None if nothing was replayed."""
+    pct = lambda r: "n/a" if r["rate"] is None else f"{100 * r['rate']:.1f}%" + (f" ({100 * r['ci95'][0]:.1f} to {100 * r['ci95'][1]:.1f})" if r["ci95"] else "")
+    first = m["sessions"][0]
+    using = [k for f, d in s["filters"].items() if f != "dead_reckoning" for k in d["kinds"].values()]
+    bad, sure = (sum(k[what]["count"] for k in using) for what in ("unsafe", "misled"))
+    body = "<div class='cards'>" + "".join(f"<div class='card'><div class='label'>{a}</div><b>{b}</b></div>" for a, b in (
+        ("Runs flown", f"{s['runs']:,}"), ("Unsafe, of those using GPS", f"{bad:,}"), ("Unsafe and sure of it", f"{sure:,}"), ("Distinct flights", f"{s['seeds']:,}"))) + "</div>"
+    body += """<p><strong>These are fast navigation-only simulations. None is an autopilot flight.</strong> Each run is one reference filter, on one simulated flight, with
+one set of faults. The faults are drawn from ranges we chose, so the totals above say how hard the test was, not how often aircraft fail.</p>"""
+    body += "<h2>How strong does a fault have to be?</h2><p>Share of flights that became unsafe, among those that were safe without the fault. Bands are 95% intervals. " + " ".join(
+        f"<span style='white-space:nowrap'><svg viewBox='0 0 24 10' style='display:inline;width:24px;margin:0'><line x1='0' x2='24' y1='5' y2='5' stroke='{c}' stroke-width='3'/></svg> {LABEL[f]}</span>" for f, c in COLOR.items())
+    body += "</p><div style='display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px'>" + "".join(_chart(f, line) for f, line in s["by_strength"].items()) + "</div>"
+    body += "<p class='small'>Other settings, such as heading and fault length, vary along each line, so this is not a safe limit for any one attack.</p>"
+    body += "<style>th{white-space:normal;vertical-align:bottom}</style>"
+    for f, d in s["filters"].items():
+        if f == "dead_reckoning":
+            body += f"<h2>No GPS at all</h2><p>{d['runs']:,} runs navigated by the IMU alone, as a yardstick. {pct(d['all_faults']['unsafe'])} became unsafe, as expected over 450 seconds.</p>"
+            continue
+        body += f"<h2>{esc(_cap(LABEL[f]))}</h2><p>{d['runs']:,} runs of <code>{f}</code>.</p>" + table(
+            ["Fault", "Runs", "Unsafe (95% interval)", "Unsafe, though safe without the fault", "Unsafe and sure of it", "Lies detected", "Median delay (s)", "Median worst error (m)"],
+            [[NAMES[k], f"{v['unsafe']['runs']:,}", pct(v["unsafe"]), "n/a" if k.startswith("control") else pct(v["unsafe_though_control_was_safe"]), pct(v["misled"]),
+              pct(v["detected"]) if v["detected"]["runs"] else "n/a", "n/a" if v["median_detection_delay_s"] is None else f"{v['median_detection_delay_s']:.0f}", f"{v['worst_error_m']['p50']:g}"]
+             for k, v in d["kinds"].items()])
+    if shown:
+        body += viewer([e["name"] for e in shown], "Replay a failure", "One failure per filter and fault, drawn at random. Amber marks the fault. Time zero is take-off.")
+        body += "<h2>Fly one yourself</h2><p>Each has a case file that repeats it and says whether the result matches, within 1 cm and 0.2 s.</p><pre>deadreckon reproduce cases/" + esc(shown[0]["case"]) + "</pre>"
+        body += table(["Case file", "Scenario", "Worst error (m)"], [[e["case"], e["text"], f"{e['worst_m']:g}"] for e in shown])
+    if x:
+        body += f"""<h2>Checked independently</h2><p>{x['failures_replayed']} failures and {x['safe_runs_replayed']} safe runs, drawn at random, were flown again one at a time, through the separate-process path
+that never shows a filter the truth. <strong>{x['agreed']} of {len(x['runs'])} agreed</strong> on the verdict and on the worst error to {x['tolerance_m']} m. {x['hashes_checked']} also had a replay hash recorded during the
+campaign; {sum(r['hash_matches'] is True for r in x['runs'])} matched.</p>"""
+    body += f"""<h2>What it cost</h2>""" + table(["Measured", ""], [
+        ["Computer", f"{first['cpu']}, {first['cores']} cores, {first['memory_gb']} GB, {first['workers']} workers, {first['system']}, Python {first['python']}, NumPy {first['numpy']}"], ["Wall time", f"{s['wall_hours']:.2f} h in {len(s['sessions'])} session{'s' * (len(s['sessions']) != 1)}"],
+        ["CPU time", f"{s['cpu_hours']:.1f} h, {1000 * s['cpu_s_per_run']:.0f} ms a run"], ["Simulated flight time", f"{s['simulated_flight_hours']:,} h"], ["Cloud cost", "none: run on one laptop. Electricity was not measured"]])
+    body += f"""<h2>Method</h2><p>Runs come in blocks of {campaign.RUNS}: {campaign.SEEDS} flights under one set of conditions, each flown clean and with {campaign.FAULTS} random faults, by one filter. Blocks are
+the independent unit, so intervals resample blocks. A run is unsafe when the true horizontal error passes {s['limit_m']:g} m for a second, at any time. "Sure of it" means the filter's own 95% radius was
+then inside that limit. Five blocks in ten fly the monitored EKF, four the standard EKF, one no GPS.</p>
+<p>The draw ranges are in <code>deadreckon/bench/mix.py</code> and were fixed before the run.</p>
+<h2>What this does not show</h2><ul><li>How often any of this happens to real aircraft, or how PX4 or ArduPilot would behave.</li>
+<li>Behaviour outside the drawn ranges, on other routes, or with an IMU below tactical grade. Real small-autopilot IMUs are worse: see docs/reality-check.md.</li>
+<li>These two filters are teaching references, not products.</li><li>With this many comparisons, some intervals will miss.</li></ul>
+<h2>Repeat it</h2><pre>deadreckon campaign run --out big --runs {s['runs']} --name {esc(s['name'])}
+deadreckon campaign verify --out big
+deadreckon campaign report --out big</pre><p>Results fingerprint: <code>{s['blocks_sha256']}</code>. Simulator code: <code>{s['code_sha256']}</code>, version {s['sim_version']}.</p>"""
+    for e in shown:
+        e["about"] = f"{e['text']}, seed {e['seed']}, worst error {e['worst_m']} m"
+    return document(f"{s['runs']:,} runs through failing GPS and sensors", "Campaign", f"Where two navigation filters break, and how sure they are when they do.",
+                    body, {"shown": shown}, JS + (PLAYER if shown else ""))
 
 
 # --- command line
@@ -155,7 +342,7 @@ def add_arguments(p):
     v.add_argument("--failures", type=int, default=300)
     v.add_argument("--safe", type=int, default=100)
     v.add_argument("--workers", type=int)
-    s = sub.add_parser("report", help="write summary.json")
+    s = sub.add_parser("report", help="write report.html, summary.json and a case file per kind of failure")
     for q in (r, v, s):
         q.add_argument("--out", required=True, metavar="DIR")
 
@@ -169,7 +356,10 @@ def main(a) -> int:
     if a.step == "verify":
         return 1 if verify(a.out, a.failures, a.safe, a.workers)["disagreed"] else 0
     out = Path(a.out)
-    s = summarise(json.loads((out / "campaign.json").read_text(encoding="utf-8")), finished(out))
+    m, rows = json.loads((out / "campaign.json").read_text(encoding="utf-8")), sorted(finished(out), key=lambda r: r["block"])
+    s = summarise(m, rows)
     (out / "summary.json").write_text(json.dumps(s, indent=1) + "\n", encoding="utf-8")
-    print(f"{s['runs']:,} navigation-only runs, {s['unsafe']:,} unsafe, {s['cpu_hours']} CPU hours. Wrote {out / 'summary.json'}")
+    x = json.loads((out / "replayed.json").read_text(encoding="utf-8")) if (out / "replayed.json").exists() else None
+    (out / "report.html").write_text(page(s, x, examples(m, rows, out), m), encoding="utf-8")
+    print(f"{s['runs']:,} navigation-only runs, {s['unsafe']:,} unsafe, {s['cpu_hours']} CPU hours. Open {out / 'report.html'}")
     return 0

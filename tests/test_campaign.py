@@ -81,3 +81,20 @@ def test_a_wrong_result_is_caught(tmp_path, monkeypatch):
     row["unsafe"] = "".join("10"[int(c)] for c in row["unsafe"])
     (tmp_path / "blocks.jsonl").write_text(json.dumps(row) + "\n")
     assert check.verify(tmp_path, 1, 2, say=quiet)["disagreed"]
+
+
+def test_the_report_comes_from_the_runs_and_its_cases_can_be_flown_again(tmp_path, monkeypatch):
+    from deadreckon.bench import cases, cli
+    inline(monkeypatch)
+    campaign.run(tmp_path, 60, "report-test", workers=1, say=lambda *a, **k: None)
+    assert cli.main(["campaign", "report", "--out", str(tmp_path)]) == 0
+    page, s = (tmp_path / "report.html").read_text(), json.loads((tmp_path / "summary.json").read_text())
+    assert f"{s['runs']:,} runs" in page and "None is an autopilot flight" in page and s["blocks_sha256"] in page
+    files = sorted((tmp_path / "cases").glob("*.json"))
+    assert files and cases.reproduce(files[0], say=lambda *a: None) == 0
+
+
+def test_no_failures_is_not_a_certainty():
+    x = np.zeros((10, 25), bool)
+    r = check._share(x, ~x)
+    assert r["rate"] == 0 and r["ci95"][0] == 0 and 0.2 < r["ci95"][1] < 0.35
