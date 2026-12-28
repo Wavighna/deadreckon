@@ -47,7 +47,7 @@ def autopilots(folders):
     out.append("| Showed doubt while GPS was lying | " + " | ".join(noticed) + " |")
     out.append("| Flights | " + " | ".join(f"{r['autopilot_flights']}" + (f" ({r['could_not_fly']} failed to fly)" if r["could_not_fly"] else "") for r in recs) + " |")
     data = [{k: r[k] for k in ("label", "estimator", "source_sha256", "params", "seeds", "repeats", "autopilot_flights", "could_not_fly", "platform", "wall_s", "flights")} for r in recs]
-    (DOCS / "data" / "benchmark-autopilots.json").write_text(json.dumps({"kind": "autopilot", "recordings": data}, indent=1) + "\n")
+    (DOCS / "data" / "benchmark-autopilots.json").write_text(json.dumps({"kind": "autopilot", "recordings": data}, indent=1) + "\n", encoding="utf-8")
     return "\n".join(out), sum(r["autopilot_flights"] for r in recs)
 
 
@@ -64,9 +64,9 @@ def references(s):
 
 if __name__ == "__main__":
     table, flights = autopilots(sys.argv[2:])
-    s = json.loads(Path(sys.argv[1]).read_text())
-    page = (Path(__file__).parent / "benchmark.template.md").read_text()
+    s = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+    page = (Path(__file__).parent / "benchmark.template.md").read_text(encoding="utf-8")
     for k, v in {"AUTOPILOTS": table, "FLIGHTS": f"{flights:,}", "REFERENCES": references(s), "RUNS": f"{s['runs']:,}"}.items():
         page = page.replace("{" + k + "}", v)
-    (DOCS / "benchmark.md").write_text(page)
+    (DOCS / "benchmark.md").write_text(page, encoding="utf-8")
     print(page)
