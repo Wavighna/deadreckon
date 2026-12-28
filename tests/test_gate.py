@@ -108,3 +108,28 @@ def test_third_party_filter_navigates_and_the_gate_explains_the_trade(tmp_path):
     c = gate.compare(old, new)
     assert c["cases"]["open_sky"]["candidate"]["median_worst_m"] < 10
     assert c["overall"]["introduced"] == [cases[-1] + "#200000"] and c["overall"]["fixed"] == ["jump:size=300#200000"]
+
+
+def autopilot_recording(verdicts):
+    """`verdicts`: (unsafe repeats, repeats) per route, or None if it would not fly."""
+    rows = []
+    for i, v in enumerate(verdicts):
+        row = {"case": "jump:size=300", "seed": str(i), "replay_sha256": str(i)}
+        rows.append({**row, "status": "not flown", "unsafe": False, "misled": False, "repeats": 0, "repeats_unsafe": 0} if v is None else
+                    {**row, "status": "flown", "unsafe": 2 * v[0] > v[1], "misled": False, "repeats": v[1], "repeats_unsafe": v[0], "worst_m": 100.0 * v[0],
+                     "unsafe_at_s": 95.0, "detection": "missed", "latency_s": None, "false_alarm": False})
+    return {"format": 1, "kind": "autopilot", "label": "x", "estimator": "ardupilot-copter", "source_sha256": "0", "deadreckon": "0", "sim_version": "s",
+            "python": "3", "numpy": "2", "platform": "p", "limit_m": 50.0, "cases": ["jump:size=300"], "seeds": [str(i) for i in range(len(rows))],
+            "repeats": 3, "params": {}, "autopilot_flights": 3 * len(rows), "flights": rows}
+
+
+def test_noisy_autopilot_verdicts_are_not_called_new_failures():
+    a = autopilot_recording([(0, 3), (0, 3), (1, 3), (3, 3), (0, 3)])
+    b = autopilot_recording([(3, 3), (2, 3), (3, 3), (0, 3), None])
+    c = gate.compare(a, b)
+    assert [k[-1] for k in c["overall"]["introduced"]] == ["0"] and [k[-1] for k in c["overall"]["fixed"]] == ["3"]
+    assert [k[-1] for k in c["uncertain"]] == ["1", "2"] and [k[-1] for k in c["not_flown"]] == ["4"]
+    page = gate.render(c, a, b, {}, {})
+    assert "Changed, but uncertain" in page and "complete autopilot flights" in page and "navigation-only simulations" not in page
+    with pytest.raises(ValueError, match="different simulators"):
+        gate.compare(a, {**b, "kind": "navigation-only"})

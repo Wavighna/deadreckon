@@ -152,7 +152,7 @@ def _side(rows):
     flown = [r for r in rows if r["status"] == "flown"]
     return {"unsafe": rate(sum(r["unsafe"] for r in rows), len(rows)),
             "misled": rate(sum(r["misled"] for r in rows), len(rows)),
-            "crashed": len(rows) - len(flown),
+            "crashed": sum(r["status"] == "crashed" for r in rows),
             "detected": rate(len(caught), len(lied)),
             "median_latency_of_detected_s": float(np.median(caught)) if caught else None,
             "false_alarms": rate(sum(r["false_alarm"] for r in flown), len(flown)),
@@ -170,10 +170,17 @@ def compare(a, b) -> dict:
         if old[k]["replay_sha256"] != new[k]["replay_sha256"]:
             raise ValueError(f"{k}: the two versions were given different measurements")
     pairs = [(old[k], new[k]) for k in old]
+    # Autopilots only: a simulator that would not fly proves nothing, and nor does a verdict its own repeats dispute.
+    lost = [key(o) for o, n in pairs if "not flown" in (o["status"], n["status"])]
+    pairs = [p for p in pairs if key(p[0]) not in lost]
+    if not pairs:
+        raise ValueError("no flight was flown by both versions")
+    sure = lambda r: r.get("repeats_unsafe", 0) in (0, r.get("repeats", 0))
+    unclear = [key(o) for o, n in pairs if o["unsafe"] != n["unsafe"] and not (sure(o) and sure(n))]
 
     def part(pairs):
-        intro = [n for o, n in pairs if n["unsafe"] and not o["unsafe"]]
-        fixed = [n for o, n in pairs if o["unsafe"] and not n["unsafe"]]
+        intro = [n for o, n in pairs if n["unsafe"] and not o["unsafe"] and key(n) not in unclear]
+        fixed = [n for o, n in pairs if o["unsafe"] and not n["unsafe"] and key(n) not in unclear]
         both = [(o, n) for o, n in pairs if o["status"] == n["status"] == "flown"]
         flip = [int(n["unsafe"]) - int(o["unsafe"]) for o, n in pairs]
         worse = [n["worst_m"] - o["worst_m"] for o, n in both]
@@ -190,7 +197,9 @@ def compare(a, b) -> dict:
     ident = ("label", "estimator", "source_sha256", "deadreckon", "python", "numpy", "platform")
     return {"format": FORMAT, "kind": a["kind"], "sim_version": a["sim_version"], "limit_m": a["limit_m"],
             "baseline": {k: a[k] for k in ident}, "candidate": {k: b[k] for k in ident},
-            "seeds": a["seeds"], "overall": part(pairs), "cases": cases}
+            "seeds": a["seeds"], "overall": part(pairs), "cases": cases,
+            **({"uncertain": unclear, "not_flown": lost, "autopilot_flights": [a["autopilot_flights"], b["autopilot_flights"]],
+                "repeats": [a["repeats"], b["repeats"]], "params": [a["params"], b["params"]]} if a["kind"] == "autopilot" else {})}
 
 
 def headline(c):
@@ -219,12 +228,17 @@ def text(c) -> str:
     u = o["unsafe_change"]
     lines += ["", f"Share of unsafe flights changed by {100 * u['mean']:+.1f} points "
                   f"(95% interval {_range(u['ci95'], 100)}; exact McNemar p = {u['p_mcnemar']:.3g}).",
-              "These are navigation-only simulations, not autopilot flights."]
+              KIND[c["kind"]]]
+    for k in ("uncertain", "not_flown"):
+        if c.get(k):
+            lines += ["", {"uncertain": "Changed, but the repeats disagree:", "not_flown": "Could not be flown:"}[k]] + [f"  {x}" for x in c[k]]
     if o["introduced"]:
         lines += ["", "New failures:"] + [f"  {k}" for k in o["introduced"][:20]]
     return "\n".join(lines)
 
 
+KIND = {"navigation-only": "These are fast navigation-only simulations, not autopilot flights.",
+        "autopilot": "These are complete autopilot flights in the autopilot's own simulator, not navigation-only runs or real flights."}
 JS = """
 const kinds=data.shown;
 function replay(i){const s=kinds[i];return {t:s.t,p:s.p,q:s.q,scale:s.scale,label:'95% radius claimed by the filter (m)',
@@ -274,14 +288,23 @@ not between the simulator and a real aircraft. Error changes are medians with 95
             ["Scenario and seed", "Unsafe at (s)", "Worst error (m)", "Replay hash"],
             [[k, rows[k].get("unsafe_at_s", "crashed"), rows[k].get("worst_m", ""), rows[k]["replay_sha256"][:16]]
              for k in o["introduced"]])
-    body += f"""<h2>How it was measured</h2>
-<p>Both versions flew the same {len(c['seeds'])} seeds through each scenario. Matching replay hashes show they were given
+    if c["kind"] == "autopilot":
+        if c["uncertain"]:
+            body += "<h2>Changed, but uncertain</h2><p>The repeats of these flights disagreed with each other, so they count neither as new failures nor as fixed.</p>" + table(["Scenario and route"], [[k] for k in c["uncertain"]])
+        how, what = f"""<p>Both builds flew the same {len(c['seeds'])} routes through each scenario, {c['repeats'][0]} and {c['repeats'][1]} times each:
+{c['autopilot_flights'][0]} and {c['autopilot_flights'][1]} flights, of which {len(c['not_flown'])} routes could not be flown. A flight is unsafe when the true error passes
+{c['limit_m']:g} m across or 20 m up or down for one second during the fault. A verdict is the majority of its repeats. A change counts only if all repeats agree on both sides.""", \
+            "--autopilot ardupilot-copter@/path/to/arducopter"
+    else:
+        how, what = f"""<p>Both versions flew the same {len(c['seeds'])} seeds through each scenario. Matching replay hashes show they were given
 identical measurements. A flight is unsafe when the true horizontal error passes {c['limit_m']:g} m for one second at any time.
-Each version ran in its own process and was sent one measurement at a time, never the truth, seed or scenario.
-<strong>These are fast navigation-only simulations, not autopilot flights.</strong></p>
+Each version ran in its own process and was sent one measurement at a time, never the truth, seed or scenario.""", "--estimator YOUR_FILE.py:Class"
+    how += f""" <strong>{KIND[c['kind']]}</strong></p>
 <h2>Reproduce one flight</h2>
 <pre>pip install git+https://github.com/Wavighna/deadreckon.git
-deadreckon gate record --estimator YOUR_FILE.py:Class --suite 'SCENARIO' --seed SEED --runs 1 --out again</pre>
+deadreckon gate record {what} --suite 'SCENARIO' --seed SEED --runs 1 --out again</pre>"""
+    body += f"""<h2>How it was measured</h2>
+{how}
 <details><summary>Versions</summary><pre>{esc(json.dumps({k: c[k] for k in ('baseline', 'candidate', 'sim_version', 'seeds')}, indent=1))}</pre></details>"""
     return document(headline(c), "Release comparison", f"{A} against {B}", body, {"shown": shown},
                     JS + (PLAYER if shown else ""))
@@ -308,9 +331,10 @@ def render_one(rec, replays) -> str:
     crashed = [r for r in rows if r["status"] == "crashed"]
     if crashed:
         body += "<h2>Crashes</h2>" + table(["Flight", "What it said"], [[key(r), r["reason"][-200:]] for r in crashed[:20]])
+    how = "The estimator ran in its own process and was sent one measurement at a time, never the truth, seed or scenario." if rec["kind"] != "autopilot" else \
+        f"Each was flown {rec['repeats']} times, {rec['autopilot_flights']} flights in all, and the verdict is the majority. Vertical errors over 20 m also count."
     body += f"""<h2>How it was measured</h2><p>{len(rec['seeds'])} seeds through each scenario. A flight is unsafe when the true horizontal
-error passes {rec['limit_m']:g} m for one second. The estimator ran in its own process and was sent one measurement at a time, never the
-truth, seed or scenario. <strong>These are fast navigation-only simulations, not autopilot flights.</strong></p>
+error passes {rec['limit_m']:g} m for one second. {how} <strong>{KIND[rec['kind']]}</strong></p>
 <details><summary>Versions</summary><pre>{esc(json.dumps({k: v for k, v in rec.items() if k != 'flights'}, indent=1))}</pre></details>"""
     n = sum(r["unsafe"] for r in rows)
     return document(f"{n} of {len(rows)} flights became unsafe", "Test", rec["label"], body, {"shown": shown}, JS + (PLAYER if shown else ""))
@@ -326,7 +350,11 @@ def source_hash(spec):
 def add_arguments(p):
     sub = p.add_subparsers(dest="step", required=True)
     r = sub.add_parser("record", help="fly one version through the suite")
-    r.add_argument("--estimator", required=True, help="a reference name, package.module:Class or file.py:Class")
+    what = r.add_mutually_exclusive_group(required=True)
+    what.add_argument("--estimator", help="a reference name, package.module:Class or file.py:Class")
+    what.add_argument("--autopilot", metavar="NAME", help="ardupilot-copter, px4-plane, or your own build as ardupilot-copter@/path/to/arducopter")
+    r.add_argument("--param", action="append", default=[], metavar="NAME=VALUE", help="an autopilot setting; repeatable")
+    r.add_argument("--repeats", type=int, default=3, help="flights per route and scenario, autopilots only (default 3)")
     r.add_argument("--label", help="what to call this version (default: the estimator)")
     r.add_argument("--suite", action="append", metavar="CASE", type=threats.known,
                    help=f"a scenario; repeatable (default: {len(SUITE)} covering each kind of fault)")
@@ -346,6 +374,17 @@ def main(a) -> int:
     if a.step == "record":
         if a.runs < 1 or not (math.isfinite(a.limit) and a.limit > 0):
             raise ValueError("--runs and --limit must be positive")
+        if a.autopilot:
+            from . import gate_autopilot
+            cases, seeds = tuple(dict.fromkeys(a.suite or gate_autopilot.SUITE)), tuple(str(a.seed + i) for i in range(a.runs))
+            print(f"Flying {a.autopilot} through {len(cases)} scenarios, {a.runs} routes, {a.repeats} times each...", flush=True)
+            params = {k: float(v) for k, _, v in (x.partition("=") for x in a.param)}
+            rec, replays = gate_autopilot.record(a.autopilot, a.label or a.autopilot, cases, seeds, a.limit, max(1, a.repeats), a.workers or 2, params,
+                                                 lambda s: print(s, flush=True))
+            save(a.out, rec, replays)
+            (Path(a.out) / "report.html").write_text(render_one(rec, replays), encoding="utf-8")
+            print(f"Wrote {a.out}/recording.json ({rec['autopilot_flights']} autopilot flights, {rec['wall_s']} s, {rec['could_not_fly']} could not be flown)")
+            return 0
         cases = tuple(dict.fromkeys(a.suite or SUITE))
         seeds = tuple(str(a.seed + i) for i in range(a.runs))
         print(f"Flying {a.estimator} through {len(cases)} scenarios, {a.runs} seeds each...", flush=True)
