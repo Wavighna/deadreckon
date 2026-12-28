@@ -84,3 +84,28 @@ def test_px4_believes_a_slow_drift_and_its_control_does_not_drift(tmp_path):
     assert r["believed_fraction"] > 0.95 and r["worst_error_m"] == pytest.approx(495, abs=10)
     assert r["control_worst_error_m"] < 3 and np.isfinite(r["claimed_95_at_worst_m"])
     assert main(["px4", "--repeat", str(tmp_path / "r" / "report.json"), "--no-open", "--out", str(tmp_path / "again")]) == 0
+
+
+def test_a_simulation_that_goes_quiet_is_discarded_and_counted(tmp_path, monkeypatch):
+    """PX4's simulated timers can stop for good. Such a flight must be repeated, never judged."""
+    from deadreckon.px4 import sitl
+    root = tmp_path / "build"
+    (root / "bin").mkdir(parents=True)
+    (root / "etc" / "init.d-posix").mkdir(parents=True)
+    (root / "etc" / "init.d-posix" / "rcS").write_text("")
+    fake = root / "bin" / "px4"
+    fake.write_text('#!/bin/sh\necho "Startup script returned successfully"\necho 12.0 > progress.txt\nexec sleep 60\n')
+    fake.chmod(0o755)
+    monkeypatch.setattr(sitl, "SILENCE", 0.5)
+    monkeypatch.setattr(sitl, "ATTEMPTS", 2)
+    monkeypatch.setattr(sitl, "stalls", [])
+    work = tmp_path / "w"
+    sitl.prepare(work, "copter", sitl.Scenario(), default_mission("copter"), {})
+    with pytest.raises(SimulationFailed, match="stalled 2 times"):
+        sitl.fly(fake, work, "copter", sitl.HOME)
+    assert sitl.stalls == ["PX4's simulation went quiet 12.0 s in"] * 2
+    fake.write_text('#!/bin/sh\necho "Startup script returned successfully"\n'
+                    'echo "simulator stalled: its barometer or compass stopped publishing" > result.txt\nexec sleep 60\n')
+    with pytest.raises(SimulationFailed, match="stalled 2 times"):
+        sitl.fly(fake, work, "copter", sitl.HOME)
+    assert len(sitl.stalls) == 4

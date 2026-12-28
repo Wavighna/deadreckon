@@ -27,33 +27,40 @@ FAMILIES = {
     "altitude": {"accel": (0.01, 0.001, 1.0), "speed": (0.5, -10.0, 10.0), "cap": (0.0, 0.0, 1000.0)},
     "replay": {"delay": (30.0, 1.0, 85.0)},
     "loss": {"every": (0.0, 0.0, 120.0), "lost": (5.0, 1.0, 120.0)},
-    "gyro_bias": {"size": (20.0, 0.0, 2000.0), "axis": (0.0, 0.0, 2.0)},
+    "gyro_bias": {"size": (20.0, 0.0, 36000.0), "axis": (0.0, 0.0, 2.0)},
     "accel_bias": {"size": (5.0, 0.0, 500.0), "axis": (0.0, 0.0, 2.0)},
     "gyro_scale": {"size": (1000.0, 0.0, 50000.0)},
     "gyro_stuck": {"lasts": (1.0, 0.02, 60.0)},
     "imu_noise": {"times": (10.0, 1.0, 100.0)},
+    "baro_offset": {"size": (40.0, -500.0, 500.0)},
+    "compass_offset": {"size": (0.15, -1.0, 1.0)},
     "flight": {"gust": (1.0, 0.0, 4.0), "speed": (0.0, 0.0, 80.0), "imu": (1.0, 0.2, 30.0),
-               "start": (0.0, 0.0, 200.0), "length": (0.0, 0.0, 300.0)},
+               "wind": (0.0, 0.0, 25.0), "start": (0.0, 0.0, 200.0), "length": (0.0, 0.0, 300.0)},
 }
+# The fast simulator has no barometer, compass or steady wind. Real autopilot simulations lack others: see
+# bench/autopilot.py. Asking for what a simulator cannot do is an error, never ignored.
+NOT_FAST = {"baro_offset", "compass_offset"}
 UNITS = {("jump", "size"): "m", ("drift", "accel"): "m/s2", ("drift", "speed"): "m/s", ("drift", "cap"): "m",
          ("altitude", "accel"): "m/s2", ("altitude", "speed"): "m/s up", ("altitude", "cap"): "m",
          ("replay", "delay"): "s", ("loss", "every"): "s between losses (0: lost throughout)", ("loss", "lost"): "s",
          ("gyro_bias", "size"): "deg/h", ("accel_bias", "size"): "milli-g", ("gyro_scale", "size"): "parts per million",
          ("gyro_stuck", "lasts"): "s", ("imu_noise", "times"): "times the datasheet", ("flight", "gust"): "times normal turbulence",
          ("flight", "speed"): "m/s (0: 48-60, by seed)", ("flight", "imu"): "times the datasheet's errors",
+         ("baro_offset", "size"): "m (autopilots only)", ("compass_offset", "size"): "gauss, forward (autopilots only)",
+         ("flight", "wind"): "m/s, steady, from the south (ArduPilot only)",
          ("flight", "start"): "s (0: 90-150, by seed)", ("flight", "length"): "s (0: 210-270, by seed)"}
 
 
-def parse(text: str, families=FAMILIES) -> dict:
+def parse(text: str) -> dict:
     """{family: {setting: value}} with every default filled in. Raises ValueError on anything unknown."""
     out = {}
     for part in text.split("+"):
         family, _, rest = part.strip().partition(":")
-        if family not in families:
-            raise ValueError(f"unknown attack {family!r}; choose from {', '.join(families)}")
+        if family not in FAMILIES:
+            raise ValueError(f"unknown attack {family!r}; choose from {', '.join(FAMILIES)}")
         if family in out:
             raise ValueError(f"{family} appears twice")
-        known = families[family]
+        known = FAMILIES[family]
         out[family] = {k: v[0] for k, v in known.items()}
         for item in filter(None, (x.strip() for x in rest.split(","))):
             m = re.fullmatch(r"(\w+)=([-+0-9.eE]+)", item)
@@ -66,12 +73,12 @@ def parse(text: str, families=FAMILIES) -> dict:
     return out
 
 
-def write(parts: dict, families=FAMILIES) -> str:
+def write(parts: dict) -> str:
     """The one canonical text for some settings: fixed order, defaults left out."""
     out = []
-    for family, known in families.items():
+    for family, known in FAMILIES.items():
         if family in parts:
-            given = [f"{k}={parts[family][k]:.6g}".replace("e+", "e") for k in known if k in parts[family] and parts[family][k] != known[k][0]]
+            given = [f"{k}={parts[family][k]:.6g}" for k in known if k in parts[family] and parts[family][k] != known[k][0]]
             out.append(family + (":" + ",".join(given) if given else ""))
     return "+".join(out)
 
@@ -85,6 +92,9 @@ class Attack(OpenSky):
 
     def __init__(self, text):
         self.parts = parse(text)
+        missing = sorted(NOT_FAST & set(self.parts))
+        if missing or self.parts.get("flight", {}).get("wind"):
+            raise ValueError(f"the fast simulator has no {', '.join(missing) or 'steady wind'}; test it on an autopilot")
         self.conditions = self.parts.get("flight", {k: v[0] for k, v in FAMILIES["flight"].items()})
 
     def phases(self, seeds):

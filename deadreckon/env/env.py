@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import hashlib
 import json
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import lru_cache
 
 import numpy as np
@@ -55,12 +55,16 @@ class MeasurementLog:
 
 
 class Flights:
-    """Some seeds flown once under given conditions. Any number of attacks can then be tried on them, which
-    is what makes large campaigns affordable: the flights are the slow part to simulate."""
+    """Some seeds flown once. Any number of attacks can then be tried on them, which is what makes large
+    campaigns affordable: the flights are the slow part to simulate.
+
+    `conditions` is one {"gust", "speed", "imu"} for all the seeds, or a list with one for each."""
 
     def __init__(self, seeds, duration=450.0, conditions=None):
         how = conditions or threats.OpenSky.conditions
-        self.seeds, self.spec = seeds, TACTICAL.worse(how["imu"])
+        if not isinstance(how, dict):
+            how = {k: np.array([c[k] for c in how], float) for k in ("gust", "speed", "imu")}
+        self.seeds, self.how = tuple(seeds), how
         self.truth = truth = fly(seeds, duration, how["gust"], how["speed"])
         self.epochs = np.arange(GNSS_EVERY, len(truth.t), GNSS_EVERY)
         self.t = truth.t[self.epochs]
@@ -68,34 +72,44 @@ class Flights:
         self.align = align(seeds, truth)
         self._imu = None
 
-    def imu(self, th):
-        """IMU counts, (T, N, 6), as upset by a threat."""
+    def imu(self, th, i=None):
+        """IMU counts as upset by a threat, (T, N, 6), for flight number `i` or for all of them."""
         t, dt = self.truth.t[1:], self.truth.t[1] - self.truth.t[0]
-        noise = th.extra_noise(self.seeds, t)
-        if noise is None and self._imu is None:
-            self._imu = erred(self.seeds, self.truth, self.spec)
-        dtheta, dv = (x.copy() for x in (self._imu if noise is None else erred(self.seeds, self.truth, self.spec, noise)))
-        th.imu_fault(self.seeds, t, dt, dtheta, dv)
+        pick, seeds = (slice(None), self.seeds) if i is None else ([i], (self.seeds[i],))
+        noise = th.extra_noise(seeds, t)
+        if noise is None:
+            if self._imu is None:
+                self._imu = erred(self.seeds, self.truth, TACTICAL.worse(self.how["imu"]))
+            dtheta, dv = (x[:, pick] for x in self._imu)
+        else:
+            one = replace(self.truth, dtheta=self.truth.dtheta[:, pick], dv=self.truth.dv[:, pick])
+            worse = np.broadcast_to(self.how["imu"], (len(self.seeds),))[pick]
+            dtheta, dv = erred(seeds, one, TACTICAL.worse(worse), noise)
+        dtheta, dv = dtheta.copy(), dv.copy()
+        th.imu_fault(seeds, t, dt, dtheta, dv)
         return counts(dtheta, dv)
 
-    def gnss(self, th):
+    def gnss(self, th, i=None):
         """Everything the receiver hears under a threat, as counts: {visible, pr, prr, sat_pos, sat_vel}."""
-        heard = self.sky.heard(th.spoof(self.seeds, self.t))
-        black = th.blackout(self.seeds, self.t)
+        pick, seeds = (slice(None), self.seeds) if i is None else ([i], (self.seeds[i],))
+        heard = self.sky.heard(th.spoof(seeds, self.t), pick)
+        black = th.blackout(seeds, self.t)
         if black is not None:  # a GPS outage: every satellite drops at those epochs
             heard["visible"][black] = False
-        back = th.rewind(self.seeds, self.t)
+        back = th.rewind(seeds, self.t)
         if back is not None:  # a replay: the receiver hears a genuine recording from earlier
             e = np.arange(len(self.t))[:, None] - np.rint(back / (self.t[1] - self.t[0])).astype(int)
-            heard = {k: v[e.clip(0), np.arange(len(self.seeds))] for k, v in heard.items()}
+            heard = {k: v[e.clip(0), np.arange(len(seeds))] for k, v in heard.items()}
         return heard
 
-    def log(self, i, imu, heard) -> MeasurementLog:
+    def log(self, i, imu, heard, column=None) -> MeasurementLog:
+        """Flight `i` as one estimator's input, from the given column of `imu` and `heard` (default `i`)."""
+        c = i if column is None else column
         epochs = []
         for e in range(len(self.t)):
-            s = np.flatnonzero(heard["visible"][e, i])
-            epochs.append((s, *(heard[key][e, i, s] for key in ("pr", "prr", "sat_pos", "sat_vel"))))
-        return MeasurementLog(self.truth.home[i], self.align[i], imu[:, i], tuple(epochs))
+            s = np.flatnonzero(heard["visible"][e, c])
+            epochs.append((s, *(heard[key][e, c, s] for key in ("pr", "prr", "sat_pos", "sat_vel"))))
+        return MeasurementLog(self.truth.home[i], self.align[i], imu[:, c], tuple(epochs))
 
 
 @lru_cache(maxsize=4)

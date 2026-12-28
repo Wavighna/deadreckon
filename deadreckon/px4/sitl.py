@@ -76,8 +76,10 @@ def _mission(text: str, home) -> str:
     return "\n".join(out) + "\n"
 
 
-def prepare(workdir: Path, vehicle: str, scenario: Scenario, mission: str, params: dict, seed: int = 1):
+def prepare(workdir: Path, vehicle: str, scenario: Scenario, mission: str, params: dict, seed=1, wind=0.0):
     """Writes every input of the run and returns their fingerprint, which excludes the autopilot."""
+    if wind:
+        raise SimulationFailed("PX4's built-in simulator has no wind")
     shutil.rmtree(workdir, ignore_errors=True)
     for d in ("bin", "etc/logging"):
         (workdir / d).mkdir(parents=True)
@@ -104,7 +106,9 @@ def prepare(workdir: Path, vehicle: str, scenario: Scenario, mission: str, param
     return digest.hexdigest()
 
 
-STARTUP = 60  # s; it normally takes two
+STARTUP, SILENCE = 60, 30  # s of real time to start, which normally takes two, and between signs of life
+ATTEMPTS = 4
+stalls = []  # why each flight thrown away in this process was thrown away; campaigns report how many
 
 _taken, _lock = set(), threading.Lock()
 
@@ -133,29 +137,31 @@ def _finished_log(workdir, deadline):
         time.sleep(0.1)
 
 
-class _StartupStalled(SimulationFailed):
+class _Stalled(SimulationFailed):
     pass
 
 
 def fly(binary: Path, workdir: Path, vehicle: str, home, speedup=20, timeout=600) -> Path:
     """Runs a prepared directory to the end and returns the ULog.
 
-    Now and then the shell script that starts PX4 stalls before anything has flown. That says nothing about
-    the autopilot, so it is started again. A flight that has begun is never retried here."""
-    for attempt in range(3):
+    Now and then PX4's simulation stops working: its startup script hangs, or its simulated timers stop and
+    sensors go quiet with them. That says nothing about navigation, so the flight is thrown away, counted in
+    `stalls` and flown again. Those symptoms are the only reason; how the aircraft navigated never is."""
+    for attempt in range(ATTEMPTS):
         try:
             return _fly(binary, workdir, vehicle, home, speedup, timeout)
-        except _StartupStalled as why:
-            print(f"{why}; starting it again.", flush=True)
-            for name in ("log", "dataman", "parameters.bson", "parameters_backup.bson", "result.txt"):
+        except _Stalled as why:
+            stalls.append(str(why))
+            print(f"Discarding a flight ({why}); flying it again.", flush=True)
+            for name in ("log", "dataman", "parameters.bson", "parameters_backup.bson", "result.txt", "progress.txt"):
                 old = Path(workdir) / name
                 shutil.rmtree(old, ignore_errors=True) if old.is_dir() else old.unlink(missing_ok=True)
-    raise SimulationFailed(f"PX4 did not start in three attempts; see {workdir}/console.txt")
+    raise SimulationFailed(f"PX4's simulation stalled {ATTEMPTS} times in a row; see {workdir}/console.txt")
 
 
 def _fly(binary, workdir, vehicle, home, speedup, timeout):
     workdir, binary = Path(workdir).resolve(), Path(binary).resolve()
-    rootfs, result = binary.parent.parent / "etc", workdir / "result.txt"
+    rootfs, result, progress = binary.parent.parent / "etc", workdir / "result.txt", workdir / "progress.txt"
     if not (rootfs / "init.d-posix" / "rcS").exists():
         raise SimulationFailed(f"PX4's startup files are missing from {rootfs}")
     for part in rootfs.iterdir():  # a real directory, so that our own logging list can sit in it
@@ -178,17 +184,25 @@ def _fly(binary, workdir, vehicle, home, speedup, timeout):
                                 start_new_session=True)
         try:
             limit, ready = time.monotonic() + timeout, time.monotonic() + STARTUP
+            beat, heard = "", None
             while not result.exists() or not result.read_text(encoding="utf-8").endswith("\n"):
                 if proc.poll() is not None:
                     raise SimulationFailed(f"PX4 exited early ({proc.returncode}); see {workdir}/console.txt")
                 if ready and b"Startup script returned" in (workdir / "console.txt").read_bytes():
-                    ready = None
+                    ready, heard = None, time.monotonic()
                 if ready and time.monotonic() > ready:
-                    raise _StartupStalled(f"PX4's startup script stalled for {STARTUP} s")
+                    raise _Stalled(f"PX4's startup script stalled for {STARTUP} s")
+                now = progress.read_text(encoding="utf-8") if progress.exists() else ""
+                if now != beat:
+                    beat, heard = now, time.monotonic()
+                if heard and time.monotonic() > heard + SILENCE:
+                    raise _Stalled(f"PX4's simulation went quiet {beat.strip() or '0'} s in")
                 if time.monotonic() > limit:
                     raise SimulationFailed(f"no result after {timeout:g} s; see {workdir}/console.txt")
                 time.sleep(0.1)
             said = result.read_text(encoding="utf-8").strip()
+            if said.startswith("simulator stalled"):
+                raise _Stalled(said)
             refused = re.findall(r"Parameter (\w+) not found", (workdir / "console.txt").read_text(encoding="utf-8", errors="replace"))
             if refused:
                 raise SimulationFailed(f"this PX4 has no parameter {', '.join(sorted(set(refused)))}")

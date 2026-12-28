@@ -1,117 +1,135 @@
+"""The hunter's judgement, on made-up systems whose true boundary is known, and one short real hunt."""
 import json
 import math
 
+import numpy as np
 import pytest
 
-from deadreckon.bench import hunt, mix
+from deadreckon.bench import autopilot, cases, engine, hunt
+from deadreckon.bench.judge import Limits, judge
 from deadreckon.rng import Stream
 from deadreckon.threats import spec
 
 
-class Toy:
-    """A system whose weakness is known: it fails when a jump is above 40 m, on flights numbered below 90."""
-    kind, repeats, frame = "toy", 1, "flight"
-    families, faults, grid, flights = spec.FAMILIES, mix.FAULTS, 21, 20
-    fails = staticmethod(lambda parts, i: parts.get("jump", {}).get("size", 0) > 40 * (1 + i / 100))
+class Pretend:
+    """A tester whose flights fail by a rule, so the right answer is known."""
+    kind, digits, families, settings, name, limits = "navigation-only", 3, hunt.FAST, {}, "pretend", Limits()
 
-    def draw(self, s): return {**mix.faults(s), "flight": mix.conditions(s)}
-    def seeds(self, name, n): return [f"{name}/{i}" for i in range(n)]
+    def __init__(self, rule):
+        self.rule, self.runs = rule, 0
 
-    def fly(self, jobs):
-        out = []
-        for text, seed in jobs:
-            bad = bool(self.fails(spec.parse(text), int(seed.split("/")[1])))
-            out.append({"unsafe": bad, "misled": bad, "stuck": bad, "worst_m": 100.0 * bad, "end_m": 0.0})
-        return out
+    def check(self, attack):
+        spec.Attack(attack)
+
+    def fly(self, todo):
+        self.runs += len(todo)
+        return [({"unsafe": bool(self.rule(spec.parse(a), s)), "severity": 1.0}, {"unsafe": False}) for a, s, _ in todo]
 
 
-def test_finds_the_cause_and_drops_everything_else():
-    toy = Toy()
-    failures, log = hunt.search(toy, "unsafe", 300, say=lambda *a, **k: None)
-    assert failures and log["tried"] == 300 and all("jump" in f["kinds"] for f in failures)
-    case = max(failures, key=lambda f: len(f["kinds"]))
-    parts, steps = hunt.minimise(toy, "unsafe", case["parts"], case["seed"])
-    assert hunt.kinds(toy, parts) == ("jump",) and 40 < parts["jump"]["size"] < 75 and parts["jump"]["heading"] == 90
-    assert spec.write(parts).endswith("+flight") and steps
-    assert hunt.search(toy, "unsafe", 300, say=lambda *a, **k: None)[0][0]["text"] == failures[0]["text"]
+def test_shrink_keeps_only_what_is_needed():
+    t = Pretend(lambda p, s: p.get("jump", {}).get("size", 0) > 37)
+    case = ("jump:size=700,heading=12+replay:delay=50+flight:gust=3,imu=2", "9", (("X", 1),))
+    attack, seed, settings = hunt.shrink(t, case, "unsafe")
+    p = spec.parse(attack)
+    assert set(p) == {"jump"} and p["jump"]["heading"] == 90 and settings == () and seed == "9"
+    assert 37 < p["jump"]["size"] < 37 * 1.03
 
 
-def test_edge_is_found_where_there_is_one():
-    e = hunt.edge(Toy(), "unsafe", {"jump": {"size": 60.0, "heading": 90.0}, "flight": {}})
-    assert e["justified"] and e["ci95"][0] < 44 < e["ci95"][1] and not e["flights_with_no_single_edge"]
+def test_shrink_keeps_a_combination_that_is_needed():
+    t = Pretend(lambda p, s: "jump" in p and "gyro_bias" in p and p.get("flight", {}).get("imu", 1) > 2)
+    attack, *_ = hunt.shrink(t, ("jump:size=700+gyro_bias:size=9+flight:gust=3,imu=4", "9", ()), "unsafe")
+    p = spec.parse(attack)
+    assert {"jump", "gyro_bias", "flight"} == set(p) and p["flight"]["gust"] == 1 and p["flight"]["imu"] == 4
 
 
-def test_no_edge_is_claimed_where_failures_come_and_go():
-    class Patchy(Toy):
-        fails = staticmethod(lambda p, i: math.sin(8 * math.log(max(p.get("jump", {}).get("size", 1), 1))) > 0 and "jump" in p)
-    e = hunt.edge(Patchy(), "unsafe", {"jump": {"size": 60.0, "heading": 90.0}, "flight": {}})
-    assert not e["justified"] and "back and forth" in e["why"] and "No single edge" in hunt.sweep_text(e)
+def test_a_sharp_boundary_is_found():
+    b = hunt.boundary(Pretend(lambda p, s: p["jump"]["size"] > 63), "jump:size=70", (), "unsafe", "1", flights=20)
+    assert b["verdict"] == "sharp" and b["safe_up_to"] <= 63 < b["unsafe_from"] < 63 * 1.2
+    assert b["seeds_that_fail_then_survive_a_stronger_attack"] == 0
 
 
-def test_noise_is_counted():
-    class Coin(Toy):
-        repeats, n = 3, 0
-        def fly(self, jobs):
-            out = super().fly(jobs)
-            for r, (text, _) in zip(out, jobs):
-                if "jump" in text:
-                    self.n += 1
-                    r["unsafe"] = self.n % 2 == 0
-            return out
-    e = hunt.edge(Coin(), "unsafe", {"jump": {"size": 60.0, "heading": 90.0}, "flight": {}})
-    assert e["settings_with_mixed_repeats"] > 100 and not e["justified"]
-    assert hunt.minimise(Coin(), "unsafe", {"jump": {"size": 60.0, "heading": 90.0}, "flight": {}}, "x/1")[0] is None
+def test_a_gradual_boundary_is_called_gradual():
+    def rule(p, s):  # each flight has its own threshold, spread over a factor of ten
+        return p["jump"]["size"] > 20 * 10 ** Stream(s, "threshold").uniform(1)[0]
+    b = hunt.boundary(Pretend(rule), "jump:size=70", (), "unsafe", "1", flights=40)
+    assert b["verdict"] == "gradual" and b["safe_up_to"] < 20 * math.sqrt(10) * 1.4 and b["unsafe_from"] > 20 * math.sqrt(10) / 1.4
 
 
-def test_flights_that_fail_on_their_own_prove_nothing():
-    class Sick(Toy):
-        fails = staticmethod(lambda p, i: True)
-    failures, log = hunt.search(Sick(), "unsafe", 64, say=lambda *a, **k: None)
-    assert not failures and log["discarded_because_control_failed"] == 64
+def test_non_monotonic_behaviour_gets_no_boundary():
+    b = hunt.boundary(Pretend(lambda p, s: 30 < p["jump"]["size"] < 90), "jump:size=70", (), "unsafe", "1", flights=20)
+    assert b["verdict"] == "non-monotonic" and b["safe_up_to"] is None and b["unsafe_from"] is None
+    assert b["seeds_that_fail_then_survive_a_stronger_attack"] == 20
 
 
-def test_changes_stay_within_what_is_accepted():
-    s, toy = Stream("a", "b"), Toy()
-    for _ in range(300):
-        parts = hunt.change(toy, toy.draw(s), s)
-        assert hunt.parse(toy, hunt.write(toy, parts)) and hunt.kinds(toy, parts)
+def test_pure_noise_gets_no_boundary():
+    rule = lambda p, s: Stream(f"{s}/{p['jump']['size']}", "coin").uniform(1)[0] < 0.5
+    b = hunt.boundary(Pretend(rule), "jump:size=70", (), "unsafe", "1", flights=20)
+    assert b["verdict"] not in ("sharp", "gradual")
 
 
-def test_a_real_case_is_saved_and_repeats(tmp_path):
-    with hunt.Navigation("loose_ekf", workers=2) as t:
-        parts = spec.parse("jump:size=300+flight:start=60,length=60")
-        # Same answer flown together or alone.
-        text = hunt.write(t, parts)
-        a, b = t.fly([(text, "h/0"), ("flight", "h/1")])
-        alone = t.fly([(text, "h/0")])[0]
-        assert alone == pytest.approx(a) and not b["unsafe"]
-        x = hunt.save(tmp_path / "c", t, "unsafe", {"parts": parts, "seed": "h/0"}, [], None, text)
-        assert abs(x["result"]["worst_m"] - a["worst_m"]) < 0.1 and x["control"]["worst_m"] < 10
-        assert hunt.repeat(tmp_path / "c", t)[0]
-        saved = json.loads((tmp_path / "c" / "case.json").read_text())
-        saved["result"]["worst_m"] += 30
-        (tmp_path / "c" / "case.json").write_text(json.dumps(saved))
-        ok, rows = hunt.repeat(tmp_path / "c", t)
-        assert not ok and [r[0] for r in rows if not r[3]] == ["faulted worst_m"]
+def test_nothing_fails_and_everything_fails():
+    never = hunt.boundary(Pretend(lambda p, s: False), "jump:size=70", (), "unsafe", "1", flights=10)
+    always = hunt.boundary(Pretend(lambda p, s: True), "jump:size=70", (), "unsafe", "1", flights=10)
+    assert never["verdict"] == "no boundary found" and never["unsafe_from"] is None
+    assert always["verdict"] == "no safe strength found" and always["safe_up_to"] is None
 
 
-@pytest.mark.parametrize("name", ["ardupilot-plane", "px4-copter"])
-def test_autopilot_scenarios_translate(name, monkeypatch, tmp_path):
-    from deadreckon.ardupilot import install as a, sitl
-    from deadreckon.bench.hunt_autopilot import Autopilot, mission
-    from deadreckon.px4 import install as p
-    for i in (a, p):
-        monkeypatch.setattr(i, "binary", lambda *_, **__: tmp_path)
-    t = Autopilot(name, workers=1)
-    s = Stream(name, "x")
-    for i in range(200):
-        parts = t.draw(s)
-        text = hunt.write(t, parts)
-        scenario, test = t.test(text, f"route/{i % 4}")
-        assert isinstance(scenario, sitl.Scenario) and scenario.duration >= 10
-        assert abs(sum(x * x for x in scenario.dir) - 1) < 1e-4
-        assert set(dict(scenario.faults)) <= set(t.sitl.FAULTS)
-        t.sitl.prepare(tmp_path / "w", t.vehicle, scenario, test["mission"], test["params"])
-    assert mission("plane", "route/0") == sitl.default_mission("plane") != mission("plane", "route/1")
-    scenario, test = t.test("lie:jump=20,speed=0,heading=0,climb=90+wind:speed=5,from=90+when:start=60", "route/0")
-    assert scenario.dir == (0, 0, 1) and scenario.jump == 20 and len(test["params"]) == 2
+def test_a_failing_control_is_not_blamed_on_the_attack():
+    bad, good = {"unsafe": True}, {"unsafe": False}
+    assert hunt.failed((bad, good), "unsafe") is True
+    assert hunt.failed((bad, bad), "unsafe") is False
+    assert hunt.failed((None, good), "unsafe") is None
+
+
+def test_controls_share_the_conditions():
+    assert engine.control_of("jump:size=9+flight:gust=2,imu=3") == "flight:gust=2,imu=3"
+    assert engine.control_of("jump") == engine.control_of("flight:imu=3") == engine.control_of("slow_drift") == "open_sky"
+
+
+def test_every_proposal_is_valid_and_repeatable():
+    t = Pretend(None)
+    a, b = ([hunt.propose(Stream("7", "hunt") if not i else r, t) for i in range(1)] for r in (None, None))
+    assert a == b
+    rng = Stream("8", "hunt")
+    texts = [hunt.propose(rng, t)[0] for _ in range(300)]
+    assert all(spec.canonical(x) == x for x in texts)
+    assert {f for x in texts for f in spec.parse(x)} == set(hunt.FAST) | {"flight"}
+
+
+def test_judge():
+    n, t = 100, (np.arange(100) + 1) / 5
+    truth, p = np.zeros((n, 3, 3)), np.zeros((n, 3, 3))
+    p[50:80, 0, 0] = 60      # unsafe and claiming 1 m
+    p[50:53, 1, 0] = 60      # too short to count
+    p[50:, 2, 0] = 60        # unsafe, admits it, and never recovers
+    P = np.tile(np.eye(3) * 0.1, (n, 3, 1, 1))
+    P[:, 2] *= 1e5
+    r = judge(t, p, P, np.zeros((n, 3), int), truth, np.tile([0, 5.0, 17.0, 20.0], (3, 1)))
+    assert [x["unsafe"] for x in r] == [True, False, True] and [x["misled"] for x in r] == [True, False, False]
+    assert [x["stuck"] for x in r] == [False, False, True] and r[0]["unsafe_after_s"] == 5.2
+
+
+def test_autopilot_scenarios_from_text():
+    s, wind = autopilot.scenario("jump:size=80,heading=180+gyro_bias:size=3600+flight:wind=9,length=60")
+    assert s.jump == 80 and s.dir[0] == -1 and s.duration == 60 and wind == 9
+    assert dict(s.faults)["gyro_bias"] == pytest.approx(math.pi / 180)
+    assert autopilot.scenario("altitude:speed=-1")[0].dir == (0.0, 0.0, -1.0)
+    for no in ("imu_noise", "jump+flight:gust=2", "loss:every=9", "altitude+jump", "slow_drift"):
+        with pytest.raises(ValueError):
+            autopilot.scenario(no)
+
+
+def test_a_real_hunt_and_reproduction(tmp_path):
+    t = hunt.Fast("loose_ekf", Limits(), workers=2)
+    r = hunt.hunt(t, tmp_path, n=12, seed="t", kinds=("misled",), flights=6, points=3, refine=0)
+    assert r["attacks_flown"] == 12 and r["simulator"] == "navigation-only" and r["findings"]
+    file = tmp_path / r["findings"][0]["case"]
+    said = []
+    assert cases.reproduce(file, say=said.append) == 0 and "MATCHES" in said[-1]
+    case = json.loads(file.read_text())
+    case["result"]["worst_error_m"] += 5
+    file.write_text(json.dumps(case))
+    assert cases.reproduce(file, say=said.append) == 2 and "DIFFERENT" in said[-1]
+    case["replay_sha256"] = "0" * 64
+    file.write_text(json.dumps(case))
+    assert cases.reproduce(file, say=said.append) == 2 and "measurements" in said[-1]
