@@ -1,0 +1,72 @@
+name: benchmark
+# Flies every autopilot in docs/benchmark.md and compares releases. The recordings are kept as artifacts, so the published table can be checked.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, 'karan/**']
+    paths: ['.github/workflows/benchmark.yml', 'deadreckon/bench/gate_autopilot.py']
+permissions:
+  contents: read
+defaults:
+  run:
+    shell: bash
+jobs:
+  fly:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {name: arducopter-4.7.3, target: ardupilot-copter, label: "ArduCopter 4.7.3"}
+          - {name: arducopter-4.6.3, target: "ardupilot-copter@old/arducopter", label: "ArduCopter 4.6.3", old: Copter/stable-4.6.3/SITL_x86_64_linux_gnu/arducopter}
+          - {name: arduplane-4.7.3, target: ardupilot-plane, label: "ArduPlane 4.7.3"}
+          - {name: arduplane-4.6.3, target: "ardupilot-plane@old/arduplane", label: "ArduPlane 4.6.3", old: Plane/stable-4.6.3/SITL_x86_64_linux_gnu/arduplane}
+          - {name: px4-copter-1.17.0, target: px4-copter, label: "PX4 copter 1.17.0"}
+          - {name: px4-copter-1.16.2, target: px4-1.16.2-copter, label: "PX4 copter 1.16.2"}
+          - {name: px4-plane-1.17.0, target: px4-plane, label: "PX4 plane 1.17.0"}
+          - {name: px4-plane-1.16.2, target: px4-1.16.2-plane, label: "PX4 plane 1.16.2"}
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install '.[sitl]'
+      - name: The older official ArduPilot build
+        if: matrix.old
+        run: |
+          mkdir old && cd old && curl -fsSLO "https://firmware.ardupilot.org/${{ matrix.old }}" && chmod +x * && sha256sum *
+      - run: |
+          deadreckon gate record --autopilot '${{ matrix.target }}' --label '${{ matrix.label }}' \
+            --runs 5 --repeats 3 --seed 1 --workers 2 --out 'recordings/${{ matrix.name }}'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.name }}
+          path: recordings/
+  compare:
+    needs: fly
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install '.[sitl]'
+      - uses: actions/download-artifact@v4
+        with: {path: recordings, merge-multiple: true}
+      - name: Older release against newer. New failures are reported here, not treated as a broken build.
+        run: |
+          cd recordings
+          for pair in "arducopter-4.6.3 arducopter-4.7.3" "arduplane-4.6.3 arduplane-4.7.3" \
+                      "px4-copter-1.16.2 px4-copter-1.17.0" "px4-plane-1.16.2 px4-plane-1.17.0"; do
+            set -- $pair
+            echo "## $1 to $2"
+            deadreckon gate compare "$1" "$2" --out "../comparisons/$1-to-$2" --allow-new-failures
+          done | tee ../comparisons.txt
+          { echo '```'; cat ../comparisons.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: comparisons
+          path: |
+            comparisons/
+            comparisons.txt
