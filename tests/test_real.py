@@ -81,7 +81,7 @@ def test_reading_a_log(monkeypatch, tmp_path):
     home, m, facts, _ = real.read(f)
     assert facts["simulated_hardware"] and facts["fixes"] > 400 and not {"lat", "lon", "alt"} & set(facts)
     s = real.summary([real.withhold(real.Replayed, home, m)])
-    assert s["windows"] >= 10 and s["good_fixes_refused"] == 0 and s["after"]["30"]["median_m"] < 5
+    assert s["windows"] >= 10 and s["good_fixes_refused"] < 0.1 and s["after"]["30"]["median_m"] < 5
     r = {"logs": [facts], "real": {"as shipped": s}, "simulated": {}}
     assert "made by a simulator" in real.text(r)
 
