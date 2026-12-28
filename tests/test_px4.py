@@ -1,6 +1,7 @@
 """Everything around PX4's simulator, plus a real flight when DEADRECKON_SITL=1."""
 import os
 import struct
+import sys
 
 import numpy as np
 import pytest
@@ -86,6 +87,7 @@ def test_px4_believes_a_slow_drift_and_its_control_does_not_drift(tmp_path):
     assert main(["px4", "--repeat", str(tmp_path / "r" / "report.json"), "--no-open", "--out", str(tmp_path / "again")]) == 0
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="PX4 has no Windows simulator")
 def test_a_simulation_that_goes_quiet_is_discarded_and_counted(tmp_path, monkeypatch):
     """PX4's simulated timers can stop for good. Such a flight must be repeated, never judged."""
     from deadreckon.px4 import sitl
