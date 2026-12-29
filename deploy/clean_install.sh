@@ -16,7 +16,7 @@ class Mine(LooseEKF):
 PY
   deadreckon gate record --estimator mine.py:Mine --runs 1 --suite open_sky --suite jump:size=300 --out rec
   test -s rec/report.html
-  for case in /cases/*.json; do deadreckon reproduce "$case"; done
+  for case in /cases/*.json /cases/campaign/*.json; do deadreckon reproduce "$case"; done
   python -c "import deadreckon.service.web, deadreckon.px4.install, deadreckon.ardupilot.install"
   deactivate; rm -rf /tmp/v rec mine.py
 done
