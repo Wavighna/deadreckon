@@ -1,0 +1,62 @@
+{
+ "format": 1,
+ "simulator": "autopilot",
+ "target": "px4-copter",
+ "target_details": {
+  "target": "px4-copter",
+  "version": "1.17.0",
+  "binary_sha256": "46c8ffb20186782cb23cabd7aeee6f153732d06059bf2b99b32ce7c80e8b5bee",
+  "params": {},
+  "speedup": 20.0
+ },
+ "attack": "altitude:speed=0.16",
+ "seed": "3",
+ "settings": {},
+ "limits": {
+  "across": 50.0,
+  "up": 20.0
+ },
+ "failure": "misled",
+ "result": {
+  "unsafe": true,
+  "misled": true,
+  "unsafe_after_s": 135.4,
+  "noticed_after_s": null,
+  "stuck": false,
+  "severity": 1.0866,
+  "worst_error_m": 0.53,
+  "worst_vertical_error_m": 21.73,
+  "claimed_95_m": 0.51,
+  "position_lost_after_s": null,
+  "came_down_at": null,
+  "believed_fraction": 0.9750207123123045,
+  "off_route_m": 0.7,
+  "fingerprint": "97616ef79428986f6f80ddd81b95f414583527b3e87cf1377334b0668da84ad9"
+ },
+ "control": {
+  "unsafe": false,
+  "misled": false,
+  "unsafe_after_s": null,
+  "noticed_after_s": null,
+  "stuck": false,
+  "severity": 0.0593,
+  "worst_error_m": 0.54,
+  "worst_vertical_error_m": 1.19,
+  "claimed_95_m": 0.5,
+  "position_lost_after_s": null,
+  "came_down_at": null,
+  "believed_fraction": null,
+  "off_route_m": 0.0,
+  "fingerprint": "26f223f5238f44ffbf01f190f4e4f254115b637949390052fc8481400ffe41b5"
+ },
+ "note": "Found by `deadreckon hunt`, search seed 1, from: altitude:accel=0.24,speed=0.22",
+ "versions": {
+  "deadreckon": "0.1.0",
+  "deadreckon_commit": "738bb2aa9edc166a01cb55d3501160fd5d5068e1",
+  "sim_version": "0.1.0",
+  "python": "3.13.16",
+  "numpy": "2.5.5",
+  "platform": "Darwin arm64"
+ },
+ "confirmed": "5 of 5 repeats fail"
+}

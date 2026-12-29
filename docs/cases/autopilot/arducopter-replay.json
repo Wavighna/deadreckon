@@ -1,0 +1,62 @@
+{
+ "format": 1,
+ "simulator": "autopilot",
+ "target": "ardupilot-copter",
+ "target_details": {
+  "target": "ardupilot-copter",
+  "version": "4.7.3",
+  "binary_sha256": "048a6296bbb88018a7f0b07787df24f6dcb933ed900d6ec4537bddcd666c235a",
+  "params": {},
+  "speedup": 20.0
+ },
+ "attack": "replay:delay=5.2",
+ "seed": "5",
+ "settings": {},
+ "limits": {
+  "across": 50.0,
+  "up": 20.0
+ },
+ "failure": "misled",
+ "result": {
+  "unsafe": true,
+  "misled": true,
+  "unsafe_after_s": 9.9,
+  "noticed_after_s": 0.0,
+  "stuck": false,
+  "severity": 1.1034,
+  "worst_error_m": 55.17,
+  "worst_vertical_error_m": 4.16,
+  "claimed_95_m": 0.39,
+  "position_lost_after_s": null,
+  "came_down_at": 177.20000000000002,
+  "believed_fraction": null,
+  "off_route_m": 33.7,
+  "fingerprint": "f77e5f2f27084aa828af5eda188016c39cc39241176d356e4c1349160d3d0f30"
+ },
+ "control": {
+  "unsafe": false,
+  "misled": false,
+  "unsafe_after_s": null,
+  "noticed_after_s": null,
+  "stuck": false,
+  "severity": 0.0108,
+  "worst_error_m": 0.54,
+  "worst_vertical_error_m": 0.03,
+  "claimed_95_m": 0.41,
+  "position_lost_after_s": null,
+  "came_down_at": null,
+  "believed_fraction": null,
+  "off_route_m": 0.0,
+  "fingerprint": "7348b3c7925fcef7d2a0c3309998a509d47c405191af6dfed0553d1c667c5cb9"
+ },
+ "note": "Found by `deadreckon hunt`, search seed 1, from: replay:delay=56.1",
+ "versions": {
+  "deadreckon": "0.1.0",
+  "deadreckon_commit": "738bb2aa9edc166a01cb55d3501160fd5d5068e1",
+  "sim_version": "0.1.0",
+  "python": "3.13.16",
+  "numpy": "2.5.5",
+  "platform": "Darwin arm64"
+ },
+ "confirmed": "5 of 5 repeats fail"
+}
