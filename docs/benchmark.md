@@ -41,14 +41,18 @@ Flown on GitHub's own Linux machines on 28 December 2026 by [this run](https://g
 Every flight: [data/benchmark-autopilots.json](data/benchmark-autopilots.json). Repeat one column with
 `deadreckon gate record --autopilot ardupilot-copter --runs 5 --repeats 3 --seed 1 --out mine`.
 
-## Reference filters: not finished
+## Reference filters: 1,000,000 navigation-only runs
 
 These three are deliberately simple and exist to be measured against. The mix of faults was fixed before the runs and is not a forecast of how often
 faults happen, so the percentages compare filters and don't predict anything about flying. Brackets are 95% intervals.
 
-**Not published yet.** The campaign behind this table is still running.
+| Filter | Runs | Unsafe with a fault | ...while sure it was fine | Unsafe with nothing wrong |
+|---|---|---|---|---|
+| `monitored_ekf` | 500,000 | 77.4% (76.8 to 78.1) | 25.8% (25.1 to 26.5) | 0.1% (0.1 to 0.1) |
+| `loose_ekf` | 400,000 | 54.8% (53.9 to 55.6) | 40.5% (39.6 to 41.3) | 0.0% (0.0 to 0.1) |
+| `dead_reckoning` | 100,000 | 100.0% (100.0 to 100.0) | 11.1% (9.8 to 12.6) | 100.0% (100.0 to 100.0) |
 
-The older 100-seed practice scoreboard, which scores accuracy rather than failures, is
+Method, hardware, cost, and failure rates by fault strength: [campaign.md](campaign.md). The older 100-seed practice scoreboard, which scores accuracy rather than failures, is
 [scoreboard.html](scoreboard.html).
 
 ## Put yours in

@@ -37,7 +37,7 @@ faults happen, so the percentages compare filters and don't predict anything abo
 
 {REFERENCES}
 
-The older 100-seed practice scoreboard, which scores accuracy rather than failures, is
+Method, hardware, cost, and failure rates by fault strength: [campaign.md](campaign.md). The older 100-seed practice scoreboard, which scores accuracy rather than failures, is
 [scoreboard.html](scoreboard.html).
 
 ## Put yours in
