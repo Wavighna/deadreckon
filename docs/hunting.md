@@ -71,6 +71,36 @@ Autopilots run several threads that your computer schedules, so no two flights a
 and, on PX4, the GPS noise. A case near its boundary may flip; its `confirmed` line says how often it failed
 in repeats. `reproduce` exits with 0 for a match and 2 for a difference.
 
+## Hunts of real autopilots
+
+Two complete hunts on 28 December 2026, each with `--attacks 25 --flights 5`, on an Apple M5. No control failed in either.
+
+| | ArduCopter 4.7.3 | PX4 copter 1.17.0 |
+|---|---|---|
+| Autopilot flights | 224 | 800 |
+| Time | 20 min | 100 min |
+| Random attacks that were unsafe | 3 of 25 | 8 of 25 |
+| Findings | 2 | 6 |
+| Flights that couldn't be flown | 1 | 2 |
+| Simulator stalls discarded and flown again | 0 | 42 |
+
+`unsafe` and `misled` are hunted separately, so one weakness is often counted twice. These are the simplest forms that were published, and each was
+flown again on its own afterwards and matched:
+
+| Case | What happens | Repeats | Boundary |
+|---|---|---|---|
+| [ArduCopter, GPS from 5.2 s ago](cases/autopilot/arducopter-replay.json) | 55 m wrong, while its 95% bound said 0.4 m | 5 of 5 fail | not given, see below |
+| [PX4 copter, GPS height climbing 0.16 m/s](cases/autopilot/px4-copter-altitude.json) | 22 m wrong in height after 150 s | 5 of 5 fail | between 0.13 and 0.16 m/s |
+| [PX4 copter, GPS drifting to 52 m](cases/autopilot/px4-copter-drift.json) | follows it all the way | 5 of 5 fail | between 42 and 52 m |
+
+None of these is a new kind of weakness: the [benchmark](benchmark.md) shows all three, stronger. Both boundaries sit where the lie itself passes our 20 m or 50 m
+limit. In other words, the PX4 copter followed a slow enough lie completely.
+
+Replay boundaries aren't given because the results at short delays don't behave as expected, and we haven't worked out whether the autopilots or our simulation
+cause that. The full outputs are withheld until we have.
+
+With the autopilot installed: `deadreckon reproduce docs/cases/autopilot/arducopter-replay.json`.
+
 ## PX4's simulator sometimes stalls
 
 PX4's simulated timers occasionally stop, which silences the barometer, the compass or our GPS receiver. The receiver
