@@ -27,6 +27,9 @@ Your own class runs in this process, so only hunt code you trust. Everything is 
 If a control fails, the attack isn't blamed. Conditions that cause a failure with no attack are a finding of
 their own, compared with normal conditions.
 
+**If an autopilot hunt is interrupted**, run the same command again. Every flight's result is written to `flights.jsonl` as it lands, so the hunt continues
+where it stopped and only flies again the controls it still needs. It refuses to continue with other settings or another version of deadreckon.
+
 ## What counts as failing
 
 | | |

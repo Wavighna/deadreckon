@@ -133,3 +133,55 @@ def test_a_real_hunt_and_reproduction(tmp_path):
     case["replay_sha256"] = "0" * 64
     file.write_text(json.dumps(case))
     assert cases.reproduce(file, say=said.append) == 2 and "measurements" in said[-1]
+
+
+class PretendAutopilot:
+    """Stands in for a simulator. Fails by a rule, and can be cut off after some flights."""
+    autopilot, sitl = "ardupilot", None
+
+    def __init__(self, stop_after=None):
+        self.flown, self.stop_after = [], stop_after
+
+    def check(self, attack):
+        return autopilot.scenario(attack)
+
+    def describe(self):
+        return {"target": "pretend"}
+
+    def flight(self, attack, seed, settings=(), keep=None):
+        if self.stop_after is not None and len(self.flown) >= self.stop_after:
+            raise KeyboardInterrupt
+        self.flown.append((attack, seed, settings))
+        return attack
+
+
+def _pretend_hunt(monkeypatch, out, stop_after=None, seed="3"):
+    size = lambda a: spec.parse(a).get("replay", {}).get("delay", 0) if a != engine.CONTROL else 0
+    monkeypatch.setattr(autopilot, "outcome", lambda f, c, s, limits: {
+        "unsafe": size(f) > 8, "misled": size(f) > 8, "stuck": False, "severity": size(f) / 8})
+    t = object.__new__(hunt.Real)
+    t.target, t.limits, t.workers, t.say, t.name = PretendAutopilot(stop_after), Limits(), 1, print, "ardupilot-copter"
+    t.settings, t.families = hunt.SETTINGS["ardupilot"], ("jump", "replay", "loss")
+    t.runs, t.cost, t.lost, t.stalls, t.log = 0, 0.0, 0, 0, None
+    r = hunt.hunt(t, out, n=12, seed=seed, kinds=("misled",), flights=4, points=4, refine=1, say=lambda *_: None)
+    return r, t.target.flown
+
+
+def test_an_interrupted_hunt_continues_where_it_stopped(tmp_path, monkeypatch):
+    whole, flown = _pretend_hunt(monkeypatch, tmp_path / "whole")
+    assert whole["findings"] and whole["sessions"] == 1 and whole["runs"] == len(flown)
+    for stop in (3, len(flown) // 2, len(flown) - 1):  # during the controls, in the middle, and at the last flight
+        out = tmp_path / str(stop)
+        with pytest.raises(KeyboardInterrupt):
+            _pretend_hunt(monkeypatch, out, stop)
+        assert not (out / "hunt.json").exists()
+        with open(out / "flights.jsonl", "a") as f:
+            f.write('{"batch": 0, "ki')  # the power went while a line was being written
+        with pytest.raises(ValueError, match="other settings"):
+            _pretend_hunt(monkeypatch, out, seed="4")
+        again, more = _pretend_hunt(monkeypatch, out)
+        assert again["findings"] == whole["findings"] and again["by_family"] == whole["by_family"] and again["sessions"] == 2
+        assert again["runs"] == stop + len(more)
+        assert len(more) < len(flown) or stop == 3  # controls are flown again if their attacks are still to come
+    # A finished hunt isn't continued: the same command flies again.
+    assert len(_pretend_hunt(monkeypatch, tmp_path / "whole")[1]) == len(flown)

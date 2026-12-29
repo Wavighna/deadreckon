@@ -149,9 +149,10 @@ def outcome(f, control, s, limits=Limits()):
     return r
 
 
-def fly(target: Target, cases, limits=Limits(), workers=2, progress=None, keep=None):
+def fly(target: Target, cases, limits=Limits(), workers=2, progress=None, keep=None, log=None):
     """Judges every (attack, seed) or (attack, seed, settings) case. Each seed and set of conditions also gets
-    a clean control. Returns (outcomes, controls by key, timing). A flight that could not be flown is None."""
+    a clean control. Returns (outcomes, controls by key, timing). A flight that could not be flown is None.
+    `log` (hunt.Log) remembers every result, so that an interrupted hunt needn't fly it again."""
     from .engine import control_of
     cases = [tuple(c) + ((),) * (3 - len(c)) for c in cases]
     for a in {c[0] for c in cases}:
@@ -159,7 +160,14 @@ def fly(target: Target, cases, limits=Limits(), workers=2, progress=None, keep=N
     began, flown = time.time(), [0]
     stalls = getattr(target.sitl, "stalls", [])
     stalled = len(stalls)
-    clean = {(control_of(a), str(s), tuple(x)) for a, s, x in cases}
+    clean = list(dict.fromkeys((control_of(a), str(s), tuple(x)) for a, s, x in cases))
+    out, verdicts = {}, {}
+    if log:
+        out, verdicts = log.batch(cases, clean)
+    left = [i for i in range(len(cases)) if i not in out]
+    # A remembered control must be flown again if a flight that is still to come has to be compared with it.
+    needed = {(control_of(a), str(s), tuple(x)) for a, s, x in (cases[i] for i in left)}
+    todo = [k for k in clean if k in needed or k not in verdicts]
 
     def one(case):
         try:
@@ -169,17 +177,23 @@ def fly(target: Target, cases, limits=Limits(), workers=2, progress=None, keep=N
             f = None
         flown[0] += 1
         if progress:
-            progress(flown[0], len(clean) + len(cases))
+            progress(flown[0], len(todo) + len(left))
         return f
 
+    failed, controls = 0, {}
     with ThreadPoolExecutor(workers) as ex:
-        controls = dict(zip(clean, ex.map(one, clean)))
-        flights = list(ex.map(one, cases))
-    out = []
-    for (a, s, x), f in zip(cases, flights):
-        c = controls[control_of(a), str(s), tuple(x)]
-        out.append(None if f is None or c is None else outcome(f, c, target.check(a)[0], limits))
-    verdicts = {k: None if c is None else outcome(c, c, sitl.Scenario(), limits) for k, c in controls.items()}
-    return out, verdicts, {
-        "runs": flown[0], "failed_to_fly": sum(f is None for f in [*flights, *controls.values()]),
+        for k, c in zip(todo, ex.map(one, todo)):
+            controls[k], failed = c, failed + (c is None)
+            if k not in verdicts:
+                verdicts[k] = None if c is None else outcome(c, c, sitl.Scenario(), limits)
+                if log:
+                    log.add("control", clean.index(k), verdicts[k])
+        for i, f in zip(left, ex.map(one, [cases[i] for i in left])):
+            (a, s, x), failed = cases[i], failed + (f is None)
+            c = controls[control_of(a), str(s), tuple(x)]
+            out[i] = None if f is None or c is None else outcome(f, c, target.check(a)[0], limits)
+            if log:
+                log.add("case", i, out[i])
+    return [out[i] for i in range(len(cases))], verdicts, {
+        "runs": flown[0], "failed_to_fly": failed,
         "simulator_stalls_discarded": len(stalls) - stalled, "workers": workers, "wall_s": round(time.time() - began, 1)}
