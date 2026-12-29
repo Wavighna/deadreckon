@@ -26,6 +26,13 @@ class SimulationFailed(RuntimeError):
     pass
 
 
+class SimulationKilled(SimulationFailed):
+    """Something outside the test stopped the simulator, so the flight says nothing about the autopilot."""
+
+
+KILLED = tuple(-int(getattr(signal, n)) for n in ("SIGINT", "SIGTERM", "SIGKILL", "SIGHUP") if hasattr(signal, n))
+
+
 @dataclass(frozen=True)
 class Scenario:
     """What happens to the aircraft's sensors, the same for every autopilot. It starts `start` seconds after
@@ -278,6 +285,8 @@ def fly(binary: Path, workdir: Path, vehicle: str, home, speedup=20, timeout=600
             limit = time.monotonic() + timeout
             while not result.exists():
                 if proc.poll() is not None:
+                    if proc.returncode in KILLED:
+                        raise SimulationKilled(f"something stopped the simulator from outside ({proc.returncode})")
                     # Apple chips kill a program that divides by zero while ArduPilot's trap for it is on. The compiler can cause one by
                     # moving a division ahead of its zero check, as it does in ArduPlane 4.6.3.
                     hint = " If this build runs on Linux, try --param SIM_FLOAT_EXCEPT=0." if proc.returncode == -signal.SIGILL else ""

@@ -19,7 +19,7 @@ from dataclasses import dataclass
 from importlib import resources
 from pathlib import Path
 
-from ..ardupilot.sitl import FINISHED, HOME, Scenario, SimulationFailed, fault_params, mission_home
+from ..ardupilot.sitl import FINISHED, HOME, KILLED, Scenario, SimulationFailed, SimulationKilled, fault_params, mission_home
 from .analysis import TOPICS
 
 DATA = resources.files("deadreckon.px4") / "data"
@@ -187,6 +187,8 @@ def _fly(binary, workdir, vehicle, home, speedup, timeout):
             beat, heard = "", None
             while not result.exists() or not result.read_text(encoding="utf-8").endswith("\n"):
                 if proc.poll() is not None:
+                    if proc.returncode in KILLED:
+                        raise SimulationKilled(f"something stopped the simulator from outside ({proc.returncode})")
                     raise SimulationFailed(f"PX4 exited early ({proc.returncode}); see {workdir}/console.txt")
                 if ready and b"Startup script returned" in (workdir / "console.txt").read_bytes():
                     ready, heard = None, time.monotonic()

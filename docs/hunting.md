@@ -29,6 +29,7 @@ their own, compared with normal conditions.
 
 **If an autopilot hunt is interrupted**, run the same command again. Every flight's result is written to `flights.jsonl` as it lands, so the hunt continues
 where it stopped and only flies again the controls it still needs. It refuses to continue with other settings or another version of deadreckon.
+A simulator that is killed from outside stops the hunt without leaving a result, so that flight is flown again too.
 
 ## What counts as failing
 

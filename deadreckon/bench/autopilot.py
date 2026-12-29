@@ -173,6 +173,8 @@ def fly(target: Target, cases, limits=Limits(), workers=2, progress=None, keep=N
         try:
             f = target.flight(*case, keep=keep and Path(keep) / case_id(*case))
         except sitl.SimulationFailed as e:
+            if log and isinstance(e, sitl.SimulationKilled):
+                raise  # saved as "no result", it would spoil the hunt that continues from this log
             print(f"  no result for {case[0]} seed {case[1]}: {e}", flush=True)
             f = None
         flown[0] += 1
