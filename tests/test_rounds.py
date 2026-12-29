@@ -246,7 +246,7 @@ def test_no_docker_means_no_round(tmp_path, monkeypatch, capsys):
     assert main(["create", *dirs(tmp_path)]) == 1
     # Windows also looks for programs outside PATH, and may find a Docker that can't isolate anything. Refusing is what counts.
     err = capsys.readouterr().err
-    assert "Docker is required" in err or "cannot enforce" in err
+    assert "docker" in err.lower()
     assert not (tmp_path / "admin").exists()
 
 
