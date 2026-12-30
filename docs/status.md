@@ -30,7 +30,7 @@ now shows what happens: the copter says it has no position after about 5 s, and 
 
 - **On an Apple M5, everything switched on:** all 238 tests passed on 28 December 2026, including hostile entries in real Docker containers and real ArduPilot and PX4 flights.
   `DEADRECKON_SITL=1 DEADRECKON_DOCKER=1 pytest`; one of them ran separately, because it needs `DEADRECKON_PX4_BUILD`.
-- **In CI, [run at `738bb2a`](https://github.com/Wavighna/deadreckon/actions/runs/52433307403):** every Linux (x86 and Arm) and Windows job passed, including ArduPilot flights on Linux.
-  **The run is marked failed** because GitHub had no free Mac for the three macOS jobs, so they never started. In the [run before](https://github.com/Wavighna/deadreckon/actions/runs/52399627913) one macOS version passed, and the macOS
-  ArduPilot job ran out of time in its last step. We haven't seen a complete pass on GitHub's Macs.
+- **In CI, [run at `35a9c95`](https://github.com/Wavighna/deadreckon/actions/runs/52457430137):** every job passed on Linux (x86 and Arm), Windows and macOS, including ArduPilot flights.
+  At [`6fb0d1e`](https://github.com/Wavighna/deadreckon/actions/runs/52489339384), the last code change, every job that ran passed. That run is marked failed because GitHub had no free Mac for one of them.
+- After that last change, the hunting, ArduPilot, PX4 and release-gate tests were run again on the M5: 57 passed, 3 skipped. The full set wasn't.
 - Tests that need Docker or a simulator are skipped by default.
