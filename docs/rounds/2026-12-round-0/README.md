@@ -2,6 +2,9 @@
 
 A trial of the ranked-round procedure with our own reference filters. **There are no results yet**, and there won't be any until every entry has flown and the seeds are revealed.
 
+We stopped on 29 December 2026 for lack of time, with one of four entries flown. Nothing technical is in the way: nobody has run the rest.
+The seeds stay secret so that it can still be finished.
+
 - **Entries:** `loose_ekf`, `monitored_ekf`, `dead_reckoning` and `constant_velocity`, all ours. No outside team was invited, so this tests the referee, not anybody's filter.
 - **Test:** 100 flights with a GPS signal that slowly drifts away, on secret seeds.
 - **Commitment:** `0b3e44e2c6ca0ade35cd7ffb1345b692aa41e56eca02c9cfec6ada09b3e66ca1`, pushed on 29 December 2026 before any entry flew.

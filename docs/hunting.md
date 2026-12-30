@@ -105,6 +105,23 @@ cause that. The full outputs are withheld until we have.
 
 With the autopilot installed: `deadreckon reproduce docs/cases/autopilot/arducopter-replay.json`.
 
+### Fixed-wing hunts: not finished
+
+We stopped on 29 December 2026 for lack of time. Nobody has run these to the end, so there are no fixed-wing findings here.
+
+- **ArduPlane 4.7.3:** the first pass finished: 5 of 25 random attacks were unsafe, and none of its 21 controls. The hunt was stopped while it was
+  shrinking and repeating those failures, with 326 results saved. Until that is done they are leads, not findings.
+- **PX4 plane 1.17.0:** never started.
+
+To run them yourself, with nothing heavy running alongside:
+
+```bash
+deadreckon hunt ardupilot-plane --attacks 25 --flights 5 --workers 4 --out hunt-arduplane
+deadreckon hunt px4-plane --attacks 15 --flights 5 --workers 4 --out hunt-px4-plane
+```
+
+An earlier ArduPlane attempt the same day was thrown away: our own script killed its simulators, which blanked some results.
+
 ## PX4's simulator sometimes stalls
 
 PX4's simulated timers occasionally stop, which silences the barometer, the compass or our GPS receiver. The receiver
