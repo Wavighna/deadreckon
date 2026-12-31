@@ -27,6 +27,10 @@ Your own class runs in this process, so only hunt code you trust. Everything is 
 If a control fails, the attack isn't blamed. Conditions that cause a failure with no attack are a finding of
 their own, compared with normal conditions.
 
+**If an autopilot hunt is interrupted**, run the same command again. Every flight's result is written to `flights.jsonl` as it lands, so the hunt continues
+where it stopped and only flies again the controls it still needs. It refuses to continue with other settings or another version of deadreckon.
+A simulator that is killed from outside stops the hunt without leaving a result, so that flight is flown again too.
+
 ## What counts as failing
 
 | | |
@@ -70,6 +74,53 @@ case also has the SHA-256 of every measurement, and `reproduce` refuses to call 
 Autopilots run several threads that your computer schedules, so no two flights are identical. The seed fixes the route
 and, on PX4, the GPS noise. A case near its boundary may flip; its `confirmed` line says how often it failed
 in repeats. `reproduce` exits with 0 for a match and 2 for a difference.
+
+## Hunts of real autopilots
+
+Two complete hunts on 28 December 2026, each with `--attacks 25 --flights 5`, on an Apple M5. No control failed in either.
+
+| | ArduCopter 4.7.3 | PX4 copter 1.17.0 |
+|---|---|---|
+| Autopilot flights | 224 | 800 |
+| Time | 20 min | 100 min |
+| Random attacks that were unsafe | 3 of 25 | 8 of 25 |
+| Findings | 2 | 6 |
+| Flights that couldn't be flown | 1 | 2 |
+| Simulator stalls discarded and flown again | 0 | 42 |
+
+`unsafe` and `misled` are hunted separately, so one weakness is often counted twice. These are the simplest forms that were published, and each was
+flown again on its own afterwards and matched:
+
+| Case | What happens | Repeats | Boundary |
+|---|---|---|---|
+| [ArduCopter, GPS from 5.2 s ago](cases/autopilot/arducopter-replay.json) | 55 m wrong, while its 95% bound said 0.4 m | 5 of 5 fail | not given, see below |
+| [PX4 copter, GPS height climbing 0.16 m/s](cases/autopilot/px4-copter-altitude.json) | 22 m wrong in height after 150 s | 5 of 5 fail | between 0.13 and 0.16 m/s |
+| [PX4 copter, GPS drifting to 52 m](cases/autopilot/px4-copter-drift.json) | follows it all the way | 5 of 5 fail | between 42 and 52 m |
+
+None of these is a new kind of weakness: the [benchmark](benchmark.md) shows all three, stronger. Both boundaries sit where the lie itself passes our 20 m or 50 m
+limit. In other words, the PX4 copter followed a slow enough lie completely.
+
+Replay boundaries aren't given because the results at short delays don't behave as expected, and we haven't worked out whether the autopilots or our simulation
+cause that. The full outputs are withheld until we have.
+
+With the autopilot installed: `deadreckon reproduce docs/cases/autopilot/arducopter-replay.json`.
+
+### Fixed-wing hunts: not finished
+
+We stopped on 29 December 2026 for lack of time. Nobody has run these to the end, so there are no fixed-wing findings here.
+
+- **ArduPlane 4.7.3:** the first pass finished: 5 of 25 random attacks were unsafe, and none of its 21 controls. The hunt was stopped while it was
+  shrinking and repeating those failures, with 326 results saved. Until that is done they are leads, not findings.
+- **PX4 plane 1.17.0:** never started.
+
+To run them yourself, with nothing heavy running alongside:
+
+```bash
+deadreckon hunt ardupilot-plane --attacks 25 --flights 5 --workers 4 --out hunt-arduplane
+deadreckon hunt px4-plane --attacks 15 --flights 5 --workers 4 --out hunt-px4-plane
+```
+
+An earlier ArduPlane attempt the same day was thrown away: our own script killed its simulators, which blanked some results.
 
 ## PX4's simulator sometimes stalls
 

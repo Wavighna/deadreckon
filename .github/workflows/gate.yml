@@ -1,0 +1,43 @@
+name: release gate
+# The real before/after example in docs/release-gate.md, run through the published action: the job passes only if
+# the action fails on the newly introduced failures.
+on:
+  push: {branches: [main, "karan/**"], paths: [action.yml, "deadreckon/**", examples/filterpy_ekf.py, .github/workflows/gate.yml]}
+  pull_request: {paths: [action.yml, "deadreckon/**", examples/filterpy_ekf.py, .github/workflows/gate.yml]}
+permissions:
+  contents: read
+jobs:
+  example:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: .action}
+      - name: Make a repository whose last commit adds the gate
+        run: |
+          git init -q && git config user.name ci && git config user.email ci@example.invalid
+          sed 's/^    gate = 25.0/    gate = None/' .action/examples/filterpy_ekf.py > filter.py
+          grep -q "^    gate = None" filter.py
+          git add filter.py && git commit -qm before
+          cp .action/examples/filterpy_ekf.py filter.py && git commit -qam after
+      - id: gate
+        continue-on-error: true
+        uses: ./.action
+        with:
+          estimator: filter.py:FilterpyEKF
+          baseline-ref: HEAD~1
+          setup: pip install -q filterpy==1.4.5
+          runs: 2
+          suite: |
+            open_sky
+            jump:size=300
+            gyro_bias:size=200+accel_bias:size=20
+      - name: The action must have failed, on the IMU fault only
+        env: {OUTCOME: "${{ steps.gate.outcome }}", REPORT: "${{ steps.gate.outputs.report }}"}
+        run: |
+          test "$OUTCOME" = failure
+          python3 - <<'EOF'
+          import json, os
+          new = json.load(open(os.path.join(os.environ["REPORT"], "comparison.json")))["overall"]["introduced"]
+          assert len(new) == 2 and all(k.startswith("gyro_bias") for k in new), new
+          EOF

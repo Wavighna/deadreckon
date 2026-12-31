@@ -1,0 +1,185 @@
+{
+ "kind": "navigation filter on recorded sensors, GPS withheld in software",
+ "logs": [
+  {
+   "file": "sample_log_boat_testing_2022-7-28-13-31-16.ulg",
+   "sha256": "304d21d591f3bf78c002eede98ae307a4674bbad76493b68ebc0639375bc9749",
+   "vehicle_type": 10,
+   "hardware": "PX4_FMU_V5",
+   "software": "32f79c3772caf4b2b3df8bb88b9c678a9972ee51",
+   "simulated_hardware": false,
+   "seconds": 491.8,
+   "imu_hz": 199.7,
+   "fixes": 984,
+   "imu_samples_dropped": 0.0612,
+   "median_reported_eph_m": 0.89,
+   "gps_delay_s": 0.11,
+   "median_speed_m_s": 0.79,
+   "top_speed_m_s": 5.12,
+   "px4_gyro_bias_estimate": 0.00258,
+   "px4_accel_bias_estimate": 0.03915
+  }
+ ],
+ "real": {
+  "as shipped": {
+   "windows": 13,
+   "good_fixes_refused": 0.9613,
+   "after": {
+    "5": {
+     "median_m": 2156.16,
+     "p90_m": 4078.74,
+     "median_claimed_95_m": 1292.78,
+     "inside_claim": 0.0
+    },
+    "10": {
+     "median_m": 2204.73,
+     "p90_m": 4203.52,
+     "median_claimed_95_m": 1333.64,
+     "inside_claim": 0.0
+    },
+    "20": {
+     "median_m": 2303.78,
+     "p90_m": 4463.38,
+     "median_claimed_95_m": 1415.58,
+     "inside_claim": 0.0
+    },
+    "30": {
+     "median_m": 2402.47,
+     "p90_m": 4743.56,
+     "median_claimed_95_m": 1498.56,
+     "inside_claim": 0.0
+    }
+   }
+  },
+  "with PX4's noise settings": {
+   "windows": 13,
+   "good_fixes_refused": 0.0,
+   "after": {
+    "5": {
+     "median_m": 1.27,
+     "p90_m": 2.49,
+     "median_claimed_95_m": 3.71,
+     "inside_claim": 0.923
+    },
+    "10": {
+     "median_m": 4.37,
+     "p90_m": 8.56,
+     "median_claimed_95_m": 8.55,
+     "inside_claim": 0.846
+    },
+    "20": {
+     "median_m": 12.9,
+     "p90_m": 29.08,
+     "median_claimed_95_m": 31.77,
+     "inside_claim": 0.923
+    },
+    "30": {
+     "median_m": 30.32,
+     "p90_m": 64.73,
+     "median_claimed_95_m": 78.1,
+     "inside_claim": 0.923
+    }
+   }
+  }
+ },
+ "simulated": {
+  "as shipped, IMU x1": {
+   "windows": 72,
+   "good_fixes_refused": 0.0,
+   "after": {
+    "5": {
+     "median_m": 0.59,
+     "p90_m": 1.18,
+     "median_claimed_95_m": 1.54,
+     "inside_claim": 1.0
+    },
+    "10": {
+     "median_m": 0.68,
+     "p90_m": 1.28,
+     "median_claimed_95_m": 1.62,
+     "inside_claim": 0.972
+    },
+    "20": {
+     "median_m": 0.98,
+     "p90_m": 1.75,
+     "median_claimed_95_m": 2.07,
+     "inside_claim": 0.931
+    },
+    "30": {
+     "median_m": 1.54,
+     "p90_m": 2.63,
+     "median_claimed_95_m": 3.13,
+     "inside_claim": 0.958
+    }
+   }
+  },
+  "as shipped, IMU x10": {
+   "windows": 72,
+   "good_fixes_refused": 0.9622,
+   "after": {
+    "5": {
+     "median_m": 2485.79,
+     "p90_m": 7023.48,
+     "median_claimed_95_m": 683.39,
+     "inside_claim": 0.014
+    },
+    "10": {
+     "median_m": 2586.57,
+     "p90_m": 7190.19,
+     "median_claimed_95_m": 709.46,
+     "inside_claim": 0.0
+    },
+    "20": {
+     "median_m": 2724.57,
+     "p90_m": 7531.43,
+     "median_claimed_95_m": 760.01,
+     "inside_claim": 0.0
+    },
+    "30": {
+     "median_m": 2859.42,
+     "p90_m": 7883.03,
+     "median_claimed_95_m": 815.81,
+     "inside_claim": 0.0
+    }
+   }
+  },
+  "with PX4's noise settings, IMU x10": {
+   "windows": 72,
+   "good_fixes_refused": 0.0,
+   "after": {
+    "5": {
+     "median_m": 0.81,
+     "p90_m": 1.61,
+     "median_claimed_95_m": 3.52,
+     "inside_claim": 1.0
+    },
+    "10": {
+     "median_m": 1.88,
+     "p90_m": 3.77,
+     "median_claimed_95_m": 9.33,
+     "inside_claim": 1.0
+    },
+    "20": {
+     "median_m": 5.86,
+     "p90_m": 11.59,
+     "median_claimed_95_m": 38.93,
+     "inside_claim": 1.0
+    },
+    "30": {
+     "median_m": 12.52,
+     "p90_m": 28.44,
+     "median_claimed_95_m": 102.39,
+     "inside_claim": 1.0
+    }
+   }
+  }
+ },
+ "settings": {
+  "ARW": 0.0015,
+  "VRW": 0.035,
+  "GYRO_BIAS": 0.1,
+  "ACCEL_BIAS": 0.2,
+  "GYRO_INRUN": 0.001225,
+  "ACCEL_INRUN": 0.003674
+ }
+}

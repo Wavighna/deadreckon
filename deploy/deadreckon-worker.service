@@ -1,0 +1,23 @@
+# The worker. Access to Docker is root access to this machine, so keep nothing else on it.
+[Unit]
+Description=deadreckon worker
+After=docker.service
+Requires=docker.service
+
+[Service]
+User=deadreckon-worker
+Group=deadreckon
+SupplementaryGroups=docker
+ExecStart=/opt/deadreckon/venv/bin/python -m deadreckon.service --shared --data /var/lib/deadreckon worker
+Restart=on-failure
+RestartSec=30
+UMask=0007
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+# Docker mounts each submission from here, so it must be a real path, not a private /tmp.
+Environment=TMPDIR=/var/lib/deadreckon/tmp
+ReadWritePaths=/var/lib/deadreckon
+
+[Install]
+WantedBy=multi-user.target

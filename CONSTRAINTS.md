@@ -50,11 +50,11 @@ kinds of seed:
 
 Seeds are therefore hashed strings, not small integers: a 32-bit seed could be brute-forced from
 the first few measurements. *The seed format is in place; the commit-reveal round is
-**not yet enforced** and has to exist before the first ranked table.*
+enforced by `deadreckon.rounds` (`test_rounds.py`). No public round has been held.*
 
 **Process isolation is not a sandbox.** It stops mistakes and casual peeking. Hostile code can still
 read the disk or the process list, so ranked rounds must also run submissions in a container with no
-network. **Not yet enforced.**
+network. Enforced by `rounds/sandbox.py` and tested with hostile entries in real containers.
 
 **The oracle vs. the protocol.** An oracle needs truth, so it can't be an `Estimator`. It will live
 inside the scorer.

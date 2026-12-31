@@ -1,0 +1,33 @@
+name: Reproduction
+description: You repeated a published case or report. Tell us whether it matched
+labels: [reproduction]
+body:
+  - type: input
+    id: which
+    attributes: {label: "Which case?", description: "For example docs/cases/standard-ekf-accelerometer-bias.json"}
+    validations: {required: true}
+  - type: dropdown
+    id: matched
+    attributes:
+      label: What did the command say?
+      options: ["MATCHES", "DIFFERENT", "It could not run"]
+    validations: {required: true}
+  - type: textarea
+    id: output
+    attributes: {label: "Everything it printed", render: text}
+    validations: {required: true}
+  - type: input
+    id: machine
+    attributes: {label: "Computer, system and Python version"}
+    validations: {required: true}
+  - type: dropdown
+    id: tie
+    attributes:
+      label: Do you have any connection to this project?
+      options: ["None", "I know someone who works on it", "I work on it"]
+    validations: {required: true}
+  - type: checkboxes
+    id: quote
+    attributes:
+      label: Permission
+      options: [{label: You may list this reproduction publicly with my GitHub name}]

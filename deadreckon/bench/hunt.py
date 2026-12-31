@@ -41,6 +41,57 @@ def wilson(k, n, z=Z95):
     return max(0.0, (mid - half) / (1 + z2 / n)), min(1.0, (mid + half) / (1 + z2 / n))
 
 
+# --- picking up an interrupted autopilot hunt
+
+class Log:
+    """Every flight's result, in the order the hunt asked for it. The same hunt with the same results asks for the same
+    flights, so replaying this file brings an interrupted hunt back to where it stopped."""
+
+    def __init__(self, path, about):
+        self.path, self.about, self.n, self.known, self.began = Path(path), json.loads(json.dumps(about)), -1, {}, time.time()
+        self.before = {"flights": 0, "failed": 0, "wall_s": 0.0}
+        lines = []
+        for line in self.path.read_text(encoding="utf-8").splitlines() if self.path.exists() else ():
+            try:
+                lines.append(json.loads(line))
+            except ValueError:
+                break  # cut off while it was being written
+        self.sessions = sum("hunt" in x for x in lines) + 1
+        at = 0.0
+        for x in lines:
+            if "hunt" in x:
+                if x["hunt"] != self.about:
+                    raise ValueError(f"{self.path} belongs to an unfinished hunt with other settings or software. "
+                                     "Give another --out, or delete that file to start again.")
+                self.before["wall_s"], at = self.before["wall_s"] + at, 0.0
+            elif "batch" in x:
+                self.known[x["batch"], x["kind"], x["i"]] = x
+                self.before["flights"] += 1
+                self.before["failed"] += x["result"] is None
+                at = x["at"]
+        self.before["wall_s"] += at
+        self.path.write_text("".join(json.dumps(x) + "\n" for x in [*lines, {"hunt": self.about}]), encoding="utf-8")
+
+    def batch(self, cases, controls):
+        """What is already known about the next batch: (results by index, control results by key)."""
+        self.n += 1
+        self.asked = {"case": json.loads(json.dumps(cases)), "control": json.loads(json.dumps(controls))}
+        got = {"case": {}, "control": {}}
+        for kind, what in self.asked.items():
+            for i, w in enumerate(what):
+                x = self.known.get((self.n, kind, i))
+                if x and x["what"] != w:
+                    raise ValueError(f"{self.path} doesn't fit this hunt. Delete it to start again.")
+                if x:
+                    got[kind][i] = x["result"]
+        return got["case"], {controls[i]: r for i, r in got["control"].items()}
+
+    def add(self, kind, i, result):
+        with open(self.path, "a", encoding="utf-8") as f:
+            f.write(json.dumps({"batch": self.n, "kind": kind, "i": i, "what": self.asked[kind][i], "result": result,
+                                "at": round(time.time() - self.began, 1)}) + "\n")
+
+
 # --- what is being tested
 
 class Fast:
@@ -80,14 +131,14 @@ class Real:
 
     def __init__(self, name, limits, workers=2, say=print, params=None):
         self.target, self.limits, self.workers, self.say, self.runs = autopilot.Target(name, params), limits, workers or 2, say, 0
-        self.name, self.cost, self.lost, self.stalls = name, 0.0, 0, 0
+        self.name, self.cost, self.lost, self.stalls, self.log = name, 0.0, 0, 0, None
         self.settings = SETTINGS[self.target.autopilot]
         self.families = tuple(f for f in KNOB if f in autopilot.HERE) + ("loss",)
         if self.target.autopilot == "px4":
             self.families = tuple(f for f in self.families if f not in ("gyro_bias", "accel_bias"))
 
     def fly(self, todo):
-        out, controls, spent = autopilot.fly(self.target, todo, self.limits, self.workers)
+        out, controls, spent = autopilot.fly(self.target, todo, self.limits, self.workers, log=self.log)
         self.runs, self.cost = self.runs + spent["runs"], self.cost + spent["wall_s"]
         self.lost, self.stalls = self.lost + spent["failed_to_fly"], self.stalls + spent["simulator_stalls_discarded"]
         return [(r, controls[engine.control_of(a), str(s), tuple(x)]) for (a, s, x), r in zip(todo, out)]
@@ -373,6 +424,17 @@ def hunt(tester, out, n=400, seed="1", kinds=("misled", "unsafe"), flights=40, s
     """Runs the whole search and writes `hunt.json` and one case file per finding into `out`."""
     out, began = Path(out), time.time()
     out.mkdir(parents=True, exist_ok=True)
+    if tester.kind == "autopilot":
+        log = out / "flights.jsonl"
+        if (out / "hunt.json").exists():  # the last hunt here finished, so this is a new one
+            (out / "hunt.json").unlink()
+            log.unlink(missing_ok=True)
+        tester.log = Log(log, {"target": tester.describe(), "limits": vars(tester.limits), "attacks": n, "seed": str(seed), "kinds": kinds,
+                               "flights": flights, "points": points, "refine": refine, "versions": cases.versions()})
+        before = tester.log.before
+        tester.runs, tester.lost, tester.cost = before["flights"], before["failed"], before["wall_s"]
+        if before["flights"]:
+            say(f"Continuing an interrupted hunt: {before['flights']} flights are already done.")
     tried = explore(tester, n, seed, say)
     flown = [(c, p) for c, p in tried if None not in p]
     # A control that fails is a finding too: the conditions were enough, with no attack.
@@ -420,7 +482,8 @@ def hunt(tester, out, n=400, seed="1", kinds=("misled", "unsafe"), flights=40, s
               "cost": {"cpu_s" if tester.kind == "navigation-only" else "flight_wall_s": round(tester.cost, 1),
                        "wall_s": round(time.time() - began, 1)}}
     if tester.kind == "autopilot":
-        report.update(could_not_fly=tester.lost, simulator_stalls_discarded=tester.stalls)
+        report.update(could_not_fly=tester.lost, simulator_stalls_discarded=tester.stalls, sessions=tester.log.sessions)
+        report["cost"]["wall_s"] = round(report["cost"]["wall_s"] + before["wall_s"], 1)
     (out / "hunt.json").write_text(json.dumps(report, indent=1) + "\n", encoding="utf-8")
     return report
 

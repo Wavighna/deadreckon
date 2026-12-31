@@ -30,6 +30,9 @@ half a metre. It raises no alarm until the genuine signal comes back.
 
 After that a test takes about 30 seconds.
 
+**PX4** gets the same tests: `pip install 'deadreckon[sitl] @ git+https://github.com/Wavighna/deadreckon.git'`, then `deadreckon px4`. The first run builds
+PX4 1.17.0 from source. [How the two differ](docs/autopilots.md), and why you shouldn't rank them.
+
 For a paired GPS-loss experiment on **ArduCopter 4.7.3 and PX4 1.17.0**, follow the
 [clean build and replay guide](docs/paired-sitl.md). It includes a clean control for each
 stack and reports missing position separately from position error.
@@ -132,7 +135,7 @@ class Estimator(Protocol):
 
 `m` is an `Align` (once, first), an `Imu` (50 Hz) or a `Gnss` (1 Hz pseudoranges and range rates).
 Positions are north-east-down metres from `home`. [examples/my_estimator.py](examples/my_estimator.py)
-is a complete one in 20 lines:
+is a complete one in 20 lines, and [examples/filterpy_ekf.py](examples/filterpy_ekf.py) connects a third-party library, FilterPy:
 
 ```
 deadreckon bench --seed 7 --estimator examples/my_estimator.py:ConstantVelocity
@@ -191,6 +194,26 @@ What this shows:
 Reproduce it with `deadreckon bench --seed 0 --runs 100`. Full reports with replay hashes are in
 [results/](results).
 
+## Look for failures nobody described
+
+```
+deadreckon hunt monitored_ekf --attacks 400 --out hunt
+deadreckon reproduce hunt/01-misled-accel_bias.json
+```
+
+It tries random combinations of faults beside clean controls, shrinks each failure to its weakest form, and gives a boundary only when
+the flights support one. It works on your own filter, ArduPilot and PX4. [How it works](docs/hunting.md).
+
+## Fly a very large campaign
+
+```
+deadreckon campaign run --out big --runs 1000000      # stop and start it as you like
+deadreckon campaign verify --out big                  # replays a random sample the slow, sealed way
+deadreckon campaign report --out big
+```
+
+[docs/campaign.md](docs/campaign.md) has our own run: what it found, what it cost and how to check it.
+
 ## Search many flights
 
 Each seed is a different route, wind and timing, so a sweep shows how often a filter fails:
@@ -218,6 +241,18 @@ Introduced 0 new failure(s); fixed 9; net -9.
 Both sides accept your own code as `package.module:Class` or `file.py:Class`. With
 `--fail-on-regression` the command exits non-zero when a flight that used to be safe fails, for CI.
 
+To stop a pull request that makes navigation worse, use the [release gate](docs/release-gate.md). It is a GitHub Action, keeps a replay of
+every new failure, and also compares two ArduPilot or PX4 builds.
+
+## Is any of this like a real aircraft?
+
+Partly, and we checked against one real log so far. [What agreed and what didn't](docs/reality-check.md). `deadreckon real your.ulg` does the
+same for a PX4 log of your own.
+
+## Host it for a team
+
+An optional web page with a queue, stored results and access control, using the same scoring code: [docs/hosting.md](docs/hosting.md). There is no public copy.
+
 ## A results page you can host
 
 `deadreckon scoreboard --runs 100 --out scoreboard.html` writes the reference results, method, limits and
@@ -232,14 +267,14 @@ replay hashes as one HTML file. [docs/scoreboard.html](docs/scoreboard.html) is 
 - `--backend http` sends the same request to a remote scorer (`deadreckon serve`) running the same code.
 
 **These are practice results.** The simulator is open, so anyone with a public seed can work out the
-truth. A ranked table needs secret seeds, revealed after each round. That isn't built yet.
+truth. Ranked rounds use secret seeds, revealed afterwards, and a sandbox: [docs/rounds.md](docs/rounds.md). They are built and
+rehearsed, but no public round has been held. [The threat model](docs/threat-model.md) says what cheating is still possible.
 [CONSTRAINTS.md](CONSTRAINTS.md) has the full rules, the reasoning and the schedule.
 
 ## Status
 
-Early. The ArduPilot test covers three spoofing scenarios on plane and copter. The benchmark covers
-`slow_drift`, `gps_loss` and an `open_sky` control. PX4, sensor faults, automated failure hunting,
-large campaigns, and independently controlled ranked rounds are being built and are not here yet.
+Early. [docs/status.md](docs/status.md) lists what is done, partial, blocked and not started, with evidence. Nobody outside the project
+has reproduced a result yet: [be the first](docs/adoption.md).
 
 ## Development
 

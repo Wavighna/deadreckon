@@ -80,6 +80,10 @@ class Flight(analysis.Flight):
             return value[np.searchsorted(clock(x), t, side="right").clip(1, len(x)) - 1]
 
         self.truth, self.belief = ned(topic("vehicle_global_position_groundtruth")), ned(topic("vehicle_global_position"))
+        position = topic("vehicle_global_position")
+        self.lost = (held(position, position["lat_lon_valid"]) == 0 if "lat_lon_valid" in position.dtype.names
+                     else np.zeros(len(t), bool))
+        self._freeze()
         att = topic("vehicle_attitude_groundtruth")
         self.q_truth = held(att, att["q"]).astype(float)
 

@@ -1,10 +1,12 @@
 """The hunter's judgement, on made-up systems whose true boundary is known, and one short real hunt."""
 import json
 import math
+import os
 
 import numpy as np
 import pytest
 
+from deadreckon.ardupilot import sitl
 from deadreckon.bench import autopilot, cases, engine, hunt
 from deadreckon.bench.judge import Limits, judge
 from deadreckon.rng import Stream
@@ -133,3 +135,72 @@ def test_a_real_hunt_and_reproduction(tmp_path):
     case["replay_sha256"] = "0" * 64
     file.write_text(json.dumps(case))
     assert cases.reproduce(file, say=said.append) == 2 and "measurements" in said[-1]
+
+
+class PretendAutopilot:
+    """Stands in for a simulator. Fails by a rule, and can be cut off after some flights."""
+    autopilot, sitl = "ardupilot", None
+
+    def __init__(self, stop_after=None, stop_with=KeyboardInterrupt):
+        self.flown, self.stop_after, self.stop_with = [], stop_after, stop_with
+
+    def check(self, attack):
+        return autopilot.scenario(attack)
+
+    def describe(self):
+        return {"target": "pretend"}
+
+    def flight(self, attack, seed, settings=(), keep=None):
+        if self.stop_after is not None and len(self.flown) >= self.stop_after:
+            raise self.stop_with
+        self.flown.append((attack, seed, settings))
+        return attack
+
+
+def _pretend_hunt(monkeypatch, out, stop_after=None, seed="3", stop_with=KeyboardInterrupt):
+    size = lambda a: spec.parse(a).get("replay", {}).get("delay", 0) if a != engine.CONTROL else 0
+    monkeypatch.setattr(autopilot, "outcome", lambda f, c, s, limits: {
+        "unsafe": size(f) > 8, "misled": size(f) > 8, "stuck": False, "severity": size(f) / 8})
+    t = object.__new__(hunt.Real)
+    t.target, t.limits, t.workers, t.say, t.name = PretendAutopilot(stop_after, stop_with), Limits(), 1, print, "ardupilot-copter"
+    t.settings, t.families = hunt.SETTINGS["ardupilot"], ("jump", "replay", "loss")
+    t.runs, t.cost, t.lost, t.stalls, t.log = 0, 0.0, 0, 0, None
+    r = hunt.hunt(t, out, n=12, seed=seed, kinds=("misled",), flights=4, points=4, refine=1, say=lambda *_: None)
+    return r, t.target.flown
+
+
+def test_an_interrupted_hunt_continues_where_it_stopped(tmp_path, monkeypatch):
+    whole, flown = _pretend_hunt(monkeypatch, tmp_path / "whole")
+    assert whole["findings"] and whole["sessions"] == 1 and whole["runs"] == len(flown)
+    for stop in (3, len(flown) // 2, len(flown) - 1):  # during the controls, in the middle, and at the last flight
+        out = tmp_path / str(stop)
+        with pytest.raises(KeyboardInterrupt):
+            _pretend_hunt(monkeypatch, out, stop)
+        assert not (out / "hunt.json").exists()
+        with open(out / "flights.jsonl", "a") as f:
+            f.write('{"batch": 0, "ki')  # the power went while a line was being written
+        with pytest.raises(ValueError, match="other settings"):
+            _pretend_hunt(monkeypatch, out, seed="4")
+        again, more = _pretend_hunt(monkeypatch, out)
+        assert again["findings"] == whole["findings"] and again["by_family"] == whole["by_family"] and again["sessions"] == 2
+        assert again["runs"] == stop + len(more)
+        assert len(more) < len(flown) or stop == 3  # controls are flown again if their attacks are still to come
+    # A simulator killed from outside stops the hunt too. Its flight is flown again, not remembered as "no result".
+    out = tmp_path / "killed"
+    with pytest.raises(sitl.SimulationKilled):
+        _pretend_hunt(monkeypatch, out, len(flown) // 2, stop_with=sitl.SimulationKilled)
+    assert '"result": null' not in (out / "flights.jsonl").read_text()
+    assert _pretend_hunt(monkeypatch, out)[0]["findings"] == whole["findings"]
+    # A finished hunt isn't continued: the same command flies again.
+    assert len(_pretend_hunt(monkeypatch, tmp_path / "whole")[1]) == len(flown)
+
+
+@pytest.mark.skipif(os.name != "posix", reason="needs signals")
+def test_a_simulator_killed_from_outside_is_not_a_failed_flight(tmp_path):
+    for how, error in (("kill -9 $$", sitl.SimulationKilled), ("exit 3", sitl.SimulationFailed)):
+        sim = tmp_path / "sim"
+        sim.write_text(f"#!/bin/sh\n{how}\n")
+        sim.chmod(0o755)
+        with pytest.raises(sitl.SimulationFailed) as e:
+            sitl.fly(sim, tmp_path, "copter", sitl.HOME)
+        assert type(e.value) is error

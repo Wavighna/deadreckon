@@ -1,0 +1,8013 @@
+{
+ "method": "each run simulated alone and navigated by the scalar reference filter in its own process, one measurement at a time; the campaign used the batched filters",
+ "tolerance_m": 0.5,
+ "tolerance_relative": 0.001,
+ "failures_replayed": 300,
+ "safe_runs_replayed": 100,
+ "hashes_checked": 300,
+ "agreed": 400,
+ "disagreed": [],
+ "wall_s": 160.3,
+ "runs": [
+  {
+   "filter": "monitored_ekf",
+   "scenario": "jump:size=14.7,heading=322+loss:every=60,lost=3.46+flight:gust=0.859,speed=35.4,start=103,length=118",
+   "seed": "deadreckon-1/444/3",
+   "replay_sha256": "95b35e8b117a4b8fabaa73e3395bde31629ca6cc53007f17a53cd3e3ad0e5b4a",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    84.326,
+    84.327
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "gyro_bias:size=23.7+gyro_scale:size=13000+flight:gust=1.36,start=139,length=79",
+   "seed": "deadreckon-1/5504/2",
+   "replay_sha256": "861e9f9da84116a9d49fb9a5055b88453a183f339e80a005bb702ef1ab4d0bca",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    true,
+    true
+   ],
+   "worst_m": [
+    3578.27,
+    3578.269
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "dead_reckoning",
+   "scenario": "drift:accel=0.0397,speed=3.65,cap=300,heading=307+gyro_bias:size=15.4,axis=2+flight:gust=2.03,start=164,length=163",
+   "seed": "deadreckon-1/7939/20",
+   "replay_sha256": "b26768a6ba27c6de760944eb4ca1f754279436291243f79acb7f46ad14745bf5",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    1527.33,
+    1527.335
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "dead_reckoning",
+   "scenario": "drift:accel=0.0057,speed=14.3,cap=300,heading=184+flight:gust=0.381,start=105,length=208",
+   "seed": "deadreckon-1/889/4",
+   "replay_sha256": "a5689aa6a32a1947ee95b7a30b3e96ce4d56e733eacb1bbbb535bc04376343c8",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    1923.75,
+    1923.746
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "drift:accel=0.0103,speed=3.71,heading=341+altitude:accel=0.148,speed=-0.893,cap=200+gyro_scale:size=4440+flight:gust=0.863,speed=74.3,start=115,length=81",
+   "seed": "deadreckon-1/7094/19",
+   "replay_sha256": "aca4268be277461ae9ac1f2a1da9d841b512097b8e76ee612910404be7d0b58e",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    true,
+    true
+   ],
+   "worst_m": [
+    409.647,
+    409.649
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "gyro_bias:size=62,axis=2+flight:gust=1.79,speed=62.5,start=112,length=171",
+   "seed": "deadreckon-1/4625/2",
+   "replay_sha256": "e75024dbc993e6c34216d21a696062b26e0316bd1f6dcea616630071fcd94208",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    true,
+    true
+   ],
+   "worst_m": [
+    79.991,
+    79.991
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "altitude:accel=0.072,speed=-3.48,cap=200+replay:delay=22.8+accel_bias:size=1,axis=2+flight:gust=0.534,speed=67.1,start=125,length=70",
+   "seed": "deadreckon-1/2372/23",
+   "replay_sha256": "c6ffc02208d6bea54d700d52762b9cd440f8ebdaf0b6836ca92a3a929f108d4e",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    233.94,
+    233.94
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "dead_reckoning",
+   "scenario": "replay:delay=1.9+flight:gust=1.73,speed=54.3,start=148,length=198",
+   "seed": "deadreckon-1/2179/22",
+   "replay_sha256": "a32f33b057be960075f40fde3d2b7fa73cc7c58189d131c9b15e5f2d78dfea3e",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    606.214,
+    606.214
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "replay:delay=5.42+flight:gust=1.63,speed=65.2,start=78,length=127",
+   "seed": "deadreckon-1/5973/11",
+   "replay_sha256": "f836ae2b58473ec5c369cf43d4b91180523f145780e7dbd10a13825070261fd7",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    194.375,
+    194.375
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "gyro_scale:size=3250+imu_noise:times=25.4+flight:gust=2.68,start=134,length=240",
+   "seed": "deadreckon-1/7573/11",
+   "replay_sha256": "134803bbd3e7525d0264b510cedfdfbd22aae42228a66edc2361375e81738da1",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    true,
+    true
+   ],
+   "worst_m": [
+    2834.59,
+    2834.586
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "imu_noise:times=29.6+flight:gust=0.817,speed=40.7,start=105,length=193",
+   "seed": "deadreckon-1/2348/2",
+   "replay_sha256": "d17f7f9dc9c41813f0c9403f5cc099a30082070cb777a63d175d2abca105f106",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    true,
+    true
+   ],
+   "worst_m": [
+    8404.08,
+    8404.076
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "dead_reckoning",
+   "scenario": "replay:delay=1.37+flight:gust=0.655,imu=1.36,start=121,length=177",
+   "seed": "deadreckon-1/4919/19",
+   "replay_sha256": "7780176baa3761c191e33e16a49eb3a940bf46ad192736ab5004b4f432a814ff",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    2113.3,
+    2113.299
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "altitude:accel=0.189,speed=-4.95+accel_bias:size=32.7,axis=1+flight:gust=0.323,speed=67.5,start=123,length=172",
+   "seed": "deadreckon-1/5648/0",
+   "replay_sha256": "60c6606af8caf75b53e30b84f8fab0032ed36f293a17c2bcf85c453547f02fe2",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    true,
+    true
+   ],
+   "worst_m": [
+    6009.46,
+    6009.462
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "replay:delay=4.22+accel_bias:size=16.8,axis=1+flight:gust=0.315,start=161,length=144",
+   "seed": "deadreckon-1/2025/11",
+   "replay_sha256": "a0e0a35aa022464db26c213157b50648ba64abff9435faf13c8c8261ef400d98",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    true,
+    true
+   ],
+   "worst_m": [
+    3443.5,
+    3443.503
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "replay:delay=5.96+flight:gust=1.35,start=167,length=110",
+   "seed": "deadreckon-1/6494/2",
+   "replay_sha256": "b719064e88d55354abf057bf89c1a6924c25690fbb3681365a89fd3c59cec2c7",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    122.893,
+    122.891
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "jump:size=5.15,heading=292+flight:gust=0.748,speed=42.3,start=60,length=102",
+   "seed": "deadreckon-1/354/7",
+   "replay_sha256": "cf5fce03a722bff438ee8f899fce69ca49fe83df6cdd3cf82a78ccdc7b64119f",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    403.179,
+    403.183
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "dead_reckoning",
+   "scenario": "flight:gust=0.62,start=155,length=115",
+   "seed": "deadreckon-1/6179/4",
+   "replay_sha256": "6d192e1ea1c3e47ac7b58cf8edaa2c5909028b7954cc9bdcf5e5907abf099074",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    1149.14,
+    1149.141
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "gyro_stuck:lasts=4.39+flight:gust=0.698,start=153,length=88",
+   "seed": "deadreckon-1/317/3",
+   "replay_sha256": "b60cdd18071908e53aca41be0271a7bfdb61730b69170e1f1b32da9ee301f356",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    true,
+    true
+   ],
+   "worst_m": [
+    7464.78,
+    7464.78
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "drift:accel=0.0278,speed=2.86,cap=30,heading=184+gyro_bias:size=47.5,axis=2+accel_bias:size=4.5+flight:gust=1.26,start=141,length=80",
+   "seed": "deadreckon-1/3013/0",
+   "replay_sha256": "8815047e2da8dcd997edfefeb48ecb972d9830abcfe49c958829369cbed862d6",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    true,
+    true
+   ],
+   "worst_m": [
+    1843.96,
+    1843.96
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "dead_reckoning",
+   "scenario": "flight:gust=0.309,start=69,length=205",
+   "seed": "deadreckon-1/6829/0",
+   "replay_sha256": "c7658d6bebbf4271d6b12e41dd37a9b0ce0ba6b88286019f9763bfa148091ff2",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    421.631,
+    421.631
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "drift:accel=0.00954,speed=0.551,cap=300,heading=10.3+loss:every=120,lost=58.3+imu_noise:times=39.9+flight:gust=0.513,start=108,length=163",
+   "seed": "deadreckon-1/1544/2",
+   "replay_sha256": "2a511888ae16527e033f314485bde2b8a72408cc9cbdd698a1f772e969b8a3f5",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    true,
+    true
+   ],
+   "worst_m": [
+    8270.29,
+    8270.292
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "gyro_bias:size=228+flight:gust=1.29,speed=34.6,start=127,length=49",
+   "seed": "deadreckon-1/7967/8",
+   "replay_sha256": "02d68b4567461f8b3d900cc61ec75b5340885d8b20c591bcee9962a8465caad6",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    true,
+    true
+   ],
+   "worst_m": [
+    21713.9,
+    21713.884
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "gyro_stuck:lasts=6.95+flight:gust=1.73,speed=55.9,start=70,length=83",
+   "seed": "deadreckon-1/5548/16",
+   "replay_sha256": "6b55f96b59d3e18ef259245bb15bbfaeaa2ccefd5bd5f08799b98d61dbb04939",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    true,
+    true
+   ],
+   "worst_m": [
+    178297.0,
+    178297.223
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "altitude:accel=0.00802,speed=-4.53+replay:delay=12.5+flight:gust=0.32,start=74,length=141",
+   "seed": "deadreckon-1/7783/10",
+   "replay_sha256": "64f30467fdcc9a3420bd3094c32aeb19193308fcca4e6ac15e4286c38036860b",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    198.53,
+    198.53
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "accel_bias:size=13.7,axis=1+flight:gust=0.379,speed=58.5,start=66,length=33",
+   "seed": "deadreckon-1/4230/11",
+   "replay_sha256": "b2ff1270d878199d0b1f1edde882194331119154c8305adb55bc421d9f5fd280",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    true,
+    true
+   ],
+   "worst_m": [
+    1242.6,
+    1242.601
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "drift:accel=0.0785,speed=2.58,heading=329+accel_bias:size=18.9,axis=1+flight:gust=1.1,speed=31.1,start=85,length=207",
+   "seed": "deadreckon-1/3944/10",
+   "replay_sha256": "d01eb4374d7657df2081fd70f1a807c81c46c0b515488418fa407497e2f5f116",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    true,
+    true
+   ],
+   "worst_m": [
+    6342.19,
+    6342.195
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "altitude:accel=0.00853,speed=4.06+flight:gust=0.736,start=136,length=172",
+   "seed": "deadreckon-1/5115/23",
+   "replay_sha256": "da1981180078058ad8298583a1018d88814f13e9c2612feee30264bfcfbd56c2",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    58.14,
+    58.14
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "jump:size=6.38,heading=23.7+gyro_scale:size=2030+flight:gust=0.397,start=90,length=101",
+   "seed": "deadreckon-1/7513/7",
+   "replay_sha256": "a144427d95b14a63be983d013cc7c8f53531cfe30bb85da0eb349093fd5da860",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    1382.45,
+    1382.452
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "replay:delay=29.3+accel_bias:size=16+flight:gust=0.36,start=90,length=195",
+   "seed": "deadreckon-1/1610/10",
+   "replay_sha256": "35dd2e40d1099278abb66d8a149ca72de0ce46bdc6097c2aaf14c6e2aa1d4aeb",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    true,
+    true
+   ],
+   "worst_m": [
+    4646.15,
+    4646.142
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "replay:delay=1.9+loss:every=15,lost=1.37+flight:gust=1.46,imu=1.94,start=81,length=182",
+   "seed": "deadreckon-1/2997/24",
+   "replay_sha256": "0496c289b5eb6a55f7d946aeb710ace30c581f21432e3d7d7b14c178083ec5ef",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    true,
+    true
+   ],
+   "worst_m": [
+    314.392,
+    314.388
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "drift:accel=0.00884,speed=0.748,heading=87.4+flight:gust=2.29,speed=69.5,imu=5.28,start=118,length=115",
+   "seed": "deadreckon-1/4357/0",
+   "replay_sha256": "86d8ea38739b027d8e7f94ff94fc29b85ff97c334b9d02dee93739190464f5ae",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    true,
+    true
+   ],
+   "worst_m": [
+    754.869,
+    754.869
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "jump:size=49.2,heading=349+flight:gust=2.77,start=140,length=35",
+   "seed": "deadreckon-1/3022/14",
+   "replay_sha256": "7c32fa36efe85c94327b82ce0a11b6a4ee71548a042b654d1e080dae619e978b",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    89.259,
+    89.259
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "dead_reckoning",
+   "scenario": "jump:size=225,heading=176+loss:every=30,lost=44.3+flight:gust=1.06,speed=58.9,start=112,length=170",
+   "seed": "deadreckon-1/3439/23",
+   "replay_sha256": "250198e54af464892da5bcc9bc54007b592664de89068fb26f2e775c5c210140",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    1660.36,
+    1660.358
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "jump:size=37.5,heading=97.8+loss:every=30,lost=3.63+gyro_bias:size=30.4,axis=2+flight:gust=0.371,speed=52.8,start=143,length=213",
+   "seed": "deadreckon-1/4124/16",
+   "replay_sha256": "b46f4ecc3176c2fa503c03e0511b32fa3db89339b1b6b4844ad1f5ea296261db",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    382.643,
+    382.64
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "flight:gust=0.711,imu=4.59,start=147,length=93",
+   "seed": "deadreckon-1/2234/16",
+   "replay_sha256": "5648d3764bde1d3216afe2be83b4fb739b7524223cbc0f46d1c9bb5cfa1fc062",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    true,
+    true
+   ],
+   "worst_m": [
+    2707.71,
+    2707.708
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "replay:delay=26.4+flight:gust=0.34,speed=36.9,start=103,length=178",
+   "seed": "deadreckon-1/4346/6",
+   "replay_sha256": "9b984068a4c6ddbb9491f9856b53b4273f2e6fab85c199b2e453727bccb0c0b9",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    113.098,
+    113.098
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "accel_bias:size=5.73,axis=1+flight:gust=0.38,start=151,length=153",
+   "seed": "deadreckon-1/1800/5",
+   "replay_sha256": "3ef045f95ec40223513aa102c9f7a46e51463255ae2ec14ebf86c148c55718fc",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    true,
+    true
+   ],
+   "worst_m": [
+    1268.24,
+    1268.241
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "accel_bias:size=9.5,axis=1+flight:gust=0.518,speed=68.9,start=142,length=28",
+   "seed": "deadreckon-1/7655/14",
+   "replay_sha256": "13bd929cfe4926b52e4df317cf03b9aa6308279a9ebe6b31ec5a2feb8524c38a",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    true,
+    true
+   ],
+   "worst_m": [
+    843.547,
+    843.548
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "drift:accel=0.48,speed=12.9,cap=1000,heading=28.9+flight:gust=2.42,imu=2.41,start=73,length=191",
+   "seed": "deadreckon-1/4903/1",
+   "replay_sha256": "401a6a24e8e1b4a6d8db58e42d558e242d35c14b0b5c57931e76e08f9dc57af3",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    1431.14,
+    1431.143
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "altitude:accel=0.0215,speed=-0.0819,cap=50+flight:gust=2.05,imu=1.35,start=111,length=90",
+   "seed": "deadreckon-1/1360/15",
+   "replay_sha256": "71fa10770605bea09b2c71bf59da49bafc8b144464c77a5089565d9957f66b0a",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    true,
+    true
+   ],
+   "worst_m": [
+    262.599,
+    262.599
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "gyro_stuck:lasts=1.39+flight:gust=0.623,speed=52.7,imu=4.6,start=109,length=32",
+   "seed": "deadreckon-1/5646/8",
+   "replay_sha256": "920af8d97bf05a2ba7d2383fa2286f06f2a62d4c94289995ecf94b967c421cab",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    true,
+    true
+   ],
+   "worst_m": [
+    22141.3,
+    22141.262
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "accel_bias:size=12.6,axis=2+flight:gust=2.89,start=70,length=113",
+   "seed": "deadreckon-1/1252/11",
+   "replay_sha256": "4c87c5e8933e4cbfb8848d3fc00afe7b23d6b5d6544b79db8df63f3a79e30eaa",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    573.733,
+    573.732
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "jump:size=10.2,heading=97.2+flight:gust=0.99,start=118,length=203",
+   "seed": "deadreckon-1/2274/22",
+   "replay_sha256": "f5407abfd32eb88f2fdb6f1761a2b7ebeacbd229331ba52c49347ebcd12216cd",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    231.555,
+    231.555
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "altitude:accel=0.00218,speed=-0.994+flight:gust=0.942,start=126,length=135",
+   "seed": "deadreckon-1/4966/21",
+   "replay_sha256": "e1cfe1272c613b5556b01ed45431c81e107055e56917ca0679f1c8937dbe0505",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    107.84,
+    107.84
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "drift:accel=0.0348,speed=5.5,cap=300,heading=321+flight:gust=0.689,imu=3.79,start=79,length=24",
+   "seed": "deadreckon-1/5847/1",
+   "replay_sha256": "e913c350c144d38f5275d0824b138c91ea128ff28543a88bbab2f8906590274b",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    true,
+    true
+   ],
+   "worst_m": [
+    3001.83,
+    3001.825
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "drift:accel=0.487,speed=14.9,heading=330+accel_bias:size=76.2+flight:gust=0.432,start=100,length=101",
+   "seed": "deadreckon-1/5658/0",
+   "replay_sha256": "47fbd57ce0a6fa3b788cdd9f59c588d089a486838bc2464226525803ff583bdd",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    true,
+    true
+   ],
+   "worst_m": [
+    17878.6,
+    17878.57
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "altitude:accel=0.0252,speed=-3.83,cap=200+flight:gust=0.609,start=79,length=179",
+   "seed": "deadreckon-1/3766/3",
+   "replay_sha256": "a470423b2e53a3e5c01ecbff13cd018110b3e05eecbed892493e8e78d242860b",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    265.296,
+    265.298
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "dead_reckoning",
+   "scenario": "jump:size=522,heading=61.2+drift:accel=0.204,speed=0.646,heading=86+altitude:accel=0.00372,speed=-2.49,cap=50+flight:gust=1.09,speed=74.6,start=120,length=54",
+   "seed": "deadreckon-1/6199/0",
+   "replay_sha256": "e2cb74506216bb2978747c5fabcd062a6634e82e918b2ee36310d6cb320d40c5",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    2730.45,
+    2730.453
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "drift:accel=0.0223,speed=6.26,cap=30,heading=201+gyro_scale:size=161+flight:gust=2.96,speed=72.8,start=117,length=74",
+   "seed": "deadreckon-1/5888/22",
+   "replay_sha256": "33b77b059abb1c696b2343fc79de114b27f571c9162d26c411a474dced994cf9",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    true,
+    true
+   ],
+   "worst_m": [
+    1084.77,
+    1084.773
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "imu_noise:times=6.7+flight:gust=2.58,start=135,length=137",
+   "seed": "deadreckon-1/1173/1",
+   "replay_sha256": "b6296f75fff1ef26a5649f85ef12e9519bb76ebd0c0d2acb42716bfdd5b0dac1",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    true,
+    true
+   ],
+   "worst_m": [
+    807.505,
+    807.505
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "altitude:accel=0.00778,speed=0.201+flight:gust=2.37,start=66,length=139",
+   "seed": "deadreckon-1/5080/14",
+   "replay_sha256": "5e76bb17ef6dc4356e8247b4d2b7403497f077f37691739ae517e94f1722672a",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    365.791,
+    365.791
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "jump:size=6.47,heading=269+replay:delay=5.51+flight:gust=2.48,speed=46.3,imu=3.1,start=121,length=39",
+   "seed": "deadreckon-1/5995/12",
+   "replay_sha256": "98be42004dac2484b75a7a18a162436d31224949c2aee1f091e94f593d4df378",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    true,
+    true
+   ],
+   "worst_m": [
+    2257.23,
+    2257.227
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "jump:size=669,heading=218+accel_bias:size=0.527+flight:gust=0.379,start=120,length=175",
+   "seed": "deadreckon-1/7190/21",
+   "replay_sha256": "1d9c7c539ba79bdf485f126daeaf40163307a63c29da2294375ea4a57797f0b1",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    477.21,
+    477.209
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "gyro_bias:size=180,axis=2+flight:gust=0.319,start=122,length=199",
+   "seed": "deadreckon-1/5925/2",
+   "replay_sha256": "815c00f979f7853f2ca81e4d961c4bec48020a79e556e324b9df39fb639ffb0a",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    true,
+    true
+   ],
+   "worst_m": [
+    1752.93,
+    1752.926
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "altitude:accel=0.0433,speed=-2.54,cap=50+accel_bias:size=87.2+flight:gust=2.9,start=69,length=130",
+   "seed": "deadreckon-1/1307/11",
+   "replay_sha256": "7f984baa398dbd87c4670d0cddbe314a624388f6d75b488819d603fef261a51c",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    true,
+    true
+   ],
+   "worst_m": [
+    22012.6,
+    22012.596
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "gyro_bias:size=26.2,axis=1+flight:gust=2.05,start=167,length=194",
+   "seed": "deadreckon-1/2683/18",
+   "replay_sha256": "f68b6aa912b2ade9c35ae9cdc8e9f2002003a2408c7f4ecc136b49499c0a0c07",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    true,
+    true
+   ],
+   "worst_m": [
+    2646.71,
+    2646.714
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "loss:every=15,lost=2.01+flight:gust=0.953,speed=70.9,imu=2.12,start=116,length=168",
+   "seed": "deadreckon-1/7510/23",
+   "replay_sha256": "e8a6508919e09ab2106968af17e4e3db352219b842b6050dbd2c7cc56fcc0bd9",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    176.999,
+    176.999
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "accel_bias:size=4.05+flight:gust=0.519,start=176,length=106",
+   "seed": "deadreckon-1/2712/2",
+   "replay_sha256": "22c6d22dc85b1a51bcbe91663ce4144d14bfd99b72c8ba186ac07da2af404d91",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    true,
+    true
+   ],
+   "worst_m": [
+    792.571,
+    792.571
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "accel_bias:size=2.11,axis=2+flight:gust=1.61,speed=52.8,start=173,length=109",
+   "seed": "deadreckon-1/555/20",
+   "replay_sha256": "9cc17158292bd4c03ef4a8ac3d5686fbad3f6e75c209b52eee870fb55088ac2b",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    103.631,
+    103.632
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "replay:delay=3.3+loss:lost=1.66+flight:gust=0.408,start=159,length=161",
+   "seed": "deadreckon-1/5186/6",
+   "replay_sha256": "87e804218ba910008a901e4005c69f4c415716bae618fef4ff1620aaa3a4d25c",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    83.84,
+    83.84
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "jump:size=11.9,heading=91.6+flight:gust=0.723,imu=6.02,start=66,length=121",
+   "seed": "deadreckon-1/3043/4",
+   "replay_sha256": "f99bfce5433a7ef45c1b388a228c11707045553a97888b293e4aa6587111797b",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    994.927,
+    994.925
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "drift:accel=0.0753,speed=6.05,heading=249+replay:delay=4.94+gyro_bias:size=49.4,axis=2+flight:gust=0.627,start=96,length=65",
+   "seed": "deadreckon-1/83/7",
+   "replay_sha256": "4fd37d260c011f1024f9e80436fa6b963b54d724293b5de8a1d161a03c748264",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    223.474,
+    223.475
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "gyro_bias:size=52.3,axis=2+flight:gust=0.415,start=84,length=156",
+   "seed": "deadreckon-1/1175/13",
+   "replay_sha256": "be4d9ef469a6256d14fd1303c75776d7127c86ac01be29dd04b58f6742cd889e",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    true,
+    true
+   ],
+   "worst_m": [
+    456.684,
+    456.684
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "flight:gust=0.383,imu=6.99,start=88,length=239",
+   "seed": "deadreckon-1/3793/19",
+   "replay_sha256": "b21dee6f8d4c0ea7d008cfeb21e8d563c3fb70b35a639786be328b6a30057898",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    true,
+    true
+   ],
+   "worst_m": [
+    7292.76,
+    7292.76
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "drift:accel=0.0166,speed=6.55,cap=30,heading=194+flight:gust=2.41,start=130,length=122",
+   "seed": "deadreckon-1/1611/20",
+   "replay_sha256": "8508221ae458641d781a044ce1c7f7c0ac1b51502857a1a40b3179055358ec38",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    53.885,
+    53.884
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "jump:size=11.3,heading=236+replay:delay=8.04+flight:gust=0.359,speed=69.6,start=85,length=107",
+   "seed": "deadreckon-1/173/16",
+   "replay_sha256": "19ccb0262e7c1c1b99d7af6908d59d5d141125974d9fc6ffb12b14348669ccae",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    226.93,
+    226.93
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "drift:accel=0.0901,speed=3.26,cap=100,heading=179+replay:delay=2.62+accel_bias:size=2.72+flight:gust=2.38,speed=33.8,start=148,length=188",
+   "seed": "deadreckon-1/1755/14",
+   "replay_sha256": "2b4405713663f9e65cea9bbbff77374c936240f16c9d12a27630177b9c61af0f",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    true,
+    true
+   ],
+   "worst_m": [
+    1162.43,
+    1162.432
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "drift:accel=0.0151,speed=13.9,cap=100,heading=273+flight:gust=1.16,start=76,length=75",
+   "seed": "deadreckon-1/4958/16",
+   "replay_sha256": "6a3df971b482680d2af28c9c9bba7d05ceb3151bc8e54538e5065c95cf9b3b0d",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    true,
+    true
+   ],
+   "worst_m": [
+    1094.03,
+    1094.029
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "jump:size=54.3,heading=217+accel_bias:size=6.49,axis=2+flight:gust=0.436,speed=47.4,start=68,length=235",
+   "seed": "deadreckon-1/2495/3",
+   "replay_sha256": "203fe0ffb5854995416cdda820d8e2d73bf9fd39a5424d3541f3db3adafc120b",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    524.97,
+    524.97
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "altitude:accel=0.00955,speed=-3.79,cap=200+loss:every=30,lost=1.46+flight:gust=1.05,speed=46.3,start=113,length=82",
+   "seed": "deadreckon-1/5928/9",
+   "replay_sha256": "eef560aeab96170d335a59a208dee5aa93eaa98d57e270ddf4ffae5a173e5ed3",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    true,
+    true
+   ],
+   "worst_m": [
+    340.575,
+    340.576
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "replay:delay=53.2+loss:lost=2.62+flight:gust=0.359,start=117,length=88",
+   "seed": "deadreckon-1/3262/11",
+   "replay_sha256": "ff76e5361389f63c7e838d044e7d06669d976dfe1121a300269d1c7e55d22c6e",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    189.445,
+    189.445
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "imu_noise:times=11.4+flight:gust=1.8,start=98,length=102",
+   "seed": "deadreckon-1/5225/13",
+   "replay_sha256": "9ef907dbb90c4de9960290032fd019e5e7fb18e8b88438369f5225339bb3d692",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    true,
+    true
+   ],
+   "worst_m": [
+    1875.92,
+    1875.915
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "drift:accel=0.0476,speed=9.15,cap=100,heading=147+accel_bias:size=0.819,axis=2+flight:gust=1.35,speed=50,start=105,length=23",
+   "seed": "deadreckon-1/465/9",
+   "replay_sha256": "13a6d55957ae69210749b01053cd52b8a86fa93ee9bca79870ea42e01891ea13",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    true,
+    true
+   ],
+   "worst_m": [
+    194.353,
+    194.352
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "dead_reckoning",
+   "scenario": "gyro_bias:size=15.7+flight:gust=1.89,start=175,length=55",
+   "seed": "deadreckon-1/6789/11",
+   "replay_sha256": "e26444f74f0dfe87d6a3556d32e0904ee8ac5f97b0bd3274c5da5728bc124e23",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    771.196,
+    771.196
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "drift:accel=0.013,speed=9.86,cap=300,heading=4.67+imu_noise:times=4.13+flight:gust=0.677,speed=60.2,start=155,length=191",
+   "seed": "deadreckon-1/6495/16",
+   "replay_sha256": "f96bd9e3f0fac932432a215c41423dfd099a9f9fef674c9fb34fc62f98894074",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    true,
+    true
+   ],
+   "worst_m": [
+    554.696,
+    554.696
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "jump:size=804,heading=211+flight:gust=1.38,start=66,length=182",
+   "seed": "deadreckon-1/4037/13",
+   "replay_sha256": "23db1c2f8d636c36457b6d719f2eab807ed4759ef6e5f15fed0132d0983443a0",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    99.458,
+    99.458
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "altitude:accel=0.00946,speed=-1.51,cap=50+replay:delay=62.8+gyro_bias:size=367,axis=2+flight:gust=0.352,start=65,length=62",
+   "seed": "deadreckon-1/1487/15",
+   "replay_sha256": "1178a989563c268b82d3b802c42d8821225319fa2cce7d2a8a6ee4f35faffd7b",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    true,
+    true
+   ],
+   "worst_m": [
+    3654.81,
+    3654.815
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "jump:size=252,heading=128+flight:gust=1.04,start=173,length=53",
+   "seed": "deadreckon-1/3404/10",
+   "replay_sha256": "0f9334e1deb0a6c5d1d39748acac65e06151db1f8f659e5b317a14a843ccc3fb",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    271.173,
+    271.173
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "drift:accel=0.0137,speed=0.652,heading=271+flight:gust=0.532,start=131,length=96",
+   "seed": "deadreckon-1/3393/15",
+   "replay_sha256": "2b120cbf84747ec636cf7f068c5eff055e76bd73056d316c20cbab70f01119e1",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    true,
+    true
+   ],
+   "worst_m": [
+    789.315,
+    789.315
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "replay:delay=6.55+gyro_bias:size=84.4,axis=2+flight:gust=1.2,speed=49.9,start=135,length=148",
+   "seed": "deadreckon-1/3251/19",
+   "replay_sha256": "24ae0acf47cebfbfcae460bc82b4008a0afad8ca3e8186ba3825d399cf9ed13f",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    true,
+    true
+   ],
+   "worst_m": [
+    224.6,
+    224.601
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "jump:size=62.2,heading=162+altitude:accel=0.00548,speed=-2.9+gyro_stuck:lasts=0.817+flight:gust=0.776,start=172,length=76",
+   "seed": "deadreckon-1/2976/22",
+   "replay_sha256": "7f878edfd69d0f4040157c50f26ef4b4705cab7d993a9a2ed40d17c296affb17",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    true,
+    true
+   ],
+   "worst_m": [
+    2151.79,
+    2151.791
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "jump:size=523,heading=306+loss:lost=27+flight:gust=2.03,start=117,length=194",
+   "seed": "deadreckon-1/6704/11",
+   "replay_sha256": "acfc4c52320fea8513b2f638941500564442f3deac10065a0e8b349dbbcac766",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    94.137,
+    94.138
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "loss:lost=1.13+flight:gust=1.79,speed=44.2,imu=9.8,start=74,length=46",
+   "seed": "deadreckon-1/6624/9",
+   "replay_sha256": "3afebc11ec3597366a805a07f0fa65a7e41a5c9d96967e98ab27307ac9e7c94a",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    true,
+    true
+   ],
+   "worst_m": [
+    15851.1,
+    15851.075
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "gyro_bias:size=69.7,axis=2+flight:gust=0.694,speed=63.8,start=161,length=190",
+   "seed": "deadreckon-1/7756/15",
+   "replay_sha256": "2eb098c5e7053bdb3082ca4cb0542aaf906607d3485d452c5c1e3ff55b5d34fd",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    true,
+    true
+   ],
+   "worst_m": [
+    538.58,
+    538.578
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "altitude:accel=0.0164,speed=-3.35,cap=50+flight:gust=1.04,speed=67.8,start=164,length=97",
+   "seed": "deadreckon-1/7606/20",
+   "replay_sha256": "b2442a4ad761f82cd1e448ecd7df37797067c2b4dc5a792748e59cec5d0e4c26",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    61.206,
+    61.206
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "flight:gust=1.02,imu=7.05,start=93,length=71",
+   "seed": "deadreckon-1/2342/13",
+   "replay_sha256": "411fe19f8ab3ac98ee8317b2f28df56f48c698f22feca171521de2d92cc59636",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    true,
+    true
+   ],
+   "worst_m": [
+    4142.17,
+    4142.173
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "dead_reckoning",
+   "scenario": "flight:gust=1.6,speed=63.2,start=143,length=61",
+   "seed": "deadreckon-1/689/6",
+   "replay_sha256": "787fc9b0ff4da9cb464a50a663df69702ac8b74cf9ed259f7872e21477bcd25b",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    1171.64,
+    1171.639
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "accel_bias:size=4.71,axis=1+flight:gust=1.94,speed=45.3,start=126,length=38",
+   "seed": "deadreckon-1/7672/16",
+   "replay_sha256": "eba10163f26f6747235625d4d5a4dc797afcc028753e235ee640f4fa34262970",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    true,
+    true
+   ],
+   "worst_m": [
+    548.502,
+    548.503
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "jump:size=61.2,heading=277+replay:delay=1.13+gyro_stuck:lasts=1.46+flight:gust=0.419,speed=72.1,start=105,length=33",
+   "seed": "deadreckon-1/887/8",
+   "replay_sha256": "279d994acc19dbaf7b6d8af6ff9581450a1d9fb413fc2410552bb9124be05507",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    true,
+    true
+   ],
+   "worst_m": [
+    152902.0,
+    152902.298
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "dead_reckoning",
+   "scenario": "replay:delay=9.48+gyro_stuck:lasts=0.742+imu_noise:times=4.62+flight:gust=0.479,speed=54.8,start=179,length=103",
+   "seed": "deadreckon-1/969/14",
+   "replay_sha256": "b75e469271ce78154d6a9bfeb22dcfb5eacb942d9366b5c5984fab4b936b7749",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    2068.19,
+    2068.187
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "altitude:accel=0.0105,speed=1.9,cap=200+gyro_scale:size=5280+flight:gust=1.45,speed=46.6,start=83,length=149",
+   "seed": "deadreckon-1/2296/0",
+   "replay_sha256": "17bf6f6519ce0961a68f9e6fe8a880b4113c0b7a74e4441eaf700f93d9282b8d",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    true,
+    true
+   ],
+   "worst_m": [
+    432.434,
+    432.434
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "dead_reckoning",
+   "scenario": "flight:gust=1.39,speed=66.7,start=94,length=196",
+   "seed": "deadreckon-1/5579/18",
+   "replay_sha256": "dc7c62f824420c9bc0335578233956f68cdb01edcbf8c5a3c652600ddf3a6871",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    1586.33,
+    1586.331
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "jump:size=61.8,heading=109+loss:lost=21.1+gyro_scale:size=133+flight:gust=1.19,start=110,length=183",
+   "seed": "deadreckon-1/7820/0",
+   "replay_sha256": "89e086b0ee3408524115ae7d999075f3b5b3090161e0d365ece71e21ca07e63b",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    74.057,
+    74.057
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "accel_bias:size=3.46,axis=1+flight:gust=1.34,speed=71.7,start=145,length=67",
+   "seed": "deadreckon-1/7082/19",
+   "replay_sha256": "74063eaea11a8ba966c65ba896cd678e04464c73c7dc54cf80047794b80a78f4",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    true,
+    true
+   ],
+   "worst_m": [
+    689.626,
+    689.626
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "replay:delay=1.14+flight:gust=2.14,speed=49.5,start=173,length=160",
+   "seed": "deadreckon-1/6466/7",
+   "replay_sha256": "ae6f20f4732f7171292e52a37154cb76747263b02a7187faca50855d12eb62d3",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    true,
+    true
+   ],
+   "worst_m": [
+    224.788,
+    224.79
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "accel_bias:size=3.51,axis=1+flight:gust=0.556,speed=44.5,start=75,length=114",
+   "seed": "deadreckon-1/576/16",
+   "replay_sha256": "cb756ef3761be0f02b9a9f120d06fed9bedc13b3a7c5fec6464fc983f806f9e2",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    true,
+    true
+   ],
+   "worst_m": [
+    671.148,
+    671.148
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "dead_reckoning",
+   "scenario": "jump:size=23.8,heading=239+flight:gust=0.418,speed=54.3,start=125,length=77",
+   "seed": "deadreckon-1/5449/21",
+   "replay_sha256": "1d9c078c19b39dce41b98c3711f792ab05f0472e5c429a2b3c5fee20240caea8",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    1726.55,
+    1726.552
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "drift:accel=0.0207,speed=4.99,heading=354+gyro_bias:size=224+flight:gust=0.938,start=143,length=58",
+   "seed": "deadreckon-1/597/22",
+   "replay_sha256": "c92ddfb9579d2c1419faad67704e0469c2c90f92b5450f06f25a59dd5625facf",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    true,
+    true
+   ],
+   "worst_m": [
+    23598.1,
+    23598.087
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "replay:delay=7.29+accel_bias:size=28.1,axis=1+flight:gust=2,speed=46.6,start=90,length=105",
+   "seed": "deadreckon-1/3490/23",
+   "replay_sha256": "cc17808d8d34cdd7a64e3fedd558943489f3cc35e9b6fc9b92b9580827b8d15a",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    true,
+    true
+   ],
+   "worst_m": [
+    8068.45,
+    8068.446
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "replay:delay=13.6+flight:gust=0.555,speed=70.9,start=144,length=217",
+   "seed": "deadreckon-1/5268/2",
+   "replay_sha256": "56bd3a197b8997cfbef0ed457ce17f1b8cf356101023e31262d8685dedaea22b",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    99.426,
+    99.427
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "dead_reckoning",
+   "scenario": "replay:delay=2.03+loss:every=60,lost=1.2+gyro_bias:size=9.79,axis=2+flight:gust=2.88,speed=63,start=166,length=187",
+   "seed": "deadreckon-1/7349/13",
+   "replay_sha256": "d3038c49412e113fc0fc4b991092b30e4f6cbb5739a7f9269a7fa500e786df49",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    2656.4,
+    2656.402
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "replay:delay=3.64+flight:gust=0.546,start=175,length=147",
+   "seed": "deadreckon-1/228/23",
+   "replay_sha256": "bde25aff6ae19e9de7ee2f9b20568f49aa77e6849f40d177f638544ca25bb827",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    75.188,
+    75.188
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "gyro_bias:size=195+flight:gust=1.43,speed=39.1,start=135,length=141",
+   "seed": "deadreckon-1/266/11",
+   "replay_sha256": "3da10fadbf9ece6099c72f3b50b3a9774f7a1f87a3ec240207244175e2c8895f",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    true,
+    true
+   ],
+   "worst_m": [
+    32260.4,
+    32260.356
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "dead_reckoning",
+   "scenario": "replay:delay=12.1+flight:gust=2.67,start=161,length=229",
+   "seed": "deadreckon-1/3689/22",
+   "replay_sha256": "726793761c48b745155309a8b474c5be018c5547151cdc10ded4a8022cd005ac",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    549.854,
+    549.854
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "accel_bias:size=3.66+flight:gust=1.81,start=95,length=30",
+   "seed": "deadreckon-1/5994/16",
+   "replay_sha256": "5fd4be2cc996f66e676f9be127cd0c20064696996ef2826a3001613ecbb44efa",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    true,
+    true
+   ],
+   "worst_m": [
+    109.805,
+    109.805
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "jump:size=73,heading=316+replay:delay=2.82+flight:gust=0.442,speed=34,start=115,length=112",
+   "seed": "deadreckon-1/6670/9",
+   "replay_sha256": "c2623a68f3e4a439c1b20eb273455b7c9ca4200040f95cc1ca734cc69f722561",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    268.552,
+    268.552
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "jump:size=98.3,heading=274+gyro_stuck:lasts=0.527+flight:gust=0.556,start=156,length=68",
+   "seed": "deadreckon-1/3442/2",
+   "replay_sha256": "dc8516443dfbbefe3a4aff5112a254a0d099421f7349434b99a34f65a0ed8620",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    1984.9,
+    1984.893
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "gyro_scale:size=4540+flight:gust=0.392,speed=40.2,start=115,length=74",
+   "seed": "deadreckon-1/7653/2",
+   "replay_sha256": "583cdc1d023a1df38ec11c5f2c33c5f7c2f99dd40fcd4631d5141c3a2b228b4e",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    true,
+    true
+   ],
+   "worst_m": [
+    991.887,
+    991.887
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "altitude:accel=0.0235,speed=4.29,cap=50+gyro_bias:size=76.2,axis=2+flight:gust=1.22,speed=52,start=180,length=237",
+   "seed": "deadreckon-1/7010/22",
+   "replay_sha256": "51ddde7ef2cc82b895a294473c600fee9a0eec8b45c7bcc39908343b2019acbe",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    422.447,
+    422.446
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "loss:lost=2.42+gyro_bias:size=434,axis=1+flight:gust=1.68,start=167,length=27",
+   "seed": "deadreckon-1/338/19",
+   "replay_sha256": "50a4759391173dc97371bc8ff37a1cc5a9f3afc578e22f0a9139e14694baab67",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    true,
+    true
+   ],
+   "worst_m": [
+    19716.3,
+    19716.266
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "imu_noise:times=19.5+flight:gust=2.35,start=104,length=163",
+   "seed": "deadreckon-1/7468/6",
+   "replay_sha256": "d6ab12f96fa71f4862348729d58279f109c6fffd2edb4954dc58a2e9a6c50735",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    true,
+    true
+   ],
+   "worst_m": [
+    907.25,
+    907.249
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "altitude:accel=0.133,speed=-4.56,cap=50+loss:every=15,lost=7.2+gyro_scale:size=349+flight:gust=1.47,start=107,length=230",
+   "seed": "deadreckon-1/3037/2",
+   "replay_sha256": "44c39f58acaf0810a17e08d3b55eae8199ff3f8169f4255d5d9f35c2e23979fc",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    73.65,
+    73.65
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "jump:size=534,heading=272+flight:gust=2.98,speed=30.1,start=148,length=158",
+   "seed": "deadreckon-1/4948/19",
+   "replay_sha256": "7eb261d7b8ccc6081956d3fb273b1ac767ca78431a80e11a7a1cb48ad6ac83e9",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    104.98,
+    104.98
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "jump:size=7.12,heading=232+flight:gust=0.321,start=121,length=76",
+   "seed": "deadreckon-1/541/21",
+   "replay_sha256": "9eddd88a7e224b28ebcf0ca81ba608ecb6db2587622974b8569b9e43f7540759",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    263.708,
+    263.707
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "drift:accel=0.00786,speed=1.97,heading=351+gyro_bias:size=28.3+flight:gust=2.71,start=171,length=162",
+   "seed": "deadreckon-1/5794/14",
+   "replay_sha256": "3581c2e475a8f8bbb51523a89d9a5635c4dee2e671c4ae25782d73787d61b88e",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    3459.52,
+    3459.516
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "altitude:accel=0.00374,speed=3.84+replay:delay=12.2+flight:gust=0.319,speed=70.2,start=71,length=208",
+   "seed": "deadreckon-1/7537/16",
+   "replay_sha256": "16ef69a9c26476b4dd4e019255aa24e1d8e6df1522cc50f2eb2023dc8f55d27f",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    158.329,
+    158.328
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "accel_bias:size=76.8,axis=2+flight:gust=0.652,speed=59.8,start=127,length=76",
+   "seed": "deadreckon-1/2928/7",
+   "replay_sha256": "051498df467743e0aeade61357472494a7945660fa900bbd9643365d0b2c288f",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    true,
+    true
+   ],
+   "worst_m": [
+    2053.75,
+    2053.754
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "jump:size=37.4,heading=347+drift:accel=0.0523,speed=1.25,heading=281+loss:every=120,lost=27.6+flight:gust=0.438,speed=57.7,start=110,length=57",
+   "seed": "deadreckon-1/3852/17",
+   "replay_sha256": "b33efaa8d52a8a6e6b75c9ce3309ecb5808a57c9d5c98330d22b1875b2cdeba9",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    136.058,
+    136.057
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "drift:accel=0.00942,speed=2.49,cap=300,heading=315+flight:gust=2.79,speed=32.5,start=77,length=125",
+   "seed": "deadreckon-1/1911/9",
+   "replay_sha256": "46932cbd49734f1981d725aca17de57c791f0f5b18729def14dcaa55689cda4a",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    true,
+    true
+   ],
+   "worst_m": [
+    1000.13,
+    1000.134
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "altitude:accel=0.00762,speed=-1.31,cap=200+gyro_stuck:lasts=0.491+flight:gust=1.62,speed=74.9,start=77,length=188",
+   "seed": "deadreckon-1/4657/17",
+   "replay_sha256": "46ff4848ff0ab7176544daec2af188a2b56f5add700cf068557bca9f90f80959",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    true,
+    true
+   ],
+   "worst_m": [
+    9117.64,
+    9117.637
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "jump:size=85.6,heading=287+flight:gust=1.88,speed=67.8,start=128,length=174",
+   "seed": "deadreckon-1/7498/14",
+   "replay_sha256": "cc999b37460a6d06bf72da0ad98f1783200b412e2b7d37f4f2d0a802e0f8b8dc",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    true,
+    true
+   ],
+   "worst_m": [
+    173.075,
+    173.077
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "jump:size=67,heading=113+loss:lost=27.2+accel_bias:size=70.4+flight:gust=0.581,start=87,length=169",
+   "seed": "deadreckon-1/3156/9",
+   "replay_sha256": "7fbbf1b2e207c6600d4bda8cc6b241be79aafac51d37d9e8935c0fc22dc8f82f",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    true,
+    true
+   ],
+   "worst_m": [
+    19065.4,
+    19065.409
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "altitude:accel=0.00808,speed=-1.72+loss:every=30,lost=12.7+accel_bias:size=92,axis=1+flight:gust=1.21,imu=6.05,start=157,length=141",
+   "seed": "deadreckon-1/930/5",
+   "replay_sha256": "9d8145bab16b7bd381fe3c290eb24fa4cda0220f06a8efdb9b54f8819bc44d6b",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    true,
+    true
+   ],
+   "worst_m": [
+    17278.5,
+    17278.536
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "loss:lost=5.59+gyro_scale:size=838+flight:gust=2.8,start=141,length=167",
+   "seed": "deadreckon-1/7031/4",
+   "replay_sha256": "d5c4dee08110579c5b5a6eccc385f786e1a68f76a71b45a5a1028a251d705b22",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    true,
+    true
+   ],
+   "worst_m": [
+    150.688,
+    150.688
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "jump:size=730,heading=202+drift:accel=0.00579,speed=2.79,heading=351+altitude:accel=0.136,speed=-4.41+flight:gust=0.966,speed=38.7,start=103,length=196",
+   "seed": "deadreckon-1/4052/1",
+   "replay_sha256": "59c41a51ed26ac01bfb862d6dad5e441f833f40b5f2b253bab32e7552158ac0a",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    265.177,
+    265.177
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "loss:every=120,lost=3.08+accel_bias:size=44.5,axis=1+flight:gust=0.891,speed=33.4,start=87,length=171",
+   "seed": "deadreckon-1/3925/9",
+   "replay_sha256": "1db6b160a93b061382cb69ab17b20f862a09a13d1a6fb054524d031771193f15",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    true,
+    true
+   ],
+   "worst_m": [
+    17794.0,
+    17794.03
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "accel_bias:size=30.6,axis=1+gyro_stuck:lasts=0.0533+flight:gust=2.14,speed=57.3,start=122,length=27",
+   "seed": "deadreckon-1/7951/22",
+   "replay_sha256": "23490ec14dec69b4819a8db8cba12f7c92d558475566af383d60744e06d1c9e1",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    1860.69,
+    1860.69
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "altitude:accel=0.183,speed=2.94+gyro_stuck:lasts=0.317+flight:gust=0.378,start=88,length=116",
+   "seed": "deadreckon-1/504/24",
+   "replay_sha256": "90d263db596e2091926d48e311e7f33f38e9e59b5a7ad46fc3f0cca79c3ebc8a",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    101.304,
+    101.304
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "accel_bias:size=44.5+flight:gust=2.92,start=161,length=96",
+   "seed": "deadreckon-1/3784/13",
+   "replay_sha256": "a7b9cde5817d33202b66bf5caa6368eb7611f0aa46bd9b6df06edcdb66856355",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    7964.2,
+    7964.202
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "jump:size=42.1,heading=309+accel_bias:size=13.3,axis=1+flight:gust=0.529,start=89,length=40",
+   "seed": "deadreckon-1/5206/10",
+   "replay_sha256": "9484a83bcd4cbfbaedf28a90906a228e1e6a6124b9686fe42bc05402e784ee99",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    true,
+    true
+   ],
+   "worst_m": [
+    1888.25,
+    1888.247
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "dead_reckoning",
+   "scenario": "drift:accel=0.05,speed=6.28,heading=170+flight:gust=0.738,start=93,length=188",
+   "seed": "deadreckon-1/439/11",
+   "replay_sha256": "d62b9c505f7acfdef329e9aa0319c96108f72cf4dc2c6e9d0256b5a4f8a1cfae",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    1217.69,
+    1217.693
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "jump:size=46.8,heading=221+imu_noise:times=5.34+flight:gust=1.59,start=167,length=119",
+   "seed": "deadreckon-1/5382/11",
+   "replay_sha256": "8784e2f5fca2dd355e48f1cdb5cfa58f60e792637b11197257f7fe19bb3dad1b",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    227.717,
+    227.717
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "drift:accel=0.0079,speed=2.14,cap=30,heading=61.5+gyro_scale:size=119+flight:gust=0.548,start=123,length=45",
+   "seed": "deadreckon-1/896/0",
+   "replay_sha256": "82cbe9eee08bad9bb41629d8908ece90c2c0aceb496a4989c5b06a41a3536631",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    true,
+    true
+   ],
+   "worst_m": [
+    371.228,
+    371.228
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "drift:accel=0.0197,speed=0.84,heading=68.7+flight:gust=2.92,speed=62.9,start=122,length=29",
+   "seed": "deadreckon-1/4783/14",
+   "replay_sha256": "a7279b59cc01237b3b4874d1fd18c672992c107f2a4b0112073f8bb33d8b306d",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    129.817,
+    129.817
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "drift:accel=0.0589,speed=1.06,cap=100,heading=173+accel_bias:size=0.591,axis=2+flight:gust=0.336,speed=50.9,start=166,length=100",
+   "seed": "deadreckon-1/3217/8",
+   "replay_sha256": "4046e66bbbd872c8ea12394b64e1c8f31397f79ce8a96cbe7ace6438123be0ff",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    84.457,
+    84.457
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "replay:delay=16.8+flight:gust=2.16,start=130,length=140",
+   "seed": "deadreckon-1/7890/8",
+   "replay_sha256": "d97b16a2da5a4139cd11e6ec31aaad9d51b3d557e1b89f1d1c2d19bca57abc47",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    161.799,
+    161.798
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "replay:delay=1.34+loss:every=120,lost=17.3+flight:gust=0.411,speed=56.8,start=114,length=84",
+   "seed": "deadreckon-1/7850/19",
+   "replay_sha256": "4bc0de695bbea2bb333f83e979616497cf1d04ffa27afddc08f09526e2308ddd",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    50.728,
+    50.728
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "replay:delay=1.64+flight:gust=1.85,start=65,length=105",
+   "seed": "deadreckon-1/7910/10",
+   "replay_sha256": "b9ecd52bdec4be58a7834ce1c1b523bcb142bbe345f8096bbfc0a7a3a6027010",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    70.207,
+    70.207
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "flight:gust=0.959,imu=2.36,start=112,length=227",
+   "seed": "deadreckon-1/3851/13",
+   "replay_sha256": "8cb9f7ce56165d49d5886b352d5a14f939b011786e844fd10544916faa8dc524",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    true,
+    true
+   ],
+   "worst_m": [
+    1447.14,
+    1447.137
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "jump:size=277,heading=99.8+flight:gust=1.64,speed=54.2,start=163,length=159",
+   "seed": "deadreckon-1/1954/22",
+   "replay_sha256": "9b655eb91314882719b4165cd051054eb41fc5c55db2ea8e4eed1ca6a2879324",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    402.565,
+    402.564
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "jump:size=187,heading=168+accel_bias:size=68.2,axis=1+gyro_stuck:lasts=4.74+flight:gust=2.1,start=79,length=38",
+   "seed": "deadreckon-1/7435/9",
+   "replay_sha256": "bac60db6812c228dc8b2521e2c779a0e236dfb23a07420102dfcf8d95b57b6cc",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    true,
+    true
+   ],
+   "worst_m": [
+    54621.3,
+    54621.3
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "altitude:accel=0.0885,speed=-4.03,cap=50+flight:gust=2.29,start=83,length=215",
+   "seed": "deadreckon-1/5137/5",
+   "replay_sha256": "f9177acb33dfa8adb925b82b1f497c6df122b80dd2c54c67fe4d64eaecfe024c",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    117.048,
+    117.047
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "dead_reckoning",
+   "scenario": "accel_bias:size=1.82,axis=2+flight:gust=1.72,start=109,length=157",
+   "seed": "deadreckon-1/3749/5",
+   "replay_sha256": "be5146d43f13f59ab76797cda70f7a2f0f2209afb03aa157a03f07f74c70b233",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    2967.04,
+    2967.044
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "drift:accel=0.0852,speed=0.937,cap=100,heading=41.7+flight:gust=2.59,speed=55.6,start=143,length=109",
+   "seed": "deadreckon-1/5613/9",
+   "replay_sha256": "948f17fdf3a360abc66eb69a1383c1d34f6523e9658a2a76fc1b155d6f6b7b45",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    186.865,
+    186.865
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "altitude:accel=0.0498,speed=0.898,cap=200+replay:delay=83+gyro_bias:size=5.04+flight:gust=0.506,start=75,length=54",
+   "seed": "deadreckon-1/1132/14",
+   "replay_sha256": "a63e23699a2ded6caa741b27cff8d48f2e9950a8706339540dff148cdb99d2b8",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    67.228,
+    67.228
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "dead_reckoning",
+   "scenario": "gyro_bias:size=8.35+accel_bias:size=1,axis=2+flight:gust=1.69,start=153,length=51",
+   "seed": "deadreckon-1/4439/15",
+   "replay_sha256": "dfeac003e450124c6279542fa1510e3d92b53d0687b62190350eafcb9fc6af37",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    845.55,
+    845.55
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "drift:accel=0.467,speed=1.61,heading=17+gyro_stuck:lasts=0.722+flight:gust=0.556,speed=50,start=76,length=77",
+   "seed": "deadreckon-1/6403/0",
+   "replay_sha256": "63369ad13d851a1aa3bc4e3b360c780e3c603a8faff66b71256a8e876541cb1e",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    true,
+    true
+   ],
+   "worst_m": [
+    10954.9,
+    10954.948
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "jump:size=92.3,heading=344+flight:gust=0.349,speed=70.3,start=156,length=68",
+   "seed": "deadreckon-1/1744/10",
+   "replay_sha256": "b80236f296d79762b70711583a10d8c68482bd42710a93ee3f710b196fe2d7c2",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    173.46,
+    173.46
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "replay:delay=2.74+loss:lost=7.38+flight:gust=2.06,speed=37.6,start=145,length=107",
+   "seed": "deadreckon-1/650/18",
+   "replay_sha256": "8c73ff7c1128ce86ab053b337fd110b8964aebe5878d194124c1235a563a5f4f",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    391.903,
+    391.901
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "flight:gust=2.02,imu=9.97,start=122,length=77",
+   "seed": "deadreckon-1/323/17",
+   "replay_sha256": "ece5d4295f637a52b9ae0465e2ad94b91c560b8b8ca683f9e427e9705661fbc7",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    true,
+    true
+   ],
+   "worst_m": [
+    13331.4,
+    13331.438
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "jump:size=9.18,heading=179+loss:every=15,lost=1.66+accel_bias:size=1.19,axis=2+flight:gust=1.57,speed=46.2,start=88,length=182",
+   "seed": "deadreckon-1/5422/6",
+   "replay_sha256": "9a29da1f6107aa08d06df1103ebe9de163cbdab679451284ac64f2c2576df647",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    500.577,
+    500.573
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "jump:size=62.7,heading=165+loss:lost=9.06+flight:gust=0.864,start=165,length=205",
+   "seed": "deadreckon-1/2245/1",
+   "replay_sha256": "8844a739f5ec90ae67155b5bd597add06d378782a69b570cb44de8c07a7906ab",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    67.203,
+    67.203
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "drift:accel=0.0103,speed=0.774,cap=1000,heading=119+flight:gust=1.71,start=75,length=23",
+   "seed": "deadreckon-1/6051/1",
+   "replay_sha256": "c2bd173ca9af89d389281375d8891b24d0089dbde69226a028c13ac40895d315",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    true,
+    true
+   ],
+   "worst_m": [
+    568.257,
+    568.257
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "altitude:accel=0.0141,speed=4.83,cap=200+flight:gust=1.7,start=97,length=161",
+   "seed": "deadreckon-1/758/0",
+   "replay_sha256": "a6e79602f575d8367b8efed58946549cbe2af05ba3631ea3fceba2c843fad9f2",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    124.361,
+    124.36
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "dead_reckoning",
+   "scenario": "altitude:accel=0.0167,speed=-3.65+flight:gust=2.37,speed=73.5,imu=6.54,start=132,length=202",
+   "seed": "deadreckon-1/5259/3",
+   "replay_sha256": "6287e06d0506e428d1a8d713529eb557dbe425077fb4e50904c5467080fcd347",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    true,
+    true
+   ],
+   "worst_m": [
+    9101.17,
+    9101.169
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "altitude:accel=0.146,speed=-3.5,cap=50+flight:gust=1.5,start=152,length=178",
+   "seed": "deadreckon-1/5463/1",
+   "replay_sha256": "d6ae83eaa92167ca388976d0e7b8f2922af6e88e59d661e09ad83349f213e55c",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    456.43,
+    456.43
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "replay:delay=22.7+flight:gust=0.406,speed=40.7,start=175,length=218",
+   "seed": "deadreckon-1/2295/17",
+   "replay_sha256": "3e3644469d6b7f43862063ce33b1c905afae89ea6fdce96f52a7ae328ca703be",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    87.679,
+    87.679
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "drift:accel=0.0112,speed=0.693,cap=1000,heading=233+loss:lost=32.9+flight:gust=0.458,start=92,length=227",
+   "seed": "deadreckon-1/1302/12",
+   "replay_sha256": "e8588fd9de37f4c29c96862a80ba4d6dff32ffa0ff91ee8b267be3d44d91fb90",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    174.901,
+    174.901
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "loss:lost=5.69+gyro_bias:size=130+flight:gust=2.24,speed=59.4,start=168,length=41",
+   "seed": "deadreckon-1/4390/4",
+   "replay_sha256": "4f37f204180fdb2a52f4db7efeae5efc85a9febcedb54c928157c5bde4c5f293",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    true,
+    true
+   ],
+   "worst_m": [
+    8912.12,
+    8912.117
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "altitude:accel=0.0123,speed=2.66+flight:gust=0.589,start=155,length=114",
+   "seed": "deadreckon-1/7017/2",
+   "replay_sha256": "0354c50dbd8375f3637e952f2ff709bbeeed7028db25a0040cbda56ace91dd96",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    85.032,
+    85.032
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "drift:accel=0.0306,speed=3.98,heading=133+flight:gust=1.18,start=81,length=198",
+   "seed": "deadreckon-1/5067/8",
+   "replay_sha256": "3ac288db6cc1a546c245590e0c5bf090dc5c5c04adfd2b6a9c83bf3df9699ed3",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    true,
+    true
+   ],
+   "worst_m": [
+    1289.97,
+    1289.972
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "loss:lost=38.7+flight:gust=0.376,start=102,length=179",
+   "seed": "deadreckon-1/7158/1",
+   "replay_sha256": "534fed5f0987a2a4e4b51aa9e027aea739e7ee322d5240736ac1c46ee263a01e",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    165.542,
+    165.542
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "imu_noise:times=23.8+flight:gust=0.696,speed=48.4,start=80,length=88",
+   "seed": "deadreckon-1/7204/24",
+   "replay_sha256": "580c00fd51f7cae2679bff26825f785f83a57b33b73dbb9d4e0ac2b32cf3c64e",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    true,
+    true
+   ],
+   "worst_m": [
+    5469.46,
+    5469.459
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "gyro_stuck:lasts=0.487+flight:gust=0.445,speed=41.5,start=100,length=154",
+   "seed": "deadreckon-1/4113/9",
+   "replay_sha256": "f929d6390d1dd713181e4cb45429a13cf165adc188e0a2b4f9eb50c5a7fe670c",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    true,
+    true
+   ],
+   "worst_m": [
+    1967.88,
+    1967.88
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "drift:accel=0.00585,speed=6.19,cap=30,heading=36.3+altitude:accel=0.116,speed=-3.18,cap=200+flight:gust=1.14,speed=36.4,start=158,length=204",
+   "seed": "deadreckon-1/7578/22",
+   "replay_sha256": "410883592c640b08be9481dd50998f0d3a6278409be836b359690ee39061a850",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    99.457,
+    99.457
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "accel_bias:size=1.45,axis=2+flight:gust=1.21,speed=67.5,start=170,length=85",
+   "seed": "deadreckon-1/294/1",
+   "replay_sha256": "d68528818b07454a3938123d0f294ddda3ca27b8989ab2b7537b6fc041f46753",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    121.464,
+    121.464
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "replay:delay=1.51+imu_noise:times=32.6+flight:gust=0.722,start=90,length=172",
+   "seed": "deadreckon-1/1965/17",
+   "replay_sha256": "c57fb1d5cf74927caf78340f1bef6451c7c353f297770b482058c37f2c0536e5",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    true,
+    true
+   ],
+   "worst_m": [
+    3705.46,
+    3705.458
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "accel_bias:size=2.5+flight:gust=0.357,start=103,length=168",
+   "seed": "deadreckon-1/2180/18",
+   "replay_sha256": "4522a00effb8f2557dfdf508221b9a0cbc5028b5f8daa3d7430e574a6a4675c4",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    true,
+    true
+   ],
+   "worst_m": [
+    714.627,
+    714.626
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "drift:accel=0.0631,speed=3.69,heading=65+flight:gust=0.738,start=63,length=214",
+   "seed": "deadreckon-1/2795/5",
+   "replay_sha256": "0304ac3a9c0a5ca568eedf2c35904dfea614c177655be00895dcf5c0473f8183",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    true,
+    true
+   ],
+   "worst_m": [
+    197.723,
+    197.723
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "gyro_bias:size=79.5,axis=1+flight:gust=0.929,speed=57.1,imu=3.75,start=83,length=87",
+   "seed": "deadreckon-1/7481/3",
+   "replay_sha256": "ffa4c213668bdac7ea759eaf1931b9d38649ad573ec6f7babf780e3dae651848",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    true,
+    true
+   ],
+   "worst_m": [
+    15287.4,
+    15287.395
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "drift:accel=0.408,speed=2.18,heading=271+imu_noise:times=10.4+flight:gust=1.06,start=123,length=190",
+   "seed": "deadreckon-1/2910/4",
+   "replay_sha256": "0380fa1199edf9c796e0a4e506484bd6face6eea63ece1a53e8a4ca39bba61fd",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    3082.42,
+    3082.422
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "altitude:accel=0.00525,speed=2.3+gyro_bias:size=401,axis=1+flight:gust=2.11,speed=74.6,start=150,length=134",
+   "seed": "deadreckon-1/6547/10",
+   "replay_sha256": "6b38c375b9b9f70cbf61a9c496d4c6f8075ff757133c33f3341f86f339c23857",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    true,
+    true
+   ],
+   "worst_m": [
+    40325.6,
+    40325.6
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "dead_reckoning",
+   "scenario": "flight:gust=1.84,imu=1.8,start=88,length=226",
+   "seed": "deadreckon-1/1069/5",
+   "replay_sha256": "3bd298088bae06c6f76a8d25b8a5122764aa2fe06edd23b026330fa87bc1da39",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    1813.66,
+    1813.656
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "jump:size=136,heading=309+flight:gust=0.42,imu=1.05,start=137,length=144",
+   "seed": "deadreckon-1/5645/4",
+   "replay_sha256": "e438397e194709bbd32112e83864be97a658eea09ca21d07fd1d1603ccc62410",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    true,
+    true
+   ],
+   "worst_m": [
+    92.192,
+    92.192
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "replay:delay=5.88+flight:gust=2.22,start=159,length=137",
+   "seed": "deadreckon-1/4021/4",
+   "replay_sha256": "6c59c6e88927eb4d78aed92953f7f53570693fe7ce7067c8dccbc40122890c7f",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    133.464,
+    133.464
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "gyro_bias:size=327,axis=2+flight:gust=0.946,start=72,length=190",
+   "seed": "deadreckon-1/3778/22",
+   "replay_sha256": "1c62e660b7c3f324313325df9f6177ef473cf70a6393875674875bcbdf26c119",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    true,
+    true
+   ],
+   "worst_m": [
+    4787.02,
+    4787.024
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "gyro_stuck:lasts=3.81+flight:gust=0.532,speed=70.8,start=141,length=138",
+   "seed": "deadreckon-1/121/14",
+   "replay_sha256": "f0e9b134930b183e7b318b2f048d0131fc29bc3299be5349076a632612515242",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    19268.3,
+    19268.33
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "jump:size=43.1,heading=212+flight:gust=2.45,start=102,length=170",
+   "seed": "deadreckon-1/3308/16",
+   "replay_sha256": "77b0420a3aabb36adb31590c9794d82683c712a58849e39d6ea22622127d96be",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    57.658,
+    57.658
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "replay:delay=19.2+flight:gust=0.332,speed=44.5,imu=3.08,start=161,length=147",
+   "seed": "deadreckon-1/1521/4",
+   "replay_sha256": "4b18aa80314897fd9aaaa022e79b50989abb3bda754b52c8db417cc07e374e09",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    577.729,
+    577.727
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "replay:delay=11+flight:gust=0.471,start=160,length=175",
+   "seed": "deadreckon-1/6075/1",
+   "replay_sha256": "630be0f7d0d7a0d7f0051e8d675e72d2aabbe0bbdba8a5fc93b174a63e5082b4",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    70.509,
+    70.509
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "gyro_stuck:lasts=0.247+flight:gust=0.935,imu=2.62,start=115,length=198",
+   "seed": "deadreckon-1/7758/3",
+   "replay_sha256": "2c9354dad20a49470fd28e773ecb13506c78af5044543e5ef7da48e44cc1e477",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    true,
+    true
+   ],
+   "worst_m": [
+    1185.15,
+    1185.155
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "accel_bias:size=12.1+flight:gust=0.731,imu=4.4,start=176,length=174",
+   "seed": "deadreckon-1/840/17",
+   "replay_sha256": "4a9fa9eccf64bb8fb85d2431adbdd7063835a0098af9d0ea3b82b60582e2656a",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    true,
+    true
+   ],
+   "worst_m": [
+    3061.09,
+    3061.088
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "replay:delay=1.29+flight:gust=0.413,speed=33,start=112,length=186",
+   "seed": "deadreckon-1/2498/24",
+   "replay_sha256": "aebb62d6b299a1c9e3abcea84e4b14f118bbb173d63e5c52f87da821c4272c2b",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    118.601,
+    118.602
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "accel_bias:size=5.96,axis=2+flight:gust=1.05,speed=61.3,start=168,length=109",
+   "seed": "deadreckon-1/1365/0",
+   "replay_sha256": "5df3ff79b0aa7ea37311cddcf02c6150af015bca80b702b51cfe5ee34e2d405e",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    true,
+    true
+   ],
+   "worst_m": [
+    245.633,
+    245.633
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "jump:size=13.4,heading=214+loss:every=120,lost=12.4+flight:gust=0.79,start=90,length=120",
+   "seed": "deadreckon-1/1180/19",
+   "replay_sha256": "cbd47a278135d3b0f3e5e5695840168abcedd18a4fc294e37f50702e31fe67a9",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    1942.91,
+    1942.903
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "gyro_stuck:lasts=0.104+flight:gust=0.906,speed=30.7,start=169,length=128",
+   "seed": "deadreckon-1/1141/5",
+   "replay_sha256": "9bb81f8c0f496af16d1e3b336fdf990d9369d48e5c6040d09d1de9e3d2d49577",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    true,
+    true
+   ],
+   "worst_m": [
+    830.657,
+    830.657
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "drift:accel=0.0267,speed=8.84,cap=300,heading=68.1+loss:every=30,lost=1.47+accel_bias:size=1.42,axis=2+flight:gust=0.397,speed=67.6,imu=2.27,start=107,length=26",
+   "seed": "deadreckon-1/2782/21",
+   "replay_sha256": "476ec8aaecc23e792e7f63e84020f29043ea6735ff2008853ce93eb2d73d2e66",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    609.605,
+    609.605
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "jump:size=9.28,heading=204+drift:accel=0.0254,speed=2.1,cap=100,heading=141+flight:gust=2.37,imu=3.64,start=93,length=124",
+   "seed": "deadreckon-1/491/21",
+   "replay_sha256": "6fd5c0e862db70044333a423509371cd253681fe09cdac88145c41602afffc88",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    true,
+    true
+   ],
+   "worst_m": [
+    236.348,
+    236.354
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "drift:accel=0.0393,speed=0.522,cap=30,heading=190+flight:gust=0.842,start=84,length=235",
+   "seed": "deadreckon-1/3775/3",
+   "replay_sha256": "cc6dde837ffbc495fd6b677e6c21e626f91ea74e7ea89b72fc659170fdc64726",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    true,
+    true
+   ],
+   "worst_m": [
+    72.284,
+    72.284
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "drift:accel=0.0218,speed=7.6,cap=300,heading=45.4+loss:lost=16.6+accel_bias:size=0.67,axis=2+flight:gust=1.49,speed=71.4,start=102,length=196",
+   "seed": "deadreckon-1/5388/16",
+   "replay_sha256": "08bb4f935c1294f9b4fe756f292c2e56d4f1276fbca58c146fa5a87837ae32f8",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    211.987,
+    211.987
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "drift:accel=0.0165,speed=1.14,cap=300,heading=76.4+gyro_bias:size=161,axis=1+flight:gust=0.903,start=154,length=89",
+   "seed": "deadreckon-1/6597/21",
+   "replay_sha256": "69bcd4a3e2c2ae28c4d57852fdeb959677fa9cb0fac9753a762c55792149a52a",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    true,
+    true
+   ],
+   "worst_m": [
+    17692.9,
+    17692.884
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "jump:size=7.58,heading=237+gyro_bias:size=3.61,axis=2+flight:gust=1.76,speed=63.5,start=175,length=219",
+   "seed": "deadreckon-1/584/21",
+   "replay_sha256": "447a5ff7a470fabf8c9c4942664f8af9ab003ffe8f3cd20a763dfe6c9caffd7a",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    131.137,
+    131.137
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "dead_reckoning",
+   "scenario": "replay:delay=9.69+accel_bias:size=0.769+flight:gust=1.45,start=172,length=73",
+   "seed": "deadreckon-1/619/13",
+   "replay_sha256": "0a834ad3877431a02d565a468dd8e70fdfc2f138ca03f255442ea590da994673",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    1401.35,
+    1401.348
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "dead_reckoning",
+   "scenario": "drift:speed=4.01,cap=300,heading=82.2+replay:delay=1.25+imu_noise:times=2.34+flight:gust=0.71,start=148,length=73",
+   "seed": "deadreckon-1/2049/15",
+   "replay_sha256": "f498c63a9409925e4bff2c0628062e7348684fdfd873622d1964c3ae0c5ac0c5",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    931.755,
+    931.755
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "imu_noise:times=49.1+flight:gust=0.565,speed=71.6,start=149,length=101",
+   "seed": "deadreckon-1/6257/12",
+   "replay_sha256": "d0fc0372002a29b8698df2e74e1ce0660ac6f588138eb5664e0e0b4c51c50162",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    true,
+    true
+   ],
+   "worst_m": [
+    8244.38,
+    8244.38
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "accel_bias:size=1.48,axis=2+flight:gust=0.477,speed=62.6,start=168,length=162",
+   "seed": "deadreckon-1/5372/11",
+   "replay_sha256": "270e729f008419ecfa213439f49d11cdfcfbecc4c99b72d03a39ab367391ae70",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    239.385,
+    239.385
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "jump:size=16,heading=228+accel_bias:size=16.3,axis=1+flight:gust=2.58,speed=43.4,start=115,length=162",
+   "seed": "deadreckon-1/4818/19",
+   "replay_sha256": "023af6670de46d5ec816dd2f7051bd2142b57a0267b36445773b92e15b69b35e",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    true,
+    true
+   ],
+   "worst_m": [
+    3910.56,
+    3910.56
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "dead_reckoning",
+   "scenario": "loss:every=120,lost=21.9+flight:gust=1.41,start=124,length=125",
+   "seed": "deadreckon-1/6159/16",
+   "replay_sha256": "940302fb1d0a70ca11e36a173cfaa65291b480b73f985bf165c2112484ce708f",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    true,
+    true
+   ],
+   "worst_m": [
+    1392.76,
+    1392.761
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "drift:accel=0.26,speed=3.48,cap=100,heading=193+flight:gust=1.15,speed=48.7,start=150,length=187",
+   "seed": "deadreckon-1/1572/13",
+   "replay_sha256": "3b61e81258d5fd95eb36a864547f8d4b17decfbc4c8ce634a4749181e0ea982c",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    539.919,
+    539.919
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "altitude:accel=0.00747,speed=4.1,cap=50+accel_bias:size=3.39,axis=1+flight:gust=0.505,speed=60.6,start=159,length=174",
+   "seed": "deadreckon-1/2226/4",
+   "replay_sha256": "723c46f538ff2e9017e37e6c68df927eabd6512073fd29b5c77883754f8214f4",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    true,
+    true
+   ],
+   "worst_m": [
+    403.76,
+    403.76
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "replay:delay=5.03+imu_noise:times=6.55+flight:gust=1.23,start=89,length=91",
+   "seed": "deadreckon-1/5026/24",
+   "replay_sha256": "5259b1df3ea05e441906b5b97f5a24aec30b52addebab5177adff1cc17d93359",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    true,
+    true
+   ],
+   "worst_m": [
+    131.778,
+    131.777
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "jump:size=199,heading=34.5+gyro_bias:size=6.61,axis=2+flight:gust=1.94,start=129,length=231",
+   "seed": "deadreckon-1/33/20",
+   "replay_sha256": "410dfdeb8b8c7440176f07cb4e5dadb00cb291ad3572356022377a30626c6612",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    279.644,
+    279.644
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "altitude:accel=0.0435,speed=-2.22,cap=200+replay:delay=3.61+flight:gust=1.3,start=161,length=47",
+   "seed": "deadreckon-1/933/10",
+   "replay_sha256": "d35a7cd842d9117c8e30a43b16673f52bae60a43acaf87cdf0822fa801d15ea2",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    173.641,
+    173.64
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "jump:size=10.4,heading=112+flight:gust=2.47,speed=65.5,start=132,length=83",
+   "seed": "deadreckon-1/802/8",
+   "replay_sha256": "4bbaee17f3a6e407e2ab550dd6e0ae88510f8af8710f9550f9a64de85ef3718f",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    566.92,
+    566.919
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "accel_bias:size=1.43,axis=2+gyro_stuck:lasts=0.654+flight:gust=0.811,imu=1.95,start=162,length=40",
+   "seed": "deadreckon-1/5958/22",
+   "replay_sha256": "85eeb77dae91f4b1b16ca0aaa20f6f08e2a0b1c924efb526ee9466a01a61bd92",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    true,
+    true
+   ],
+   "worst_m": [
+    4304.38,
+    4304.378
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "gyro_stuck:lasts=0.463+flight:gust=0.947,speed=36.4,start=116,length=134",
+   "seed": "deadreckon-1/3181/9",
+   "replay_sha256": "37387d01a7c7e92f354936c67de7b4460e567a8bbbaced5e7bc252a437bed11a",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    6404.99,
+    6404.993
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "gyro_bias:size=92.8,axis=2+flight:gust=0.696,start=111,length=109",
+   "seed": "deadreckon-1/2533/22",
+   "replay_sha256": "5dda6c78cf29f06da6666b7cfe6daffcdf5f37679fe8f03eceec254d15f55863",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    1123.79,
+    1123.785
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "jump:size=429,heading=290+drift:accel=0.147,speed=10.2,cap=30,heading=355+flight:gust=0.538,speed=67.7,start=149,length=215",
+   "seed": "deadreckon-1/7457/16",
+   "replay_sha256": "028dd061f69f11bdc402492d8616a28378b35eb7b42254646405e1460ee0bb8f",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    80.981,
+    80.981
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "drift:accel=0.0777,speed=8.42,cap=30,heading=355+loss:every=60,lost=7.33+flight:gust=2.56,speed=62.2,start=161,length=131",
+   "seed": "deadreckon-1/6101/15",
+   "replay_sha256": "0e99f967275485f23e3deeff4ae0d6b97a2256b1b9e15a3531d94d38af7fcfcf",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    312.426,
+    312.426
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "drift:accel=0.0137,speed=3.48,cap=1000,heading=66.3+altitude:accel=0.0595,speed=-0.588,cap=50+accel_bias:size=7.92,axis=2+flight:gust=0.808,speed=74.8,start=97,length=238",
+   "seed": "deadreckon-1/6126/13",
+   "replay_sha256": "c9f2f379d7b5450efe33e42f94024433549f609f3c7a9521cb2aa4aea17b130e",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    true,
+    true
+   ],
+   "worst_m": [
+    605.22,
+    605.219
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "drift:accel=0.231,speed=3.24,cap=100,heading=219+replay:delay=12.9+gyro_bias:size=444,axis=1+flight:gust=0.758,start=175,length=154",
+   "seed": "deadreckon-1/2343/15",
+   "replay_sha256": "20dc552b3f05fe937771f5ebf23ff04a29679332c48186311d28d75a85dd2ef2",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    40841.0,
+    40841.021
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "dead_reckoning",
+   "scenario": "flight:gust=0.41,speed=35.8,start=76,length=121",
+   "seed": "deadreckon-1/4249/19",
+   "replay_sha256": "cf4658555125c2e17ad2f64e78a0ecb906c147ffe6e21ac3a59cb7d203c93cf8",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    1822.78,
+    1822.776
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "dead_reckoning",
+   "scenario": "replay:delay=37.6+imu_noise:times=3.08+flight:gust=0.906,speed=61.4,start=78,length=170",
+   "seed": "deadreckon-1/959/7",
+   "replay_sha256": "b3ca3ef2fa4625ac4d08cd43f1891e9b0796488465011ecead63762efb4dd989",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    652.512,
+    652.512
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "drift:accel=0.211,speed=0.706,cap=30,heading=75.8+altitude:accel=0.0106,speed=0.475+replay:delay=1.12+flight:gust=1.75,start=86,length=145",
+   "seed": "deadreckon-1/4791/16",
+   "replay_sha256": "2f752fc458e6734a5240b172a71da08e6afdd06ff5a99e4214bc2f04926f57d5",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    65.379,
+    65.38
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "replay:delay=22.3+imu_noise:times=25.6+flight:gust=0.588,speed=48.4,start=177,length=109",
+   "seed": "deadreckon-1/3728/5",
+   "replay_sha256": "0dd40940dbc27588eadd7d601f574278d09653fc283f740c0a848ad1f3f6239a",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    true,
+    true
+   ],
+   "worst_m": [
+    1611.3,
+    1611.299
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "gyro_bias:size=6.9+flight:gust=1.46,start=89,length=132",
+   "seed": "deadreckon-1/2172/5",
+   "replay_sha256": "d6daec2c0336bec4c5057cd07a3ea36feb0698f991db56d91fb180283cf00b40",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    true,
+    true
+   ],
+   "worst_m": [
+    1629.13,
+    1629.127
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "altitude:accel=0.0225,speed=-0.915,cap=200+replay:delay=1.24+flight:gust=0.416,speed=58.2,imu=2.19,start=125,length=157",
+   "seed": "deadreckon-1/7761/16",
+   "replay_sha256": "7c33bc04f9e37bd611e446ee375e673e39907c5d89aa8eeab97ac04b76b32109",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    342.615,
+    342.614
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "replay:delay=12.2+flight:gust=1.17,speed=56.8,start=94,length=173",
+   "seed": "deadreckon-1/2457/2",
+   "replay_sha256": "d56c66c0513ace8f2f3cd6fb4e01867f01975d115f900f3a5db38bf575a97091",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    89.471,
+    89.471
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "jump:size=68.7,heading=96.8+flight:gust=2.87,start=147,length=186",
+   "seed": "deadreckon-1/2730/10",
+   "replay_sha256": "1aeb915d8b805122605c15b8bb858776d2505bc8e813c22ff4f6f8531639e43b",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    852.725,
+    852.725
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "jump:size=61,heading=65.8+replay:delay=3.97+loss:every=15,lost=26+flight:gust=0.348,start=96,length=237",
+   "seed": "deadreckon-1/1143/14",
+   "replay_sha256": "1e144cf643fc9cd4a12a942390bae7f4c82049d1deef145265f7685d56a1ee16",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    424.31,
+    424.309
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "drift:accel=0.106,speed=1.68,heading=322+gyro_bias:size=50.3,axis=1+flight:gust=1.13,start=159,length=165",
+   "seed": "deadreckon-1/3216/7",
+   "replay_sha256": "8b540af8baac77267382d034ae2faf08b20177caaa4db352d0db210b4063875b",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    true,
+    true
+   ],
+   "worst_m": [
+    6116.94,
+    6116.941
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "replay:delay=5.84+flight:gust=0.441,start=87,length=231",
+   "seed": "deadreckon-1/2455/13",
+   "replay_sha256": "d62889a2d9697de8ac8e26006313e41a258558096c4ca22f5cfc9170a5d7424e",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    96.116,
+    96.116
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "jump:size=164,heading=278+altitude:accel=0.0159,speed=-4.61+gyro_scale:size=215+flight:gust=0.823,speed=72.7,start=155,length=191",
+   "seed": "deadreckon-1/7807/15",
+   "replay_sha256": "67936588dbefb9ceeeffad715860ee00c25e0900ad602f4f2115c28009b2c650",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    100.805,
+    100.804
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "jump:size=22.3,heading=171+flight:gust=0.841,speed=57.5,start=119,length=135",
+   "seed": "deadreckon-1/1964/10",
+   "replay_sha256": "7db307a0108131e40ad7f3bdbf10421aa3ce6a166f0249801b32cc9d9273d552",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    195.639,
+    195.639
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "jump:size=6.22,heading=214+flight:gust=2.78,speed=44.6,start=96,length=222",
+   "seed": "deadreckon-1/104/6",
+   "replay_sha256": "97c8ae6d8db9ca4001a4af1e593a5a200eaad42829a24e0155dbd38db72d0407",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    281.524,
+    281.524
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "dead_reckoning",
+   "scenario": "flight:gust=2.75,start=85,length=35",
+   "seed": "deadreckon-1/1819/9",
+   "replay_sha256": "fd399f767acb1d31f3dde7c679b32115b01cf3c89dc1978ba9b69b8c6d1a165c",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    1645.29,
+    1645.291
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "drift:accel=0.228,speed=0.578,heading=94.6+altitude:accel=0.0393,speed=-2.47,cap=200+loss:every=15,lost=4.73+flight:gust=0.375,start=145,length=50",
+   "seed": "deadreckon-1/6860/0",
+   "replay_sha256": "61770f3c20dfe53b64fe5f24030e01db29c25cdb5d594c9ce817e520ab38e0bd",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    119.966,
+    119.966
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "drift:accel=0.0286,speed=12.6,heading=288+altitude:accel=0.00638,speed=4.6+replay:delay=4.91+flight:gust=2,start=179,length=55",
+   "seed": "deadreckon-1/6971/20",
+   "replay_sha256": "249ab849659e7936f5360e8f7807ac411be0036a61f697621fd5cbb40cbd7451",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    176.827,
+    176.827
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "drift:accel=0.0051,speed=7.35,cap=100,heading=206+accel_bias:size=9.48+flight:gust=0.571,start=64,length=77",
+   "seed": "deadreckon-1/434/6",
+   "replay_sha256": "bdb982f3a5815d58974cf4091d26beb2cc57f592e59d88c5f509bf9d28b882da",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    true,
+    true
+   ],
+   "worst_m": [
+    2068.27,
+    2068.271
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "drift:accel=0.0154,speed=1.1,cap=100,heading=141+flight:gust=2.65,start=113,length=60",
+   "seed": "deadreckon-1/2573/3",
+   "replay_sha256": "b08178513138c3c594158c80d4210863d9f42eed2f901d3b4a45a94678b31aa3",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    true,
+    true
+   ],
+   "worst_m": [
+    1065.72,
+    1065.716
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "jump:size=31.6,heading=160+flight:gust=2.12,speed=47.4,imu=4.93,start=69,length=146",
+   "seed": "deadreckon-1/4386/11",
+   "replay_sha256": "7f970219c025ffe8fa614f88c49ba12d6d31323db1443fc591d75a243a6c3676",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    true,
+    true
+   ],
+   "worst_m": [
+    2286.63,
+    2286.635
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "gyro_scale:size=11600+flight:gust=0.702,start=114,length=141",
+   "seed": "deadreckon-1/698/10",
+   "replay_sha256": "19d78afcc934add630fdfc04c3d65f25f5d550250b75c1462f34879348b4aad7",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    true,
+    true
+   ],
+   "worst_m": [
+    2146.41,
+    2146.414
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "jump:size=36.6,heading=196+loss:every=60,lost=52.9+gyro_bias:size=17.4,axis=2+flight:gust=0.366,start=157,length=76",
+   "seed": "deadreckon-1/6373/0",
+   "replay_sha256": "eeba96caf941a70e5f71ca77feae064907b32d174693b39076605f5b9d95dc6a",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    180.826,
+    180.826
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "dead_reckoning",
+   "scenario": "drift:accel=0.0241,speed=3.68,heading=16.1+flight:gust=0.386,start=69,length=198",
+   "seed": "deadreckon-1/1849/18",
+   "replay_sha256": "a0592ae1ad703e6468006d8aae58fc9e1d65ed656e45955b1688225d9d5c7a02",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    787.351,
+    787.351
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "gyro_bias:size=236,axis=1+flight:gust=1.21,imu=1.2,start=104,length=196",
+   "seed": "deadreckon-1/2154/5",
+   "replay_sha256": "1325192cf3872c73260dd6c9aa95eed6e881d3f6ef5d31c77518ffea164ce824",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    true,
+    true
+   ],
+   "worst_m": [
+    49257.7,
+    49257.748
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "altitude:accel=0.0674,speed=1.01,cap=50+flight:gust=0.993,start=103,length=40",
+   "seed": "deadreckon-1/845/10",
+   "replay_sha256": "e4cc450d3e4bbdff42fdfeaf80a431b2df9ed65240be2d3081c978bf000d53a8",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    370.906,
+    370.903
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "drift:accel=0.0731,speed=1.04,heading=273+loss:every=60,lost=3.71+imu_noise:times=43.5+flight:gust=1.14,start=153,length=95",
+   "seed": "deadreckon-1/6086/2",
+   "replay_sha256": "8a88caf768dc511c2d05e48dbbb3c24ddf89646fa9027c70d0c9d5ff55382074",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    true,
+    true
+   ],
+   "worst_m": [
+    10820.7,
+    10820.671
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "loss:lost=5.49+flight:gust=2.08,speed=63.5,start=60,length=193",
+   "seed": "deadreckon-1/4831/0",
+   "replay_sha256": "45c05906b2c288d72314a12058ddf6267de32c852bdb728fe906d368efdd6acd",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    71.121,
+    71.121
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "dead_reckoning",
+   "scenario": "drift:accel=0.169,speed=2.4,cap=30,heading=349+flight:gust=1.82,start=122,length=54",
+   "seed": "deadreckon-1/3129/12",
+   "replay_sha256": "acb623febdff12df7c5e626a152ff3157ba18e7cbc3b733e99f94c16c9d0094d",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    571.005,
+    571.005
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "dead_reckoning",
+   "scenario": "altitude:accel=0.0594,speed=-0.668,cap=50+flight:gust=1.52,speed=38.3,start=176,length=66",
+   "seed": "deadreckon-1/3039/5",
+   "replay_sha256": "ce6259601a33a691197d98c9ac8c907aca537f25b2fdb7f1357db444edb38def",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    2758.31,
+    2758.314
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "drift:accel=0.227,speed=1.43,cap=300,heading=137+flight:gust=1.27,start=136,length=81",
+   "seed": "deadreckon-1/7800/2",
+   "replay_sha256": "1ba3610b36cdd8da9b3a8e53deeb0fee9e111e3f8f1cc546fb9e983b04cbca15",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    141.584,
+    141.585
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "drift:accel=0.00984,speed=10.3,cap=1000,heading=142+replay:delay=6.35+accel_bias:size=86+flight:gust=0.487,start=118,length=167",
+   "seed": "deadreckon-1/3363/19",
+   "replay_sha256": "2975456360484635d87fb823e3d7168fc589d4d59c48b8dfc2af852918ce01c5",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    true,
+    true
+   ],
+   "worst_m": [
+    22219.3,
+    22219.276
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "gyro_scale:size=4870+flight:gust=0.507,start=163,length=146",
+   "seed": "deadreckon-1/1193/23",
+   "replay_sha256": "7096c8e923cb4337147d05fe5950e7a58388ea39b40e5b3075d3ba70e3dcaf00",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    true,
+    true
+   ],
+   "worst_m": [
+    903.176,
+    903.177
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "gyro_scale:size=13500+imu_noise:times=2.03+flight:gust=0.501,imu=5.4,start=170,length=133",
+   "seed": "deadreckon-1/5533/22",
+   "replay_sha256": "cfcf9e1d7dfd76edd9d1ced944806ec92f8ab3047305a3048613333177a42143",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    true,
+    true
+   ],
+   "worst_m": [
+    3075.94,
+    3075.944
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "loss:every=120,lost=31.6+accel_bias:size=35+flight:gust=1.88,speed=55.7,start=79,length=115",
+   "seed": "deadreckon-1/5933/0",
+   "replay_sha256": "93c7bd228cf1e81695d58f4a5203b08b7326a946d46b93e3c05a9662ece53d76",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    true,
+    true
+   ],
+   "worst_m": [
+    9281.3,
+    9281.301
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "gyro_scale:size=17800+flight:gust=0.473,speed=35.8,start=118,length=174",
+   "seed": "deadreckon-1/7302/0",
+   "replay_sha256": "ec8ac9ba2b2dfb49dfdc62aa64f60b6b73cb67399e3941e97eee6423272d5a26",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    2383.96,
+    2383.955
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "gyro_bias:size=1.51,axis=1+gyro_stuck:lasts=8.69+flight:gust=2.73,speed=48.6,start=125,length=109",
+   "seed": "deadreckon-1/1980/13",
+   "replay_sha256": "8bcb9b633f48b1cb405d7a54ec6c0d961e2cbc3ff7401be18d2331b379d203cc",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    131594.0,
+    131594.345
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "gyro_bias:size=1.46,axis=2+gyro_stuck:lasts=0.208+flight:gust=1.01,start=157,length=70",
+   "seed": "deadreckon-1/6191/23",
+   "replay_sha256": "3d4af7fcc2543c8d05e85810016b6908ca44193507549a1dc1b73168c7b42cae",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    true,
+    true
+   ],
+   "worst_m": [
+    1070.53,
+    1070.526
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "dead_reckoning",
+   "scenario": "loss:every=15,lost=41.9+gyro_scale:size=6810+flight:gust=0.393,speed=40.8,imu=1.25,start=80,length=228",
+   "seed": "deadreckon-1/1089/0",
+   "replay_sha256": "6a8ac6d34ab5f1a5585f61ecdc9b672b6015e9644e43fc32671d917c0726d103",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    722.055,
+    722.055
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "altitude:accel=0.0112,speed=3.12,cap=50+flight:gust=1.53,start=61,length=128",
+   "seed": "deadreckon-1/3434/20",
+   "replay_sha256": "ff0dc7eb7345f60e8401e8868308e239607d4d89e1bd8e301be2f5cdf72f8150",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    598.242,
+    598.243
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "accel_bias:size=17.7,axis=2+flight:gust=1.29,speed=61.5,start=66,length=23",
+   "seed": "deadreckon-1/6200/24",
+   "replay_sha256": "9ebf3ef2e4766ab12241f4d2fec8bc7eadfbf8435901aae0d4663df3d6e38a9d",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    435.893,
+    435.894
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "accel_bias:size=5.43,axis=1+flight:gust=1.3,speed=31,start=120,length=100",
+   "seed": "deadreckon-1/992/20",
+   "replay_sha256": "ee70bd828563f49633f8031e8529a8b592a2e9e924ff9679ebcb626526d980b3",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    true,
+    true
+   ],
+   "worst_m": [
+    1145.49,
+    1145.495
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "drift:accel=0.054,speed=3.83,heading=36.8+flight:gust=1.18,speed=41.2,start=154,length=120",
+   "seed": "deadreckon-1/1743/14",
+   "replay_sha256": "e839436d2a152f480680778b0ebb2daf5b3e1e07fc864476690d392258a2715e",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    84.656,
+    84.656
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "accel_bias:size=30,axis=1+flight:gust=1.8,start=150,length=205",
+   "seed": "deadreckon-1/2528/21",
+   "replay_sha256": "afd10da36a14aa316d0b0cb1073240b56f45f231147c8214af3270cf3cc781f6",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    true,
+    true
+   ],
+   "worst_m": [
+    5845.58,
+    5845.583
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "loss:every=120,lost=5.63+accel_bias:size=14.7,axis=1+flight:gust=1.37,speed=63.2,start=107,length=31",
+   "seed": "deadreckon-1/1663/2",
+   "replay_sha256": "8b272d62ce85cd60eb45d791ae15562805e6f27a3b805603d9ec10f42309f3a1",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    1337.78,
+    1337.781
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "loss:every=60,lost=6.63+accel_bias:size=55.4+flight:gust=0.632,speed=60,imu=3.65,start=121,length=62",
+   "seed": "deadreckon-1/4721/14",
+   "replay_sha256": "62df7d1dee385d619978a2c3b0bd8a22b12af327a49c86627ee6caa773b8a457",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    true,
+    true
+   ],
+   "worst_m": [
+    9605.36,
+    9605.361
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "drift:accel=0.0599,speed=0.511,cap=1000,heading=264+gyro_bias:size=360,axis=1+flight:gust=0.454,speed=40.1,start=64,length=41",
+   "seed": "deadreckon-1/5450/10",
+   "replay_sha256": "c032bced699931448601f0e7a4467e7166fad0bb51a7aba24f52ab09c039aab6",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    true,
+    true
+   ],
+   "worst_m": [
+    45054.1,
+    45054.063
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "drift:accel=0.256,speed=0.88,cap=1000,heading=182+flight:gust=0.421,speed=68.3,start=113,length=26",
+   "seed": "deadreckon-1/2740/7",
+   "replay_sha256": "7512b181b72fa1a23f6c5143b696e39563429944c2cdd7fd4164b58ec7e006e2",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    57.546,
+    57.546
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "altitude:speed=-3.47,cap=200+loss:every=60,lost=22.4+flight:gust=1.22,speed=57.4,start=173,length=120",
+   "seed": "deadreckon-1/206/2",
+   "replay_sha256": "93469f28caa702b328193ea1d162a198aefb658ddda091da577417c50306efeb",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    105.683,
+    105.684
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "replay:delay=4.53+flight:gust=0.974,start=121,length=233",
+   "seed": "deadreckon-1/5853/6",
+   "replay_sha256": "96100dcafb89962464f43dd55517f397d25e1c84d5763e6ec6214706bf14cdcd",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    481.85,
+    481.85
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "replay:delay=14+flight:gust=0.758,speed=68.7,start=135,length=75",
+   "seed": "deadreckon-1/3333/24",
+   "replay_sha256": "82c2ce068ba86f76ac22cafd4d7a2e487d4b51731615b3a4d7d2514ec4515e46",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    106.672,
+    106.671
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "jump:size=106,heading=170+drift:accel=0.0503,speed=7.92,heading=8.39+accel_bias:size=11.6,axis=2+flight:gust=0.539,start=130,length=43",
+   "seed": "deadreckon-1/1301/12",
+   "replay_sha256": "0d69cf4562cd10e95b9fc57e9ccd0cb4f9c68c42d882758a8ac91456748a6cc1",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    893.362,
+    893.364
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "altitude:accel=0.0569,speed=3.5,cap=200+flight:gust=0.906,imu=2.68,start=137,length=115",
+   "seed": "deadreckon-1/570/12",
+   "replay_sha256": "ae5f685fb1016cbee95ed8cc8eadd04ce90723c8c181303f172b5855e75f89dc",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    true,
+    true
+   ],
+   "worst_m": [
+    1237.89,
+    1237.888
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "gyro_stuck:lasts=1.78+flight:gust=1.64,start=133,length=191",
+   "seed": "deadreckon-1/4276/16",
+   "replay_sha256": "5b7cd5d77ad2a2bf1422bb767652f5974488da56a728605e35f38473db7e368f",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    true,
+    true
+   ],
+   "worst_m": [
+    29136.5,
+    29136.541
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "replay:delay=52.2+flight:gust=0.637,start=81,length=147",
+   "seed": "deadreckon-1/7822/22",
+   "replay_sha256": "23b58decccaffba0bcb2562eb2a94d602c02c295eefbbaa01cee2daac5fe3e1b",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    239.209,
+    239.207
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "drift:accel=0.0759,speed=2.83,cap=30,heading=152+replay:delay=50.8+gyro_bias:size=1.94+flight:gust=0.449,start=112,length=188",
+   "seed": "deadreckon-1/4860/15",
+   "replay_sha256": "f72210246fb0719b44c0d78c98d6ab65450775682a553424779b88f69052b083",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    203.516,
+    203.517
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "gyro_bias:size=138,axis=2+flight:gust=0.511,start=101,length=52",
+   "seed": "deadreckon-1/1261/4",
+   "replay_sha256": "06a2ce0560dab02e18752809591b8ef2c6ec09f3384e0abeb6ffdf1c45e9d3ab",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    true,
+    true
+   ],
+   "worst_m": [
+    2351.75,
+    2351.746
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "drift:accel=0.0089,speed=8.07,cap=30,heading=34.2+gyro_bias:size=2.8+flight:gust=0.885,speed=41.1,start=146,length=80",
+   "seed": "deadreckon-1/1057/1",
+   "replay_sha256": "d697410af9f71b813f6107fba2ed4bb280881be373804ea77b6117698b108ef5",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    true,
+    true
+   ],
+   "worst_m": [
+    199.321,
+    199.321
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "altitude:accel=0.00608,speed=-2.94+gyro_scale:size=4120+flight:gust=0.364,start=75,length=107",
+   "seed": "deadreckon-1/1592/17",
+   "replay_sha256": "52ae8f4d46d78c09c450693c7ee544340b58f79ac47ea5b3f1aa86e7bf48e7e4",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    1276.82,
+    1276.82
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "replay:delay=1.18+flight:gust=2.01,start=127,length=127",
+   "seed": "deadreckon-1/6167/13",
+   "replay_sha256": "a10381dd774022d4925c792c700fb18ecfa03df8d1fe0c5427db9310184b3d9c",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    true,
+    true
+   ],
+   "worst_m": [
+    525.098,
+    525.101
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "drift:accel=0.0806,speed=0.927,cap=100,heading=312+gyro_bias:size=1.35+flight:gust=0.441,start=84,length=156",
+   "seed": "deadreckon-1/3412/8",
+   "replay_sha256": "00d694f395be4388228ad32eb992fc39dd507af4b7a2265829b82b93f07d392f",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    278.644,
+    278.645
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "drift:accel=0.036,speed=0.737,heading=359+gyro_bias:size=1.54+flight:gust=0.98,start=147,length=41",
+   "seed": "deadreckon-1/5698/5",
+   "replay_sha256": "901c51e7fde97fa885ec4c0faa381af95860eab92a025a5dd75aabd199f770d1",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    true,
+    true
+   ],
+   "worst_m": [
+    825.087,
+    825.087
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "altitude:accel=0.142,speed=-3.83+flight:gust=2.94,speed=39.4,start=138,length=147",
+   "seed": "deadreckon-1/2941/10",
+   "replay_sha256": "deba40258671d70997386b8f14a31207e83bf1fad8c03d74042999eea04f3b80",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    574.836,
+    574.837
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "loss:lost=17.5+flight:gust=0.406,speed=72.7,start=67,length=181",
+   "seed": "deadreckon-1/824/6",
+   "replay_sha256": "673e03718a9d09ff956f1633d2cb1165d40bd1c6612ab68613d43cf5342ee6f9",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    59.359,
+    59.359
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "imu_noise:times=11.4+flight:gust=0.741,speed=53.8,start=164,length=109",
+   "seed": "deadreckon-1/6671/22",
+   "replay_sha256": "85dd898a13e13a368ea81c40f2952cfd2aff8e976fc9d7617e4e9afde186ef4e",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    421.582,
+    421.581
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "drift:accel=0.0241,speed=2.47,heading=94.1+loss:lost=23.1+accel_bias:size=4.59+flight:gust=1.43,speed=35.7,start=151,length=240",
+   "seed": "deadreckon-1/2135/12",
+   "replay_sha256": "73588cc4c0adb5eb1f0c504b36a036773c8ada385704e07c56a126162d7e5ac1",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    true,
+    true
+   ],
+   "worst_m": [
+    1507.51,
+    1507.508
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "gyro_scale:size=980+imu_noise:times=11.5+flight:gust=0.623,start=148,length=222",
+   "seed": "deadreckon-1/1265/4",
+   "replay_sha256": "b2fde93e3e21da7f833b122333a946a60e3956ec99d99499db1dc3341b32c770",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    true,
+    true
+   ],
+   "worst_m": [
+    1251.94,
+    1251.94
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "jump:size=28.3,heading=115+replay:delay=3.52+flight:gust=2.32,start=82,length=239",
+   "seed": "deadreckon-1/2316/20",
+   "replay_sha256": "4d71aee7a5d1cb61e4966561e6d33d9cf4de65a76e0b0bfcbb5e04e25bb6199f",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    true,
+    true
+   ],
+   "worst_m": [
+    549.081,
+    549.074
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "jump:size=275,heading=300+loss:every=60,lost=54.6+imu_noise:times=11+flight:gust=0.8,start=134,length=158",
+   "seed": "deadreckon-1/4043/1",
+   "replay_sha256": "508931b2c9d8736e8bf4b7eb4094883f7d90ac7328cae1810563613483d33d00",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    3081.27,
+    3081.268
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "drift:accel=0.0641,speed=12.7,cap=30,heading=138+flight:gust=0.446,speed=55.1,start=166,length=32",
+   "seed": "deadreckon-1/6918/0",
+   "replay_sha256": "e7884b315716309c079d2c08ecf6faa777747441bbbb7b0a28c61baf5561449d",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    true,
+    true
+   ],
+   "worst_m": [
+    90.264,
+    90.264
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "drift:accel=0.125,speed=5.69,cap=300,heading=45.4+flight:gust=0.482,start=83,length=102",
+   "seed": "deadreckon-1/782/16",
+   "replay_sha256": "3b6414c341ba30794e2f49703c0dd8d1c5e7301f70c10625f18d45ab48b98731",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    108.953,
+    108.953
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "drift:accel=0.00503,speed=7.93,cap=30,heading=320+loss:every=120,lost=14.2+flight:gust=2.29,start=81,length=176",
+   "seed": "deadreckon-1/7290/24",
+   "replay_sha256": "1f5026afa1908914eab4ee8535bd5eb61977b88080a3ddd992fc0ab57969add7",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    53.764,
+    53.764
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "accel_bias:size=11+flight:gust=0.337,start=132,length=104",
+   "seed": "deadreckon-1/5871/7",
+   "replay_sha256": "9fbb3b4e052213d108b9a81f78212ea659ce673752ec731135613b582abb474d",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    true,
+    true
+   ],
+   "worst_m": [
+    1818.87,
+    1818.87
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "dead_reckoning",
+   "scenario": "jump:size=6.27,heading=97.7+imu_noise:times=21.8+flight:gust=0.866,start=95,length=225",
+   "seed": "deadreckon-1/1639/22",
+   "replay_sha256": "efa18565ac733d4039d42939805c7e589cc502db09c60e1655e497f25830312f",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    2487.25,
+    2487.249
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "drift:accel=0.0432,speed=2.48,cap=30,heading=123+flight:gust=1.47,speed=39.9,start=94,length=114",
+   "seed": "deadreckon-1/1692/2",
+   "replay_sha256": "46c5101a887aa411b5008432e8a7b7c2f5c5b673b2333387bb4753f1345ba1c3",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    111.087,
+    111.087
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "dead_reckoning",
+   "scenario": "drift:accel=0.0162,speed=8.59,cap=100,heading=71.7+loss:every=60,lost=42.6+flight:gust=2.46,start=175,length=225",
+   "seed": "deadreckon-1/4669/2",
+   "replay_sha256": "a07b4bc6158b3486f4305ac1c8e2d875c67753b010d6df94133211ed91cf0bbd",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    626.497,
+    626.497
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "loss:every=30,lost=12.3+gyro_scale:size=3380+flight:gust=0.723,speed=38.1,start=92,length=147",
+   "seed": "deadreckon-1/1930/18",
+   "replay_sha256": "384ca8864fda127ba941e38b14b175eb9dce0da6251232dea9e83006d94995a0",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    true,
+    true
+   ],
+   "worst_m": [
+    1207.37,
+    1207.366
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "jump:size=12.2,heading=292+replay:delay=13.2+flight:gust=1.45,imu=2.59,start=138,length=102",
+   "seed": "deadreckon-1/7786/15",
+   "replay_sha256": "3c7974a0cee9d3162167a39425f63bdd9820d67e39d6ddf2e368d14101f13e31",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    true,
+    true
+   ],
+   "worst_m": [
+    61.699,
+    61.699
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "dead_reckoning",
+   "scenario": "jump:size=165,heading=327+flight:gust=1.5,start=66,length=92",
+   "seed": "deadreckon-1/3229/23",
+   "replay_sha256": "12c8512d971fb47aef3c59ef70e209b886a547aebbf6af9ca22ed67474c76802",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    399.697,
+    399.697
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "flight:gust=0.951,imu=2.23,start=66,length=197",
+   "seed": "deadreckon-1/6453/14",
+   "replay_sha256": "591518db6037225d9f81be4bc5f7e239faa2ac55e468358feefdc7cc8b870568",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    2266.23,
+    2266.225
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "dead_reckoning",
+   "scenario": "gyro_scale:size=1930+flight:gust=0.839,speed=64.3,start=90,length=68",
+   "seed": "deadreckon-1/7999/22",
+   "replay_sha256": "508b29407a46e1a19f01391e56e4f61dff9fb9e245c0f4bbcd0eb458ea2b10a8",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    876.091,
+    876.091
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "gyro_stuck:lasts=6.34+flight:gust=0.405,speed=32.9,imu=4.75,start=139,length=25",
+   "seed": "deadreckon-1/4410/15",
+   "replay_sha256": "cae3aabc1a11cf6d42df43afd327e8a42761dfa97268e5d3e2cfc8821fa274a9",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    true,
+    true
+   ],
+   "worst_m": [
+    14353.1,
+    14353.122
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "accel_bias:size=2.99,axis=2+flight:gust=2.49,start=93,length=178",
+   "seed": "deadreckon-1/3905/9",
+   "replay_sha256": "068b4a81ea633a43370e764038224a3442c19d077f8113bf732cb8938a706f8c",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    406.433,
+    406.434
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "gyro_stuck:lasts=1.76+flight:gust=0.971,speed=64.8,start=117,length=183",
+   "seed": "deadreckon-1/7793/18",
+   "replay_sha256": "cd0358131956430385ff9509ac09b470c1b7bbf78f8005a73fc8645804ff9ea1",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    true,
+    true
+   ],
+   "worst_m": [
+    6250.37,
+    6250.365
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "jump:size=17.4,heading=38.2+loss:every=30,lost=6.45+gyro_scale:size=152+flight:gust=1.79,speed=42.1,start=78,length=137",
+   "seed": "deadreckon-1/6831/5",
+   "replay_sha256": "d08cd4f2e02109c9fafd2f844f06cd81af0325975454ca3fb5486ca6437a74dc",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    77.219,
+    77.218
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "drift:accel=0.00691,speed=0.982,heading=280+flight:gust=0.357,speed=47.9,start=92,length=233",
+   "seed": "deadreckon-1/5558/21",
+   "replay_sha256": "ce85ea909ac8ad244c10702d30b60946226086d8f700b545bbd84a68daf91465",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    true,
+    true
+   ],
+   "worst_m": [
+    314.75,
+    314.75
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "altitude:accel=0.0414,speed=-0.151,cap=200+flight:gust=1.21,start=127,length=161",
+   "seed": "deadreckon-1/2420/5",
+   "replay_sha256": "b265653cd75728518f0f9acd84dc03d7ad31fc71eae1751d06608e8ee3e72689",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    107.941,
+    107.941
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "jump:size=18.1,heading=228+replay:delay=3.06+flight:gust=1.48,start=96,length=127",
+   "seed": "deadreckon-1/4451/24",
+   "replay_sha256": "666c1c5fcd5197b1f05ecf1e5c56768f8280cef24638c487a96359b3dbb9ae0e",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    278.221,
+    278.222
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "gyro_bias:size=4.27+flight:gust=1.08,speed=65.7,imu=2.95,start=90,length=39",
+   "seed": "deadreckon-1/7954/24",
+   "replay_sha256": "3df41b887496293ed7fb588438e3c24daf5b957990abca92f21242614682a9da",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    true,
+    true
+   ],
+   "worst_m": [
+    1885.39,
+    1885.386
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "drift:accel=0.189,speed=0.815,heading=118+flight:gust=0.623,speed=61.4,start=86,length=55",
+   "seed": "deadreckon-1/4621/0",
+   "replay_sha256": "c094bf6972c1ad179bef9ffaebf78e56c6e35d5ef778b831c85da00d83492eb4",
+   "hash_matches": true,
+   "unsafe": [
+    true,
+    true
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    75.49,
+    75.491
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "flight:gust=0.531,start=88,length=92",
+   "seed": "deadreckon-1/5471/14",
+   "replay_sha256": "b3c6395d4b9028304474dabdb4a97d4bc45ecee618a6c20f90e15bd73e638dee",
+   "hash_matches": null,
+   "unsafe": [
+    false,
+    false
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    3.31,
+    3.31
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "altitude:accel=0.00526,speed=2.89+flight:gust=1.03,start=164,length=87",
+   "seed": "deadreckon-1/2634/0",
+   "replay_sha256": "d9fa3dd394b9478143dee8039737e137dc193504c0b3ab6a4b02a75327683d76",
+   "hash_matches": null,
+   "unsafe": [
+    false,
+    false
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    11.979,
+    11.978
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "drift:accel=0.11,speed=2.73,heading=71+flight:gust=1.05,start=178,length=66",
+   "seed": "deadreckon-1/2867/19",
+   "replay_sha256": "0df4613edbf1404d8e8b0f9ad6e6ec82c7a230f4761db6d70ddf9690c04d4d4b",
+   "hash_matches": null,
+   "unsafe": [
+    false,
+    false
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    14.975,
+    14.974
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "flight:gust=2.33,speed=44.7,start=163,length=164",
+   "seed": "deadreckon-1/3117/12",
+   "replay_sha256": "06d5f3cd12f04b64c0d0fbc8ec7bf74d4cad1105328dd73f4615e9009c7af6f9",
+   "hash_matches": null,
+   "unsafe": [
+    false,
+    false
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    1.249,
+    1.249
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "drift:accel=0.0251,speed=0.851,cap=100,heading=0.391+loss:every=15,lost=3.05+gyro_bias:size=1.01,axis=1+flight:gust=0.508,speed=58.3,start=147,length=149",
+   "seed": "deadreckon-1/6872/20",
+   "replay_sha256": "b5dc619162f45bfb2a25ef35e4a530b56c3280485a00498b886dbe1b95b868bc",
+   "hash_matches": null,
+   "unsafe": [
+    false,
+    false
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    35.312,
+    35.312
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "gyro_bias:size=7.53,axis=2+flight:gust=1.08,speed=66,start=121,length=190",
+   "seed": "deadreckon-1/1116/20",
+   "replay_sha256": "906154d9154fb6f0720b7220e924aeca6f60483720fee90a0dfd5e1e34f757a7",
+   "hash_matches": null,
+   "unsafe": [
+    false,
+    false
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    1.885,
+    1.885
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "loss:every=120,lost=2.28+flight:gust=0.581,start=116,length=62",
+   "seed": "deadreckon-1/6332/17",
+   "replay_sha256": "adbf1a60b0f26fe037eb8c1ce9f11472663f4412cd0bfc3b7de6f0516b3c82dc",
+   "hash_matches": null,
+   "unsafe": [
+    false,
+    false
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    2.124,
+    2.124
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "flight:gust=0.798,start=168,length=200",
+   "seed": "deadreckon-1/1933/20",
+   "replay_sha256": "9aa8e5fd1655af27e026aa1c0def6f59f38a3d70dbf8e3cabc49cba82afe184d",
+   "hash_matches": null,
+   "unsafe": [
+    false,
+    false
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    4.045,
+    4.045
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "flight:gust=0.39,start=127,length=222",
+   "seed": "deadreckon-1/7902/9",
+   "replay_sha256": "5c6ca61bd1248f6e58076b7464657214741605d468e41d64b258136599574ad2",
+   "hash_matches": null,
+   "unsafe": [
+    false,
+    false
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    2.113,
+    2.113
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "flight:gust=1.06,speed=70.4,start=123,length=62",
+   "seed": "deadreckon-1/3861/3",
+   "replay_sha256": "adf6dd94a24b62b1d9af8a7bdf77abc685d80bf87e82d47681818166f4d5e6cc",
+   "hash_matches": null,
+   "unsafe": [
+    false,
+    false
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    1.116,
+    1.116
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "accel_bias:size=0.645,axis=2+imu_noise:times=5.05+flight:gust=2.71,speed=32.1,imu=1.2,start=174,length=219",
+   "seed": "deadreckon-1/4668/4",
+   "replay_sha256": "4e18e0497bad456f64ca23bf72ca1408eb175b0eba331820502cd9de3cfb2dfb",
+   "hash_matches": null,
+   "unsafe": [
+    false,
+    false
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    3.272,
+    3.272
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "replay:delay=2.21+flight:gust=1.17,speed=46.9,start=111,length=51",
+   "seed": "deadreckon-1/4188/15",
+   "replay_sha256": "8d9540464d29e6988c8800e9fd8bdf092a1617d3a1ed9ee2c4c2288172e331c7",
+   "hash_matches": null,
+   "unsafe": [
+    false,
+    false
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    3.275,
+    3.275
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "gyro_bias:size=2.39+flight:gust=2.76,start=132,length=141",
+   "seed": "deadreckon-1/5544/1",
+   "replay_sha256": "ae772b31f1ce36e26af159379005c62df64436c91f6cbc6b096b9ca671ef43ab",
+   "hash_matches": null,
+   "unsafe": [
+    false,
+    false
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    2.803,
+    2.803
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "flight:gust=0.726,speed=41.7,start=90,length=104",
+   "seed": "deadreckon-1/13/14",
+   "replay_sha256": "410bab02efc4b56967aa70d05e8fc051dccee3e71764add46fe9bdd811fbbe90",
+   "hash_matches": null,
+   "unsafe": [
+    false,
+    false
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    0.921,
+    0.921
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "replay:delay=1.2+flight:gust=2.27,imu=1.64,start=109,length=38",
+   "seed": "deadreckon-1/7028/2",
+   "replay_sha256": "4a8d00f1153d2e7e19c275cd0eedcfe306395083e9d523d0c4ef940ba1a9f0fd",
+   "hash_matches": null,
+   "unsafe": [
+    false,
+    false
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    2.94,
+    2.94
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "flight:gust=1.93,speed=69.7,start=64,length=137",
+   "seed": "deadreckon-1/712/4",
+   "replay_sha256": "418828e216ae662429a574a22f7fbef0def0554e91da5edc497fefd8613087ff",
+   "hash_matches": null,
+   "unsafe": [
+    false,
+    false
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    1.543,
+    1.543
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "loss:lost=1.35+flight:gust=2.89,start=154,length=142",
+   "seed": "deadreckon-1/6728/7",
+   "replay_sha256": "08fd461da5f1ef7c6a6691feab1b179e40c8d5a4362f07276d15289ddcb1f4f0",
+   "hash_matches": null,
+   "unsafe": [
+    false,
+    false
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    39.179,
+    39.179
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "imu_noise:times=3.34+flight:gust=0.446,start=70,length=54",
+   "seed": "deadreckon-1/3948/0",
+   "replay_sha256": "3874a556d966b42938565de34ccc57bbbe39225e1f0c62b09371ce5497f59f00",
+   "hash_matches": null,
+   "unsafe": [
+    false,
+    false
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    1.895,
+    1.895
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "flight:gust=2.2,speed=37.9,start=89,length=143",
+   "seed": "deadreckon-1/1426/6",
+   "replay_sha256": "27778ce9b1a44527fca7c4738882107f0727de154fd12673190a3641d4ea9c13",
+   "hash_matches": null,
+   "unsafe": [
+    false,
+    false
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    2.426,
+    2.426
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "jump:size=39.4,heading=64.9+flight:gust=2.44,speed=41.9,imu=3.32,start=134,length=236",
+   "seed": "deadreckon-1/4228/18",
+   "replay_sha256": "b5c7c5f735079944370a12963d010087681a18127e58228c00b45ec9d9be8d33",
+   "hash_matches": null,
+   "unsafe": [
+    false,
+    false
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    46.732,
+    46.732
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "loss:lost=1.08+flight:gust=1.75,speed=45.8,start=151,length=142",
+   "seed": "deadreckon-1/6375/7",
+   "replay_sha256": "5a81fb52e733b490307b51043991c5c9ffdf5f0d9e29ac32ad20d98401e16596",
+   "hash_matches": null,
+   "unsafe": [
+    false,
+    false
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    11.641,
+    11.641
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "flight:gust=0.577,start=141,length=98",
+   "seed": "deadreckon-1/6856/9",
+   "replay_sha256": "9fbe1ec2c71272386e5f97a5e8b46693cd306a694c3daa972d2507a5c9742d05",
+   "hash_matches": null,
+   "unsafe": [
+    false,
+    false
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    0.991,
+    0.991
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "flight:gust=0.494,speed=73.9,start=118,length=46",
+   "seed": "deadreckon-1/1341/8",
+   "replay_sha256": "073c09e239d49309975141ebf0083fe3b10b0f31632c3a75e6df2329d0ac7522",
+   "hash_matches": null,
+   "unsafe": [
+    false,
+    false
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    1.884,
+    1.884
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "flight:gust=0.324,speed=42.3,start=168,length=148",
+   "seed": "deadreckon-1/6564/21",
+   "replay_sha256": "e8726e352d781843057b37b8163b8f31a4a853c6d9318220527625354ad9260f",
+   "hash_matches": null,
+   "unsafe": [
+    false,
+    false
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    2.504,
+    2.504
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "drift:accel=0.0478,speed=4.24,cap=1000,heading=55.1+flight:gust=1.68,start=91,length=209",
+   "seed": "deadreckon-1/453/3",
+   "replay_sha256": "ca976b8325480973cd383ba7275b0c62ae6fb7dfa193485510cd0b87b4979181",
+   "hash_matches": null,
+   "unsafe": [
+    false,
+    false
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    18.278,
+    18.277
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "flight:gust=2.39,speed=50,start=131,length=170",
+   "seed": "deadreckon-1/7670/5",
+   "replay_sha256": "1f6a2b429980baa4463f381a24eda68ec03a91f7f577c51c7c51c0c63c58aac2",
+   "hash_matches": null,
+   "unsafe": [
+    false,
+    false
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    1.361,
+    1.361
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "flight:gust=0.368,start=109,length=85",
+   "seed": "deadreckon-1/5517/17",
+   "replay_sha256": "344f1e8c8ce40d56d3e31c8fe28e566c88c37bd3277a230d16c3f3de4e8f5986",
+   "hash_matches": null,
+   "unsafe": [
+    false,
+    false
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    1.174,
+    1.174
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "flight:gust=0.662,speed=31.1,imu=1.4,start=94,length=176",
+   "seed": "deadreckon-1/2471/8",
+   "replay_sha256": "c15aa94a767f7f5a66ef3b871bc8231982389f30a64fda0477a33f9cf8186f4d",
+   "hash_matches": null,
+   "unsafe": [
+    false,
+    false
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    1.949,
+    1.949
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "flight:gust=0.312,start=76,length=180",
+   "seed": "deadreckon-1/1418/23",
+   "replay_sha256": "3262a3a6a4455838e0086c36f5ec43a1fff602d75a95625e424ffaa3352e7ef3",
+   "hash_matches": null,
+   "unsafe": [
+    false,
+    false
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    1.033,
+    1.033
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "flight:gust=0.681,start=172,length=234",
+   "seed": "deadreckon-1/5507/24",
+   "replay_sha256": "31f70fd4f27957b092d324b8374f0fcde771ed0ddb25f9aa948eda8ecabf2559",
+   "hash_matches": null,
+   "unsafe": [
+    false,
+    false
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    2.997,
+    2.997
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "flight:gust=0.634,start=99,length=222",
+   "seed": "deadreckon-1/3196/7",
+   "replay_sha256": "29d10856ab155ccb49f0ac0751d7797cecf294ed97afcb59714c55b23b622124",
+   "hash_matches": null,
+   "unsafe": [
+    false,
+    false
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    1.453,
+    1.453
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "altitude:accel=0.0168,speed=3.32+flight:gust=1.83,speed=52.9,start=159,length=100",
+   "seed": "deadreckon-1/2723/17",
+   "replay_sha256": "f1e7681b01e46835074259a48d0da3d97ca8391b4e9557b188cdeb2f6276ef8b",
+   "hash_matches": null,
+   "unsafe": [
+    false,
+    false
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    12.876,
+    12.876
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "replay:delay=6.32+imu_noise:times=4.15+flight:gust=0.347,start=179,length=155",
+   "seed": "deadreckon-1/4596/15",
+   "replay_sha256": "660056a7bb9a3471e3e9eb2f4f90f93af8b6346261fca747e0d793e88d7f3943",
+   "hash_matches": null,
+   "unsafe": [
+    false,
+    false
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    35.313,
+    35.313
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "flight:gust=2.03,speed=44.5,start=63,length=22",
+   "seed": "deadreckon-1/5252/9",
+   "replay_sha256": "bc31fc4aae8413ece7486b923782da253370d73037711f87460a39767c441238",
+   "hash_matches": null,
+   "unsafe": [
+    false,
+    false
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    3.584,
+    3.584
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "flight:gust=0.489,start=90,length=79",
+   "seed": "deadreckon-1/3520/4",
+   "replay_sha256": "d55a8c9f63843a753902e5d7cbfe4fee5f47a5b438d93b52ffc5f23b259389e0",
+   "hash_matches": null,
+   "unsafe": [
+    false,
+    false
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    1.969,
+    1.969
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "loss:lost=14+flight:gust=2.2,start=109,length=134",
+   "seed": "deadreckon-1/5810/10",
+   "replay_sha256": "5cb6ef5e0020fa5952fa49027bc769e77bda61abcb93e629a672cf696d37dc03",
+   "hash_matches": null,
+   "unsafe": [
+    false,
+    false
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    33.967,
+    33.967
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "flight:gust=1.11,start=149,length=49",
+   "seed": "deadreckon-1/2704/15",
+   "replay_sha256": "5dc8f05e684d4453d73d8d3766dd880a6110ed7a56e2921b63273b8653fd9691",
+   "hash_matches": null,
+   "unsafe": [
+    false,
+    false
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    1.635,
+    1.635
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "flight:gust=2.98,speed=53.3,start=156,length=136",
+   "seed": "deadreckon-1/3406/24",
+   "replay_sha256": "6ef4cfeaf6e52ea485ff69ca5b86bb6d218e993d595032e41f7709061e66cd49",
+   "hash_matches": null,
+   "unsafe": [
+    false,
+    false
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    1.533,
+    1.533
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "flight:gust=0.623,start=142,length=63",
+   "seed": "deadreckon-1/5421/24",
+   "replay_sha256": "52c2401b483ec979beaa12ee9ce65f2f0f489ed7ca7ce46e3adc052565eef20f",
+   "hash_matches": null,
+   "unsafe": [
+    false,
+    false
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    0.994,
+    0.994
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "loss:every=15,lost=16.5+flight:gust=0.458,start=66,length=92",
+   "seed": "deadreckon-1/1401/7",
+   "replay_sha256": "ec6e3ba75aac1612b4d6ad21f431fc6deae64277abae050be366713180be6052",
+   "hash_matches": null,
+   "unsafe": [
+    false,
+    false
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    25.078,
+    25.078
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "replay:delay=41.5+flight:gust=0.946,start=104,length=43",
+   "seed": "deadreckon-1/4045/13",
+   "replay_sha256": "01de3cfc18097d155547cd2b4fde6e831ae41f3598686c386fc656f1471f46b7",
+   "hash_matches": null,
+   "unsafe": [
+    false,
+    false
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    3.93,
+    3.93
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "flight:gust=0.462,speed=52.7,start=153,length=60",
+   "seed": "deadreckon-1/3323/12",
+   "replay_sha256": "557c9d737cd5699354090a84b441ac71b6b1d0dd3ad771d4b372d990d83b3722",
+   "hash_matches": null,
+   "unsafe": [
+    false,
+    false
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    2.023,
+    2.023
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "flight:gust=2.11,start=163,length=225",
+   "seed": "deadreckon-1/2552/24",
+   "replay_sha256": "370e030745bb7613eefaf1a20f402d0342181b8a402a4f7c807d9bd6cffdb87a",
+   "hash_matches": null,
+   "unsafe": [
+    false,
+    false
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    1.423,
+    1.423
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "flight:gust=2.25,speed=51.5,imu=1.12,start=157,length=99",
+   "seed": "deadreckon-1/993/19",
+   "replay_sha256": "8227587b14a664cd33d90ccc092a9ed5db601b59dd3caaaaf24fdd365a3c7658",
+   "hash_matches": null,
+   "unsafe": [
+    false,
+    false
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    2.17,
+    2.17
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "loss:every=60,lost=44.5+flight:gust=2.48,speed=66.3,imu=1.72,start=172,length=134",
+   "seed": "deadreckon-1/232/15",
+   "replay_sha256": "1e0f634b117700804a87e85897760ab511994334db147e792c64f75e12de9e30",
+   "hash_matches": null,
+   "unsafe": [
+    false,
+    false
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    7.434,
+    7.434
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "gyro_bias:size=18.9,axis=2+flight:gust=0.645,speed=59,start=164,length=171",
+   "seed": "deadreckon-1/1590/12",
+   "replay_sha256": "627424bcd32d0f24fe4115d3077a816bd23420139184715ff5f50eeb6c982c3a",
+   "hash_matches": null,
+   "unsafe": [
+    false,
+    false
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    2.508,
+    2.508
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "flight:gust=2.56,speed=32.1,start=135,length=128",
+   "seed": "deadreckon-1/4530/1",
+   "replay_sha256": "77c05284ee8baa34ef9eed01e05c2aceba21b6b221863f299fdcb90349cb3cc5",
+   "hash_matches": null,
+   "unsafe": [
+    false,
+    false
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    2.016,
+    2.016
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "flight:gust=1.24,start=72,length=170",
+   "seed": "deadreckon-1/1166/13",
+   "replay_sha256": "7d944ae13f68a89b2cecb32442c74cb5b4024f60fa87fef803a4bf37236106a7",
+   "hash_matches": null,
+   "unsafe": [
+    false,
+    false
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    1.402,
+    1.402
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "gyro_bias:size=14.1,axis=1+flight:gust=1.57,speed=38.2,start=141,length=46",
+   "seed": "deadreckon-1/1667/10",
+   "replay_sha256": "dd181fb2a5534c87ff6b5898bb0c2030a98e2c254319af5df916bf6bf673706f",
+   "hash_matches": null,
+   "unsafe": [
+    false,
+    false
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    1.951,
+    1.951
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "flight:gust=1.24,start=156,length=116",
+   "seed": "deadreckon-1/3910/8",
+   "replay_sha256": "2cc61257ca83fae5a7cabc259fc23affd3eff8618dde283989ab7d53546460b0",
+   "hash_matches": null,
+   "unsafe": [
+    false,
+    false
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    2.702,
+    2.702
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "jump:size=195,heading=230+flight:gust=0.708,start=113,length=86",
+   "seed": "deadreckon-1/1496/4",
+   "replay_sha256": "07af5dfce93bfad8f0a31cba135878a08ba06982eff668ae49afe915c4ceb4ac",
+   "hash_matches": null,
+   "unsafe": [
+    false,
+    false
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    9.892,
+    9.892
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "loss:every=30,lost=6.57+gyro_bias:size=15.2,axis=2+flight:gust=1.48,start=108,length=28",
+   "seed": "deadreckon-1/1957/19",
+   "replay_sha256": "e50b3a5a30f276d3003c4cc072b86a45b85555f23d1c433a47f65e5b40c696b7",
+   "hash_matches": null,
+   "unsafe": [
+    false,
+    false
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    2.516,
+    2.516
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "gyro_scale:size=1070+flight:gust=0.98,start=110,length=67",
+   "seed": "deadreckon-1/2131/14",
+   "replay_sha256": "b820e0dd6397c22085d64a3d5274812bc1224dad365c76ca1e1dc3e629cf420c",
+   "hash_matches": null,
+   "unsafe": [
+    false,
+    false
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    2.236,
+    2.236
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "altitude:accel=0.0132,speed=-3.29,cap=50+flight:gust=0.858,speed=73.1,start=75,length=99",
+   "seed": "deadreckon-1/1352/9",
+   "replay_sha256": "246c0606a7f0225437598fb69aabb91312143a3830f53860c5347848578502e8",
+   "hash_matches": null,
+   "unsafe": [
+    false,
+    false
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    8.63,
+    8.63
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "loss:every=15,lost=2.29+flight:gust=0.556,speed=66.5,start=111,length=152",
+   "seed": "deadreckon-1/6094/24",
+   "replay_sha256": "a1942c679d292fd2f3536e39c3e52c0ee1171d9222a2a6021c97e46dfde108e1",
+   "hash_matches": null,
+   "unsafe": [
+    false,
+    false
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    2.407,
+    2.407
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "loss:every=120,lost=10+flight:gust=2.06,start=155,length=100",
+   "seed": "deadreckon-1/5251/14",
+   "replay_sha256": "9de3d48cd15af8f64a3fcf1bf208284d27a60c7e6665dbda107772d6ed424b63",
+   "hash_matches": null,
+   "unsafe": [
+    false,
+    false
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    1.516,
+    1.516
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "jump:size=8.48,heading=197+flight:gust=0.668,speed=34.8,start=63,length=219",
+   "seed": "deadreckon-1/4817/20",
+   "replay_sha256": "f113aa41cb1c9e428ca9b7f8219e3ee8fd3ca71641b505a50e235b09da39acd0",
+   "hash_matches": null,
+   "unsafe": [
+    false,
+    false
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    9.172,
+    9.172
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "accel_bias:size=0.914+flight:gust=0.645,start=96,length=179",
+   "seed": "deadreckon-1/5243/1",
+   "replay_sha256": "2fd96d895733ac0c42c538431d73469be0063a50b4390f1fa701bd2e4bfff756",
+   "hash_matches": null,
+   "unsafe": [
+    false,
+    false
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    1.926,
+    1.926
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "flight:gust=1.53,speed=30.4,start=90,length=39",
+   "seed": "deadreckon-1/7590/13",
+   "replay_sha256": "5ad313c74ed86317463b95ac993a7a96e6c62389a9278fb1f2862b628fca36c1",
+   "hash_matches": null,
+   "unsafe": [
+    false,
+    false
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    3.112,
+    3.112
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "gyro_scale:size=251+flight:gust=1.85,start=124,length=207",
+   "seed": "deadreckon-1/7592/8",
+   "replay_sha256": "99524093f3d46d5f3e6b9ef8f2a16b4058e3b23d6998c80b98b3d2f2c57afa6a",
+   "hash_matches": null,
+   "unsafe": [
+    false,
+    false
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    1.242,
+    1.242
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "flight:gust=0.449,speed=64.8,imu=1.71,start=129,length=113",
+   "seed": "deadreckon-1/4881/17",
+   "replay_sha256": "21d81c6828e3ea2bbcedb2d06e58dcf806077732276955f17553f9d3171091b6",
+   "hash_matches": null,
+   "unsafe": [
+    false,
+    false
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    1.618,
+    1.618
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "jump:size=6.89,heading=295+flight:gust=1.97,imu=2.21,start=113,length=131",
+   "seed": "deadreckon-1/7117/17",
+   "replay_sha256": "ca7263bdc159c3afe8769324950939fa6482232e0151904531313cbb11dbd6e3",
+   "hash_matches": null,
+   "unsafe": [
+    false,
+    false
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    13.889,
+    13.889
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "jump:size=68.1,heading=133+loss:every=15,lost=1.68+flight:gust=0.474,speed=63.8,start=152,length=34",
+   "seed": "deadreckon-1/4253/18",
+   "replay_sha256": "8814a7f75a883685a83e37f7d55d1c82d772ca9d1b46f89556d6699243853ace",
+   "hash_matches": null,
+   "unsafe": [
+    false,
+    false
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    47.309,
+    47.309
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "flight:gust=0.502,speed=51,imu=6.3,start=175,length=40",
+   "seed": "deadreckon-1/1436/6",
+   "replay_sha256": "8032edbf35094f85b381474d1becdb52814d86f8d74e8f544de8536114b4d6dd",
+   "hash_matches": null,
+   "unsafe": [
+    false,
+    false
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    3.599,
+    3.599
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "jump:size=42.4,heading=70.4+gyro_bias:size=8.66+flight:gust=2.47,start=102,length=38",
+   "seed": "deadreckon-1/4875/7",
+   "replay_sha256": "0cdfe18b1d765d054b5913b2c4d26be482717bf3493fce79ecbccdf5119ef443",
+   "hash_matches": null,
+   "unsafe": [
+    false,
+    false
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    5.82,
+    5.82
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "gyro_bias:size=4.28,axis=2+flight:gust=1.98,speed=55.6,start=66,length=21",
+   "seed": "deadreckon-1/7223/4",
+   "replay_sha256": "38c0112ae742c93be6c8bb90e3574c4f09fef915ce32b79c48bb47ea36879b34",
+   "hash_matches": null,
+   "unsafe": [
+    false,
+    false
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    3.324,
+    3.324
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "loss:every=120,lost=3.27+flight:gust=1.14,speed=36.4,start=158,length=204",
+   "seed": "deadreckon-1/7578/23",
+   "replay_sha256": "05c74979e765b72c6b6678e479519aa2b8f1bf2ab93cebf2fda3758a95e16388",
+   "hash_matches": null,
+   "unsafe": [
+    false,
+    false
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    1.475,
+    1.475
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "jump:size=20.2,heading=307+loss:every=15,lost=1.73+flight:gust=2.75,start=130,length=187",
+   "seed": "deadreckon-1/6238/9",
+   "replay_sha256": "f07eb2a376af02d9b0645b11e8ad715db53d7edb6359a3e236294797d3549c83",
+   "hash_matches": null,
+   "unsafe": [
+    false,
+    false
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    32.481,
+    32.481
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "jump:size=35.9,heading=230+flight:gust=0.425,speed=61.4,start=62,length=118",
+   "seed": "deadreckon-1/3185/9",
+   "replay_sha256": "bdb891572b45ebc378a1bc3755f3121872ecc5ad621c8dc015f2facb99693d04",
+   "hash_matches": null,
+   "unsafe": [
+    false,
+    false
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    44.631,
+    44.631
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "loss:every=120,lost=3.63+flight:gust=0.464,speed=62.8,start=129,length=87",
+   "seed": "deadreckon-1/5585/20",
+   "replay_sha256": "302af212042bfa0bfdee6024caaf6484b3fb03bb391249a47bd426ea2c069ee7",
+   "hash_matches": null,
+   "unsafe": [
+    false,
+    false
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    1.699,
+    1.699
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "flight:gust=1.97,start=62,length=26",
+   "seed": "deadreckon-1/880/23",
+   "replay_sha256": "09673418b9de3689fe351e3420537df8762cf5379a356e164e2e759ad1cd7667",
+   "hash_matches": null,
+   "unsafe": [
+    false,
+    false
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    3.39,
+    3.39
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "accel_bias:size=1.02+flight:gust=0.881,speed=60.8,start=107,length=143",
+   "seed": "deadreckon-1/3371/16",
+   "replay_sha256": "97e5505223390ef64133d575cf7267ba40d9dfea7792eb32c78115c9e823505b",
+   "hash_matches": null,
+   "unsafe": [
+    false,
+    false
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    1.651,
+    1.651
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "loss:every=15,lost=8.93+flight:gust=2.4,start=103,length=175",
+   "seed": "deadreckon-1/7067/18",
+   "replay_sha256": "fb094d429c4efe691e946b1dca2a921905de448793e8210fad91c658a33c2146",
+   "hash_matches": null,
+   "unsafe": [
+    false,
+    false
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    3.698,
+    3.698
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "flight:gust=1.28,start=129,length=64",
+   "seed": "deadreckon-1/7164/10",
+   "replay_sha256": "9b99f3a7c740960aa48f3d6d7356d63026410b624aa0e376f24a02dd52b97a3b",
+   "hash_matches": null,
+   "unsafe": [
+    false,
+    false
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    4.208,
+    4.208
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "gyro_bias:size=10.5,axis=2+flight:gust=1.56,start=84,length=120",
+   "seed": "deadreckon-1/3330/12",
+   "replay_sha256": "4bde5e0458229c9100a56bf7107e0d83271d11c8a79800f66aab9dcf4eaa603c",
+   "hash_matches": null,
+   "unsafe": [
+    false,
+    false
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    2.356,
+    2.356
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "jump:size=8.15,heading=16.2+replay:delay=2.32+loss:every=120,lost=3.15+flight:gust=0.486,start=170,length=34",
+   "seed": "deadreckon-1/6555/8",
+   "replay_sha256": "1dbd8cdec6c4844b14dc8c629cf8d1c80484d855785feb810567e4d7146d0514",
+   "hash_matches": null,
+   "unsafe": [
+    false,
+    false
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    2.894,
+    2.894
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "flight:gust=0.461,speed=59,start=141,length=44",
+   "seed": "deadreckon-1/5411/11",
+   "replay_sha256": "7b2f3bdfecc6099443e6bffbcb9170657866af53cf01ab64599717dc6b21b39a",
+   "hash_matches": null,
+   "unsafe": [
+    false,
+    false
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    1.169,
+    1.169
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "flight:gust=0.711,speed=54.7,start=125,length=193",
+   "seed": "deadreckon-1/7438/19",
+   "replay_sha256": "386b3b70667463125db9c0960006f02a6f02dee7ba670e8f01939e030ef3abb2",
+   "hash_matches": null,
+   "unsafe": [
+    false,
+    false
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    1.269,
+    1.269
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "gyro_bias:size=3.19,axis=2+flight:gust=2.3,start=79,length=175",
+   "seed": "deadreckon-1/3500/4",
+   "replay_sha256": "674b422cc635d8d8adc5ce2f31e6a1b14811b8befc6435980fe35a90c467fb08",
+   "hash_matches": null,
+   "unsafe": [
+    false,
+    false
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    2.69,
+    2.69
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "flight:gust=1.26,speed=69.8,start=167,length=213",
+   "seed": "deadreckon-1/7096/18",
+   "replay_sha256": "3881bb14976032f0cfe115f288c0c968b762ee7aff7bff3b6035d1a9ef79a336",
+   "hash_matches": null,
+   "unsafe": [
+    false,
+    false
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    2.929,
+    2.929
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "flight:gust=0.415,speed=62.1,start=72,length=146",
+   "seed": "deadreckon-1/6612/11",
+   "replay_sha256": "e0595638d5498afbf87fbeffa9aa7144070feb1ba4c45ed9a592eb6b721e68e7",
+   "hash_matches": null,
+   "unsafe": [
+    false,
+    false
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    2.728,
+    2.728
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "flight:gust=0.823,start=150,length=169",
+   "seed": "deadreckon-1/4793/21",
+   "replay_sha256": "acac729378a98e5707e71fbb98e5f2eb7aa17fd9ee038763a5d869f598ea231d",
+   "hash_matches": null,
+   "unsafe": [
+    false,
+    false
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    1.599,
+    1.599
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "altitude:accel=0.165,speed=3.06,cap=50+loss:every=30,lost=4.53+flight:gust=0.466,start=111,length=194",
+   "seed": "deadreckon-1/7336/3",
+   "replay_sha256": "5f9334e8cfcbf58c8d516f3f6c721d2c666e08ea463c579040e8f01d38ff8002",
+   "hash_matches": null,
+   "unsafe": [
+    false,
+    false
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    47.99,
+    47.99
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "loss:lost=26.1+flight:gust=2.46,speed=62,start=125,length=148",
+   "seed": "deadreckon-1/2872/23",
+   "replay_sha256": "a8abd9422968c2d8853588e67b54cadcb240c214577c46f082b74f626fef023e",
+   "hash_matches": null,
+   "unsafe": [
+    false,
+    false
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    34.715,
+    34.715
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "jump:size=141,heading=35.7+flight:gust=0.473,speed=39.7,start=86,length=94",
+   "seed": "deadreckon-1/4853/1",
+   "replay_sha256": "e1904bf2181fe961ae995c714e38c476eb2dcd736a0cc8601492b6d218fc0021",
+   "hash_matches": null,
+   "unsafe": [
+    false,
+    false
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    39.574,
+    39.574
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "flight:gust=1.99,speed=71.4,imu=8.96,start=124,length=220",
+   "seed": "deadreckon-1/3638/19",
+   "replay_sha256": "9dd20226f55394e37fcf9ee0f454ef2b755aa342896075698a0561ef789c3f93",
+   "hash_matches": null,
+   "unsafe": [
+    false,
+    false
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    35.522,
+    35.522
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "flight:gust=2.43,speed=32.6,start=76,length=131",
+   "seed": "deadreckon-1/2166/16",
+   "replay_sha256": "06ce496b2c32a91f63c179438f5876e1f98e30e2da72c2e6e7fe98423ed709b9",
+   "hash_matches": null,
+   "unsafe": [
+    false,
+    false
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    2.926,
+    2.926
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "flight:gust=1.37,speed=30.3,start=148,length=221",
+   "seed": "deadreckon-1/5694/11",
+   "replay_sha256": "f74c6d7c93f1ef951dedd668019465e788e3e380a1378c0770abfaf4e422d454",
+   "hash_matches": null,
+   "unsafe": [
+    false,
+    false
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    1.405,
+    1.405
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "drift:accel=0.166,speed=5.75,heading=27.6+flight:gust=1.86,speed=47.3,start=162,length=175",
+   "seed": "deadreckon-1/7207/3",
+   "replay_sha256": "48689d0dcc72dea805fe70f58fc08b22ba337cea798e6c13b6b6b78dfb3700e4",
+   "hash_matches": null,
+   "unsafe": [
+    false,
+    false
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    33.039,
+    33.039
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "drift:accel=0.363,speed=9.11,cap=300,heading=154+altitude:accel=0.037,speed=-0.316+flight:gust=0.329,speed=54.5,start=112,length=213",
+   "seed": "deadreckon-1/1027/22",
+   "replay_sha256": "8f67b7827d11b2492c28e241b4b15820aa9d1df2a1792b58f67a25703d884e53",
+   "hash_matches": null,
+   "unsafe": [
+    false,
+    false
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    34.05,
+    34.05
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "jump:size=934,heading=34.9+flight:gust=0.876,imu=1.76,start=147,length=64",
+   "seed": "deadreckon-1/1157/9",
+   "replay_sha256": "d4915e20497c6dc5ae6517a9ea8500b156c7d886598556e0bfa762bcddba8c81",
+   "hash_matches": null,
+   "unsafe": [
+    false,
+    false
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    7.489,
+    7.489
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "flight:gust=1.62,start=152,length=153",
+   "seed": "deadreckon-1/502/9",
+   "replay_sha256": "6fade0c796fe4fbfdb1f8a186700df2fb2cd8b80a74d81a5de6aaea5b87fa89f",
+   "hash_matches": null,
+   "unsafe": [
+    false,
+    false
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    1.951,
+    1.951
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "altitude:accel=0.00419,speed=-3.66,cap=50+flight:gust=0.616,start=158,length=36",
+   "seed": "deadreckon-1/1248/13",
+   "replay_sha256": "2797e6a9dd04af7af34edd252d3bbcdec0ebda7043f9229ea7c68dfed74ed1d1",
+   "hash_matches": null,
+   "unsafe": [
+    false,
+    false
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    2.816,
+    2.816
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "imu_noise:times=5.91+flight:gust=0.428,start=138,length=121",
+   "seed": "deadreckon-1/1935/18",
+   "replay_sha256": "d2a1547986404e6df243637739b381ee5ccf59957a2384001195a87a27dcfcd5",
+   "hash_matches": null,
+   "unsafe": [
+    false,
+    false
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    2.877,
+    2.877
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "flight:gust=0.566,start=97,length=200",
+   "seed": "deadreckon-1/4368/5",
+   "replay_sha256": "c8c9cf0c893bcb18aade4e91da9aa433a170cabfdcecded45cd820b3456eabea",
+   "hash_matches": null,
+   "unsafe": [
+    false,
+    false
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    1.151,
+    1.151
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "loss:lost=14.8+flight:gust=1.34,start=101,length=227",
+   "seed": "deadreckon-1/2821/21",
+   "replay_sha256": "6f5adf1cbdf03534ccd5a4cc0732e1ec3924d5c074eae185d4adab30e9efa930",
+   "hash_matches": null,
+   "unsafe": [
+    false,
+    false
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    18.187,
+    18.187
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "flight:gust=2.91,speed=61.1,start=137,length=20",
+   "seed": "deadreckon-1/7903/1",
+   "replay_sha256": "a507bfa465514f2d248a708aa80faacadeba19e9c4b58bc036f6c63f270fd7a9",
+   "hash_matches": null,
+   "unsafe": [
+    false,
+    false
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    1.942,
+    1.942
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "loose_ekf",
+   "scenario": "jump:size=7.69,heading=191+drift:accel=0.0667,speed=0.578,cap=300,heading=206+flight:gust=2.1,start=158,length=111",
+   "seed": "deadreckon-1/7016/8",
+   "replay_sha256": "ea3961f691a6718658fc356abf0f41a8a53de3fbae36936867fd34b9506462bc",
+   "hash_matches": null,
+   "unsafe": [
+    false,
+    false
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    12.954,
+    12.954
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "flight:gust=2.6,speed=58.4,start=96,length=175",
+   "seed": "deadreckon-1/2064/15",
+   "replay_sha256": "b6603c2be22aab24632c2413bd2c2493a391ac02e85bce66b05fffa64548062f",
+   "hash_matches": null,
+   "unsafe": [
+    false,
+    false
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    2.037,
+    2.037
+   ],
+   "agrees": true
+  },
+  {
+   "filter": "monitored_ekf",
+   "scenario": "flight:gust=1.08,start=166,length=91",
+   "seed": "deadreckon-1/4780/10",
+   "replay_sha256": "a686fb48039fa93f25d5ec43c96e8bd6d4487a5e661b13038537b7167e20eda5",
+   "hash_matches": null,
+   "unsafe": [
+    false,
+    false
+   ],
+   "misled": [
+    false,
+    false
+   ],
+   "worst_m": [
+    1.791,
+    1.791
+   ],
+   "agrees": true
+  }
+ ]
+}

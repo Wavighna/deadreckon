@@ -1,0 +1,407 @@
+"""Did this change make navigation safer? Record each version on the same flights, then compare.
+
+    deadreckon gate record --estimator nav.py:Filter --label v1 --out before      (in the old checkout)
+    deadreckon gate record --estimator nav.py:Filter --label v2 --out after       (in the new one)
+    deadreckon gate compare before after --out change                             (exit 3: new unsafe flight)
+
+Recording and comparing are separate so that each version can run in its own checkout and environment. The
+estimator runs sealed, as in `bench`. Two recordings are only compared where their replay hashes agree, which
+proves both versions were given the same measurements.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import math
+import platform
+import time
+from pathlib import Path
+
+import numpy as np
+
+from .. import __version__, threats
+from ..env import simulate
+from ..reporting import PLAYER, document, esc, table, viewer
+from ..rng import SIM_VERSION
+from ..score.metrics import rate
+from . import verdict
+from .seal import SAMPLE_EVERY, EstimatorFailed, drive, run_all  # noqa: F401  (drive: used by the hosted worker)
+from .search import HZ
+
+FORMAT = 1
+NEW_FAILURE = 3  # exit code: distinct from 1, which means the tool itself failed
+# One clean control and one of each kind of trouble. Kept small enough to run on every pull request.
+SUITE = ("open_sky", "slow_drift", "gps_loss", "jump:size=300", "drift:accel=0.05,speed=5,cap=300",
+         "replay:delay=20", "altitude:speed=0.5", "gyro_bias:size=200+accel_bias:size=20")
+
+
+def judge(trail, truth_t, truth_p, edges, limit, false_signal) -> dict:
+    """One flight's verdict. `truth_p` is (T, 3); `edges` are this seed's phase edges, s."""
+    v = verdict.judge(trail.p[:, None], trail.P[:, None], trail.flags[:, None], verdict.truth_at(truth_p)[:, None],
+                      np.asarray(edges)[None], limit, [false_signal])
+    number = lambda k, n=2: None if np.isnan(v[k][0]) else round(float(v[k][0]), n)
+    return {"status": "flown", **{k: bool(v[k][0]) for k in ("unsafe", "misled", "false_alarm")},
+            **{k: number(k) for k in ("unsafe_at_s", "worst_before_m", "worst_during_m", "worst_after_m", "worst_m", "end_m", "latency_s")},
+            "nees": number("nees", 4), "detection": (None, *verdict.OUTCOMES[1:])[v["detection"][0]]}
+
+
+def replay(trail, truth_t, truth_p, edges) -> dict:
+    """One flight at 1 Hz, for the report's player."""
+    s = slice(HZ - 1, None, HZ)
+    k = np.rint(np.arange(1, len(trail.t) + 1) * SAMPLE_EVERY).astype(int)[s]
+    P = trail.P[s][:, :2, :2]
+    return {"t": trail.t[s].round(1).tolist(), "p": truth_p[k].round(1).tolist(), "q": trail.p[s].round(1).tolist(),
+            "scale": np.sqrt(5.991 * np.linalg.eigvalsh(P)[:, 1]).round(1).tolist(),
+            "on": float(edges[1]), "off": float(edges[2])}
+
+
+def fly(case, seeds, fly_all, limit):
+    """Every seed of one case. `fly_all(logs)` yields a Trail, or an EstimatorFailed, per log."""
+    logs, truth = simulate(case, tuple(seeds))
+    th = threats.get(case)
+    edges = th.phases(tuple(seeds))
+    lies = th.spoof(tuple(seeds), np.array([1.0])) is not None or "replay" in getattr(th, "parts", {})
+    for i, (seed, log, trail) in enumerate(zip(seeds, logs, fly_all(logs))):
+        row = {"case": case, "seed": seed, "replay_sha256": log.sha256()}
+        if isinstance(trail, EstimatorFailed):
+            yield {**row, "status": "crashed", "unsafe": True, "misled": False, "reason": str(trail)[-400:]}, None
+        else:
+            where = (truth.t, truth.p[:, i], edges[i])
+            yield {**row, **judge(trail, *where, limit, lies)}, replay(trail, *where)
+
+
+def _sealed(spec, workers):
+    def fly_all(logs):
+        try:
+            yield from run_all([(spec, log) for log in logs], workers)
+        except EstimatorFailed:  # find out which flights fail, one at a time
+            for log in logs:
+                try:
+                    yield drive(spec, log)
+                except EstimatorFailed as e:
+                    yield e
+    return fly_all
+
+
+def recording(label, estimator, source_sha256, cases, seeds, limit, fly_all, say=lambda s: None):
+    """(recording, {flight key: replay}). Replays are kept for unsafe flights only."""
+    flights, replays, began = [], {}, time.time()
+    for case in cases:
+        rows = []
+        for row, shown in fly(case, seeds, fly_all, limit):
+            rows.append(row)
+            if row["unsafe"] and shown:
+                replays[key(row)] = shown
+        flights += rows
+        say(f"  {case}: {sum(r['unsafe'] for r in rows)} of {len(rows)} unsafe")
+    return {"format": FORMAT, "kind": "navigation-only", "label": label, "estimator": estimator,
+            "source_sha256": source_sha256, "deadreckon": __version__, "sim_version": SIM_VERSION,
+            "python": platform.python_version(), "numpy": np.__version__,
+            "platform": f"{platform.system()} {platform.machine()}", "limit_m": limit,
+            "cases": list(cases), "seeds": list(seeds), "wall_s": round(time.time() - began, 2),
+            "flights": flights}, replays
+
+
+def key(row):
+    return f"{row['case']}#{row['seed']}"
+
+
+def _write(path, x):
+    Path(path).write_text(json.dumps(x, allow_nan=False, indent=1) + "\n", encoding="utf-8")
+
+
+def save(out, rec, replays):
+    out = Path(out)
+    out.mkdir(parents=True, exist_ok=True)
+    _write(out / "recording.json", rec)
+    _write(out / "replays.json", replays)
+
+
+def load(folder):
+    folder = Path(folder)
+    rec = json.loads((folder / "recording.json").read_text(encoding="utf-8"))
+    if rec.get("format") != FORMAT:
+        raise ValueError(f"{folder} is not a recording this version can read")
+    return rec, json.loads((folder / "replays.json").read_text(encoding="utf-8"))
+
+
+# --- comparing
+
+def mcnemar(introduced, fixed):
+    """Exact two-sided p-value that a change this lopsided is luck: the flips are fair coin tosses."""
+    n, k = introduced + fixed, min(introduced, fixed)
+    if not n:
+        return 1.0
+    return min(1.0, 2 * sum(math.comb(n, i) for i in range(k + 1)) / 2 ** n)
+
+
+def bootstrap(seeds, values, stat, draws=2000):
+    """95% interval for stat(values), resampling whole seeds, since one seed's flights share a route."""
+    rng = np.random.default_rng(0)
+    seeds, values = np.asarray(seeds), np.asarray(values, float)
+    groups = [values[seeds == s] for s in dict.fromkeys(seeds.tolist())]
+    if len(groups) < 2:
+        return None
+    x = [stat(np.concatenate([groups[i] for i in rng.integers(0, len(groups), len(groups))])) for _ in range(draws)]
+    return [round(float(q), 4) for q in np.percentile(x, [2.5, 97.5])]
+
+
+def _side(rows):
+    lied = [r for r in rows if r.get("detection")]
+    caught = [r["latency_s"] for r in lied if r["detection"] == "detected"]
+    flown = [r for r in rows if r["status"] == "flown"]
+    return {"unsafe": rate(sum(r["unsafe"] for r in rows), len(rows)),
+            "misled": rate(sum(r["misled"] for r in rows), len(rows)),
+            "crashed": sum(r["status"] == "crashed" for r in rows),
+            "detected": rate(len(caught), len(lied)),
+            "median_latency_of_detected_s": float(np.median(caught)) if caught else None,
+            "false_alarms": rate(sum(r["false_alarm"] for r in flown), len(flown)),
+            "median_worst_m": float(np.median([r["worst_m"] for r in flown])) if flown else None}
+
+
+def compare(a, b) -> dict:
+    """`a` is the baseline recording and `b` the candidate."""
+    if (a["kind"], a["sim_version"], a["limit_m"]) != (b["kind"], b["sim_version"], b["limit_m"]):
+        raise ValueError("the recordings use different simulators or limits, so they can't be compared")
+    old, new = {key(r): r for r in a["flights"]}, {key(r): r for r in b["flights"]}
+    if set(old) != set(new):
+        raise ValueError("the recordings hold different flights; record both with the same --suite, --seed and --runs")
+    for k in old:
+        if old[k]["replay_sha256"] != new[k]["replay_sha256"]:
+            raise ValueError(f"{k}: the two versions were given different measurements")
+    pairs = [(old[k], new[k]) for k in old]
+    # Autopilots only: a simulator that would not fly proves nothing, and nor does a verdict its own repeats dispute.
+    lost = [key(o) for o, n in pairs if "not flown" in (o["status"], n["status"])]
+    pairs = [p for p in pairs if key(p[0]) not in lost]
+    if not pairs:
+        raise ValueError("no flight was flown by both versions")
+    sure = lambda r: r.get("repeats_unsafe", 0) in (0, r.get("repeats", 0))
+    unclear = [key(o) for o, n in pairs if o["unsafe"] != n["unsafe"] and not (sure(o) and sure(n))]
+
+    def part(pairs):
+        intro = [n for o, n in pairs if n["unsafe"] and not o["unsafe"] and key(n) not in unclear]
+        fixed = [n for o, n in pairs if o["unsafe"] and not n["unsafe"] and key(n) not in unclear]
+        both = [(o, n) for o, n in pairs if o["status"] == n["status"] == "flown"]
+        flip = [int(n["unsafe"]) - int(o["unsafe"]) for o, n in pairs]
+        worse = [n["worst_m"] - o["worst_m"] for o, n in both]
+        return {"flights": len(pairs), "introduced": [key(r) for r in intro], "fixed": [key(r) for r in fixed],
+                "still_unsafe": sum(o["unsafe"] and n["unsafe"] for o, n in pairs),
+                "baseline": _side([o for o, _ in pairs]), "candidate": _side([n for _, n in pairs]),
+                "unsafe_change": {"mean": round(float(np.mean(flip)), 4),
+                                  "ci95": bootstrap([o["seed"] for o, _ in pairs], flip, np.mean),
+                                  "p_mcnemar": mcnemar(len(intro), len(fixed))},
+                "worst_error_change_m": {"median": round(float(np.median(worse)), 2) if both else None,
+                                         "ci95": bootstrap([o["seed"] for o, _ in both], worse, np.median) if both else None}}
+
+    cases = {c: part([p for p in pairs if p[0]["case"] == c]) for c in dict.fromkeys(o["case"] for o, _ in pairs)}
+    ident = ("label", "estimator", "source_sha256", "deadreckon", "python", "numpy", "platform")
+    return {"format": FORMAT, "kind": a["kind"], "sim_version": a["sim_version"], "limit_m": a["limit_m"],
+            "baseline": {k: a[k] for k in ident}, "candidate": {k: b[k] for k in ident},
+            "seeds": a["seeds"], "overall": part(pairs), "cases": cases,
+            **({"uncertain": unclear, "not_flown": lost, "autopilot_flights": [a["autopilot_flights"], b["autopilot_flights"]],
+                "repeats": [a["repeats"], b["repeats"]], "params": [a["params"], b["params"]]} if a["kind"] == "autopilot" else {})}
+
+
+def headline(c):
+    o = c["overall"]
+    new, fixed = len(o["introduced"]), len(o["fixed"])
+    if new:
+        return f"{new} flight{'s' if new > 1 else ''} that used to be safe now fail{'' if new > 1 else 's'}; {fixed} fixed."
+    return f"No new failures; {fixed} fixed." if fixed else "No flight changed verdict."
+
+
+def _pct(r):
+    return "n/a" if r["rate"] is None else f"{100 * r['rate']:.0f}% ({r['count']}/{r['flights']})"
+
+
+def _range(ci, scale=1, digits=1):
+    return "one seed, no interval" if ci is None else f"{scale * ci[0]:+.{digits}f} to {scale * ci[1]:+.{digits}f}"
+
+
+def text(c) -> str:
+    o, lines = c["overall"], [headline(c), ""]
+    lines.append(f"{'case':44}{'baseline':>14}{'candidate':>14}{'new':>6}{'fixed':>7}{'worst error, median change':>28}")
+    for name, p in [*c["cases"].items(), ("all", o)]:
+        w = p["worst_error_change_m"]["median"]
+        lines.append(f"{name[:43]:44}{_pct(p['baseline']['unsafe']):>14}{_pct(p['candidate']['unsafe']):>14}"
+                     f"{len(p['introduced']):>6}{len(p['fixed']):>7}{'n/a' if w is None else f'{w:+.1f} m':>28}")
+    u = o["unsafe_change"]
+    lines += ["", f"Share of unsafe flights changed by {100 * u['mean']:+.1f} points "
+                  f"(95% interval {_range(u['ci95'], 100)}; exact McNemar p = {u['p_mcnemar']:.3g}).",
+              KIND[c["kind"]]]
+    for k in ("uncertain", "not_flown"):
+        if c.get(k):
+            lines += ["", {"uncertain": "Changed, but the repeats disagree:", "not_flown": "Could not be flown:"}[k]] + [f"  {x}" for x in c[k]]
+    if o["introduced"]:
+        lines += ["", "New failures:"] + [f"  {k}" for k in o["introduced"][:20]]
+    return "\n".join(lines)
+
+
+KIND = {"navigation-only": "These are fast navigation-only simulations, not autopilot flights.",
+        "autopilot": "These are complete autopilot flights in the autopilot's own simulator, not navigation-only runs or real flights."}
+JS = """
+const kinds=data.shown;
+function replay(i){const s=kinds[i];return {t:s.t,p:s.p,q:s.q,scale:s.scale,label:'95% radius claimed by the filter (m)',
+ on:s.on,off:s.off,events:[{at:s.unsafe_at,label:'Unsafe'}],about:s.about};}
+"""
+
+
+def render(c, old, new, replays_old, replays_new) -> str:
+    """One self-contained page: new failures first, then fixed ones, then examples that fail in both."""
+    o, shown, names = c["overall"], [], []
+
+    def add(keys, title, rec, replays, cap):
+        rows = {key(r): r for r in rec["flights"]}
+        for k in [k for k in keys if k in replays][:cap]:
+            shown.append({**replays[k], "unsafe_at": rows[k]["unsafe_at_s"],
+                          "about": f"{rec['label']}, worst error {rows[k]['worst_m']} m, replay {rows[k]['replay_sha256'][:16]}"})
+            names.append(f"{title}: {k}")
+
+    add(o["introduced"], "New failure", new, replays_new, 12)
+    add(o["fixed"], "Fixed (as it failed before)", old, replays_old, 6)
+    still = [key(r) for r in new["flights"] if r["unsafe"] and key(r) not in o["introduced"]]
+    add(still, "Still fails", new, replays_new, 6)
+
+    A, B = c["baseline"]["label"], c["candidate"]["label"]
+    u = o["unsafe_change"]
+    body = "<div class='cards'>" + "".join(
+        f"<div class='card'><div class='label'>{esc(a)}</div><b class='{cls}'>{esc(v)}</b></div>" for a, v, cls in (
+            ("New failures", len(o["introduced"]), "bad" if o["introduced"] else "good"), ("Fixed", len(o["fixed"]), "good"),
+            ("Still unsafe", o["still_unsafe"], ""), ("Flights compared", o["flights"], ""))) + "</div>"
+    body += f"""<p>The share of unsafe flights changed by <strong>{100 * u['mean']:+.1f} points</strong>, 95% interval
+{esc(_range(u['ci95'], 100))}, exact McNemar p = {u['p_mcnemar']:.3g}. The interval covers variation between these seeds,
+not between the simulator and a real aircraft. Error changes are medians with 95% intervals.</p>"""
+    head = ["Scenario", f"Unsafe, {A}", f"Unsafe, {B}", "New", "Fixed", "Change in worst error (m)"]
+    body += "<h2>By scenario</h2>" + table(head, [
+        [n, _pct(p["baseline"]["unsafe"]), _pct(p["candidate"]["unsafe"]), len(p["introduced"]), len(p["fixed"]),
+         "n/a" if p["worst_error_change_m"]["median"] is None else
+         f"{p['worst_error_change_m']['median']:+.1f} ({_range(p['worst_error_change_m']['ci95'])})"] for n, p in c["cases"].items()])
+    body += "<h2>Does it notice?</h2>" + table(
+        ["", "Wrong and sure of it", "Lies detected", "Median delay of those (s)", "False alarms", "Crashed"],
+        [[n, _pct(s["misled"]), _pct(s["detected"]), s["median_latency_of_detected_s"] if s["median_latency_of_detected_s"] is not None else "n/a",
+          _pct(s["false_alarms"]), s["crashed"]] for n, s in ((A, o["baseline"]), (B, o["candidate"]))])
+    if shown:
+        body += viewer(names, "Replay a failure", "Amber marks the fault. Time zero is take-off.")
+    if o["introduced"]:
+        rows = {key(r): r for r in new["flights"]}
+        body += "<h2>Every new failure</h2>" + table(
+            ["Scenario and seed", "Unsafe at (s)", "Worst error (m)", "Replay hash"],
+            [[k, rows[k].get("unsafe_at_s", "crashed"), rows[k].get("worst_m", ""), rows[k]["replay_sha256"][:16]]
+             for k in o["introduced"]])
+    if c["kind"] == "autopilot":
+        if c["uncertain"]:
+            body += "<h2>Changed, but uncertain</h2><p>The repeats of these flights disagreed with each other, so they count neither as new failures nor as fixed.</p>" + table(["Scenario and route"], [[k] for k in c["uncertain"]])
+        how, what = f"""<p>Both builds flew the same {len(c['seeds'])} routes through each scenario, {c['repeats'][0]} and {c['repeats'][1]} times each:
+{c['autopilot_flights'][0]} and {c['autopilot_flights'][1]} flights, of which {len(c['not_flown'])} routes could not be flown. A flight is unsafe when the true error passes
+{c['limit_m']:g} m across or 20 m up or down for one second during the fault. A verdict is the majority of its repeats. A change counts only if all repeats agree on both sides.""", \
+            "--autopilot ardupilot-copter@/path/to/arducopter"
+    else:
+        how, what = f"""<p>Both versions flew the same {len(c['seeds'])} seeds through each scenario. Matching replay hashes show they were given
+identical measurements. A flight is unsafe when the true horizontal error passes {c['limit_m']:g} m for one second at any time.
+Each version ran in its own process and was sent one measurement at a time, never the truth, seed or scenario.""", "--estimator YOUR_FILE.py:Class"
+    how += f""" <strong>{KIND[c['kind']]}</strong></p>
+<h2>Reproduce one flight</h2>
+<pre>pip install git+https://github.com/Wavighna/deadreckon.git
+deadreckon gate record {what} --suite 'SCENARIO' --seed SEED --runs 1 --out again</pre>"""
+    body += f"""<h2>How it was measured</h2>
+{how}
+<details><summary>Versions</summary><pre>{esc(json.dumps({k: c[k] for k in ('baseline', 'candidate', 'sim_version', 'seeds')}, indent=1))}</pre></details>"""
+    return document(headline(c), "Release comparison", f"{A} against {B}", body, {"shown": shown},
+                    JS + (PLAYER if shown else ""))
+
+
+def render_one(rec, replays) -> str:
+    """The page for one version on its own."""
+    rows, shown, names = rec["flights"], [], []
+    for r in rows:
+        k = key(r)
+        if k in replays and len(shown) < 20 and sum(n.startswith(r["case"] + "#") for n in names) < 3:
+            names.append(k)
+            shown.append({**replays[k], "unsafe_at": r["unsafe_at_s"], "about": f"worst error {r['worst_m']} m, replay {r['replay_sha256'][:16]}"})
+    a = _side(rows)
+    body = "<div class='cards'>" + "".join(f"<div class='card'><div class='label'>{esc(x)}</div><b>{esc(y)}</b></div>" for x, y in (
+        ("Unsafe", _pct(a["unsafe"])), ("Wrong and sure of it", _pct(a["misled"])), ("Lies detected", _pct(a["detected"])),
+        ("False alarms", _pct(a["false_alarms"])))) + "</div><h2>By scenario</h2>"
+    body += table(["Scenario", "Unsafe", "95% interval", "Wrong and sure of it", "Lies detected", "False alarms", "Median worst error (m)", "Crashed"], [
+        [n, _pct(s["unsafe"]), " to ".join(f"{100 * x:.0f}%" for x in s["unsafe"]["ci95"]), _pct(s["misled"]), _pct(s["detected"]), _pct(s["false_alarms"]),
+         "n/a" if s["median_worst_m"] is None else f"{s['median_worst_m']:.1f}", s["crashed"]]
+        for n, s in ((c, _side([r for r in rows if r["case"] == c])) for c in rec["cases"])])
+    if shown:
+        body += viewer(names, "Replay a failure", "Amber marks the fault. Time zero is take-off.")
+    crashed = [r for r in rows if r["status"] == "crashed"]
+    if crashed:
+        body += "<h2>Crashes</h2>" + table(["Flight", "What it said"], [[key(r), r["reason"][-200:]] for r in crashed[:20]])
+    how = "The estimator ran in its own process and was sent one measurement at a time, never the truth, seed or scenario." if rec["kind"] != "autopilot" else \
+        f"Each was flown {rec['repeats']} times, {rec['autopilot_flights']} flights in all, and the verdict is the majority. Vertical errors over 20 m also count."
+    body += f"""<h2>How it was measured</h2><p>{len(rec['seeds'])} seeds through each scenario. A flight is unsafe when the true horizontal
+error passes {rec['limit_m']:g} m for one second. {how} <strong>{KIND[rec['kind']]}</strong></p>
+<details><summary>Versions</summary><pre>{esc(json.dumps({k: v for k, v in rec.items() if k != 'flights'}, indent=1))}</pre></details>"""
+    n = sum(r["unsafe"] for r in rows)
+    return document(f"{n} of {len(rows)} flights became unsafe", "Test", rec["label"], body, {"shown": shown}, JS + (PLAYER if shown else ""))
+
+
+# --- command line
+
+def source_hash(spec):
+    file = spec.rpartition(":")[0]
+    return hashlib.sha256(Path(file).read_bytes()).hexdigest() if file.endswith(".py") else None
+
+
+def add_arguments(p):
+    sub = p.add_subparsers(dest="step", required=True)
+    r = sub.add_parser("record", help="fly one version through the suite")
+    what = r.add_mutually_exclusive_group(required=True)
+    what.add_argument("--estimator", help="a reference name, package.module:Class or file.py:Class")
+    what.add_argument("--autopilot", metavar="NAME", help="ardupilot-copter, px4-plane, or your own build as ardupilot-copter@/path/to/arducopter")
+    r.add_argument("--param", action="append", default=[], metavar="NAME=VALUE", help="an autopilot setting; repeatable")
+    r.add_argument("--repeats", type=int, default=3, help="flights per route and scenario, autopilots only (default 3)")
+    r.add_argument("--label", help="what to call this version (default: the estimator)")
+    r.add_argument("--suite", action="append", metavar="CASE", type=threats.known,
+                   help=f"a scenario; repeatable (default: {len(SUITE)} covering each kind of fault)")
+    r.add_argument("--seed", type=int, default=200000, help="first seed (default 200000)")
+    r.add_argument("--runs", type=int, default=10, help="seeds per scenario (default 10)")
+    r.add_argument("--limit", type=float, default=50.0, help="horizontal error that counts as unsafe, m (default 50)")
+    r.add_argument("--workers", type=int)
+    r.add_argument("--out", required=True, metavar="DIR")
+    c = sub.add_parser("compare", help="baseline against candidate; exits 3 if a safe flight became unsafe")
+    c.add_argument("baseline", metavar="BASELINE_DIR")
+    c.add_argument("candidate", metavar="CANDIDATE_DIR")
+    c.add_argument("--out", required=True, metavar="DIR", help="comparison.json, report.html and the failing replays")
+    c.add_argument("--allow-new-failures", action="store_true", help="report them but exit 0")
+
+
+def main(a) -> int:
+    if a.step == "record":
+        if a.runs < 1 or not (math.isfinite(a.limit) and a.limit > 0):
+            raise ValueError("--runs and --limit must be positive")
+        if a.autopilot:
+            from . import gate_autopilot
+            cases, seeds = tuple(dict.fromkeys(a.suite or gate_autopilot.SUITE)), tuple(str(a.seed + i) for i in range(a.runs))
+            print(f"Flying {a.autopilot} through {len(cases)} scenarios, {a.runs} routes, {a.repeats} times each...", flush=True)
+            params = {k: float(v) for k, _, v in (x.partition("=") for x in a.param)}
+            rec, replays = gate_autopilot.record(a.autopilot, a.label or a.autopilot, cases, seeds, a.limit, max(1, a.repeats), a.workers or 2, params,
+                                                 lambda s: print(s, flush=True))
+            save(a.out, rec, replays)
+            (Path(a.out) / "report.html").write_text(render_one(rec, replays), encoding="utf-8")
+            print(f"Wrote {a.out}/recording.json ({rec['autopilot_flights']} autopilot flights, {rec['wall_s']} s, {rec['could_not_fly']} could not be flown)")
+            return 0
+        cases = tuple(dict.fromkeys(a.suite or SUITE))
+        seeds = tuple(str(a.seed + i) for i in range(a.runs))
+        print(f"Flying {a.estimator} through {len(cases)} scenarios, {a.runs} seeds each...", flush=True)
+        rec, replays = recording(a.label or a.estimator, a.estimator.replace("\\", "/").rsplit("/", 1)[-1],
+                                 source_hash(a.estimator), cases, seeds, a.limit, _sealed(a.estimator, a.workers),
+                                 lambda s: print(s, flush=True))
+        save(a.out, rec, replays)
+        (Path(a.out) / "report.html").write_text(render_one(rec, replays), encoding="utf-8")
+        print(f"Wrote {a.out}/recording.json ({len(rec['flights'])} navigation-only flights, {rec['wall_s']} s)")
+        return 0
+    (old, old_replays), (new, new_replays) = load(a.baseline), load(a.candidate)
+    c = compare(old, new)
+    out = Path(a.out)
+    out.mkdir(parents=True, exist_ok=True)
+    _write(out / "comparison.json", c)
+    _write(out / "new-failures.json", {k: new_replays.get(k) for k in c["overall"]["introduced"]})
+    (out / "report.html").write_text(render(c, old, new, old_replays, new_replays), encoding="utf-8")
+    print(text(c))
+    print(f"\nReport: {out / 'report.html'}")
+    return NEW_FAILURE if c["overall"]["introduced"] and not a.allow_new_failures else 0

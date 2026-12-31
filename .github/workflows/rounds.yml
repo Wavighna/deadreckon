@@ -2,13 +2,17 @@ name: isolated referee
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, 'karan/**']
     paths:
       - 'deadreckon/rounds/**'
       - 'deadreckon/score/**'
       - 'deadreckon/nav/**'
       - 'Dockerfile.rounds*'
       - 'tests/test_rounds.py'
+      - 'deadreckon/service/**'
+      - 'deadreckon/bench/gate.py'
+      - 'tests/test_service.py'
+      - 'deploy/check.py'
       - '.github/workflows/rounds.yml'
 permissions:
   contents: read
@@ -34,7 +38,9 @@ jobs:
           python -m pip install . pytest numpy==2.0.2
           docker build -f Dockerfile.rounds -t deadreckon-rounds .
       - name: Test real isolation and deliberately misbehaving entries
-        run: python -m pytest -v tests/test_rounds.py --junitxml=tests-rounds.xml
+        run: python -m pytest -v tests/test_rounds.py tests/test_service.py --junitxml=tests-rounds.xml
+      - name: Host the service, kill its worker in flight and compare it with a local run
+        run: python deploy/check.py
       - name: Announce a rehearsal commitment
         run: |
           python -m deadreckon.rounds create --admin "$RUNNER_TEMP/trial-private" --public public --flights 3 | tee commit.txt

@@ -1,0 +1,74 @@
+name: deadreckon navigation gate
+description: Fly the old and new versions of an estimator through the same GPS and IMU failures. Fails if a flight that was safe becomes unsafe.
+inputs:
+  estimator:
+    description: "path/to/file.py:Class, or package.module:Class, relative to the repository root"
+    required: true
+  baseline-ref:
+    description: Git ref to compare with. Defaults to the pull request's base, or the previous commit.
+    default: ""
+  runs:
+    description: Seeds per scenario
+    default: "10"
+  suite:
+    description: Scenarios, one per line. Empty means the default suite.
+    default: ""
+  limit:
+    description: Horizontal error that counts as unsafe, in metres
+    default: "50"
+  setup:
+    description: Shell command that installs your estimator's own requirements, run in both checkouts
+    default: ""
+  allow-new-failures:
+    description: Report new failures without failing the job
+    default: "false"
+  artifact:
+    description: Name of the uploaded report and replays
+    default: deadreckon-gate
+outputs:
+  report:
+    description: Folder holding report.html, comparison.json and new-failures.json
+    value: ${{ steps.gate.outputs.report }}
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@v5
+      with: {python-version: "3.12"}
+    - shell: bash
+      run: python -m pip install -q "$GITHUB_ACTION_PATH"
+    - id: gate
+      shell: bash
+      # Inputs arrive as environment variables, so none of them is ever parsed as shell code.
+      env:
+        ESTIMATOR: ${{ inputs.estimator }}
+        BASE: ${{ inputs.baseline-ref || github.event.pull_request.base.sha || github.event.before }}
+        RUNS: ${{ inputs.runs }}
+        SUITE: ${{ inputs.suite }}
+        LIMIT: ${{ inputs.limit }}
+        SETUP: ${{ inputs.setup }}
+        ALLOW: ${{ inputs.allow-new-failures }}
+        OUT: ${{ runner.temp }}/deadreckon-gate
+      run: |
+        set -euo pipefail
+        old="$RUNNER_TEMP/deadreckon-baseline"
+        git cat-file -e "$BASE^{commit}" 2>/dev/null || git fetch --depth 1 origin "$BASE"
+        git worktree add --detach "$old" "$BASE"
+        args=(--estimator "$ESTIMATOR" --runs "$RUNS" --limit "$LIMIT")
+        while IFS= read -r line; do [ -z "$line" ] || args+=(--suite "$line"); done <<< "$SUITE"
+        record() { (cd "$1"; [ -z "$SETUP" ] || bash -c "$SETUP"; deadreckon gate record "${args[@]}" --label "$2" --out "$OUT/$3"); }
+        record "$old" "$(git rev-parse --short "$BASE")" baseline
+        record "$PWD" "$(git rev-parse --short HEAD)" candidate
+        git worktree remove --force "$old"
+        echo "report=$OUT/comparison" >> "$GITHUB_OUTPUT"
+        flags=(); [ "$ALLOW" != "true" ] || flags+=(--allow-new-failures)
+        code=0
+        deadreckon gate compare "$OUT/baseline" "$OUT/candidate" --out "$OUT/comparison" ${flags[@]+"${flags[@]}"} > "$OUT/summary.txt" || code=$?
+        cat "$OUT/summary.txt"
+        { echo '### deadreckon navigation gate'; echo '```'; cat "$OUT/summary.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+        exit "$code"
+    - if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: ${{ inputs.artifact }}
+        path: ${{ runner.temp }}/deadreckon-gate
+        if-no-files-found: ignore

@@ -119,6 +119,12 @@ def main(argv=None):
     sb.add_argument("--estimator", action="append", metavar="NAME", help=f"repeatable; default all of {', '.join(REFERENCE)}")
     sb.add_argument("--workers", type=int)
     sb.add_argument("--out", default="scoreboard.html", help="output HTML path (a .json is written beside it)")
+    from . import gate
+    gate.add_arguments(sub.add_parser("gate", help="compare two versions of an estimator, for CI: exits 3 on a new unsafe flight"))
+    from . import campaign_report
+    campaign_report.add_arguments(sub.add_parser("campaign", help="up to millions of seeded navigation-only runs, resumable"))
+    from . import real
+    real.add_arguments(sub.add_parser("real", help="compare the simulator with a real PX4 log: drift when GPS is withheld"))
     s = sub.add_parser("serve", help="run the scorer for --backend http")
     s.add_argument("--port", type=int, default=8420)
     ap_cmd = sub.add_parser("ardupilot", help="fly a real ArduPilot simulation through GPS spoofing and get a report")
@@ -176,6 +182,13 @@ def main(argv=None):
         try:
             return ardupilot.main(a)
         except (InstallFailed, SimulationFailed, ValueError, OSError) as e:
+            print(f"error: {e}", file=sys.stderr)
+            return 1
+
+    if a.cmd in ("gate", "campaign", "real"):
+        try:
+            return {"gate": gate, "campaign": campaign_report, "real": real}[a.cmd].main(a)
+        except (ValueError, OSError, KeyError, ImportError, AttributeError, EstimatorFailed) as e:
             print(f"error: {e}", file=sys.stderr)
             return 1
 
